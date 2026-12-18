@@ -1,0 +1,287 @@
+{
+  "marketing@1440": {
+    "at": "2026-12-14T21:07:39.759Z",
+    "base": "http://127.0.0.1:3150",
+    "results": {
+      "/products/quantum-privacy-pools": [],
+      "/products/rewards": [],
+      "/products/protected-liquidity": [],
+      "/status": []
+    }
+  },
+  "marketing@390": {
+    "at": "2026-12-14T12:35:04.436Z",
+    "base": "http://localhost:3150",
+    "results": {
+      "/": [],
+      "/lab": [],
+      "/proof": [],
+      "/trust": [],
+      "/status": [],
+      "/products/vaults": [],
+      "/products/wallet-security": [],
+      "/products/privacy-pools": [],
+      "/products/quantum-privacy-pools": [],
+      "/products/swaps": [],
+      "/products/bridges": [],
+      "/products/protected-liquidity": [],
+      "/products/rewards": [],
+      "/products/developer-tools": [],
+      "/legal/privacy": [],
+      "/legal/terms": [],
+      "/legal/risk": [],
+      "/legal/rewards": []
+    }
+  },
+  "web@1440": {
+    "at": "2026-12-14T12:36:14.045Z",
+    "base": "http://localhost:3250",
+    "results": {
+      "/": [],
+      "/vaults": [],
+      "/privacy": [],
+      "/swap": [],
+      "/bridge": [],
+      "/liquidity": [],
+      "/security": [],
+      "/activity": [],
+      "/rewards": [],
+      "/transparency": [],
+      "/settings": [],
+      "/help": [],
+      "/states": [],
+      "/handoff": []
+    }
+  },
+  "web@390": {
+    "at": "2026-12-14T12:36:28.977Z",
+    "base": "http://localhost:3250",
+    "results": {
+      "/": [],
+      "/vaults": [],
+      "/privacy": [],
+      "/swap": [],
+      "/bridge": [],
+      "/liquidity": [],
+      "/security": [],
+      "/activity": [],
+      "/rewards": [],
+      "/transparency": [],
+      "/settings": [],
+      "/help": [],
+      "/states": [],
+      "/handoff": []
+    }
+  },
+  "docs@1440": {
+    "at": "2026-12-14T12:37:27.218Z",
+    "base": "http://localhost:3650",
+    "results": {
+      "/": [],
+      "/user/what-is-omega": [],
+      "/user/supported-networks-and-wallets": [],
+      "/user/getting-started": [],
+      "/user/vaults-vs-wallet-balances": [],
+      "/user/key-custody": [],
+      "/user/device-pairing": [],
+      "/user/recovery": [],
+      "/user/wallet-security-screening": [],
+      "/user/privacy-visibility": [],
+      "/user/quantum-resistance-explained": [],
+      "/user/swaps": [],
+      "/user/bridges": [],
+      "/user/liquidity": [],
+      "/user/fees": [],
+      "/user/rewards-and-omega-token": [],
+      "/user/transparency-methodology": [],
+      "/user/missions": [],
+      "/user/troubleshooting": [],
+      "/user/official-support-and-anti-impersonation": [],
+      "/developers/architecture-overview": [],
+      "/developers/sdk": [],
+      "/developers/api": [],
+      "/developers/contracts": [],
+      "/developers/hoodlock-integration": [],
+      "/developers/test-environments": [],
+      "/developers/threat-models": [],
+      "/developers/known-limitations": [],
+      "/developers/security-contact-and-disclosure": [],
+      "/developers/versioning-and-releases": [],
+      "/reference/api": [],
+      "/reference/architecture": [],
+      "/reference/chain-support-matrix": [],
+      "/reference/adr/adr-001-pq-vault": [],
+      "/reference/adr/adr-002-privacy-pools": [],
+      "/reference/adr/adr-003-dex": [],
+      "/reference/adr/adr-004-cross-chain": [],
+      "/reference/threat-models/economics": [],
+      "/reference/threat-models/extension": [],
+      "/reference/threat-models/mobile": [],
+      "/reference/threat-models/privacy-pools": [],
+      "/reference/threat-models/rpc-providers": [],
+      "/reference/threat-models/supply-chain": [],
+      "/reference/threat-models/vault": [],
+      "/reference/threat-models/web-app": [],
+      "/legal/privacy-policy": [],
+      "/legal/terms-of-use": [],
+      "/legal/risk-disclosures": [],
+      "/legal/rewards-disclosure": [],
+      "/status": [],
+      "/changelog": []
+    }
+  },
+  "marketing-home@1440": {
+    "at": "2026-12-14T19:21:53.870Z",
+    "base": "http://127.0.0.1:3150",
+    "results": {
+      "/": []
+    }
+  },
+  "marketing-home-390@390": {
+    "at": "2026-12-14T19:21:55.118Z",
+    "base": "http://127.0.0.1:3150",
+    "results": {
+      "/": []
+    }
+  },
+  "marketing-ext@1440": {
+    "at": "2026-12-14T19:30:51.359Z",
+    "base": "http://127.0.0.1:3150",
+    "results": {
+      "/extension": [],
+      "/": []
+    }
+  },
+  "marketing-ext-390@390": {
+    "at": "2026-12-14T19:30:52.923Z",
+    "base": "http://127.0.0.1:3150",
+    "results": {
+      "/extension": []
+    }
+  },
+  "site@1440": {
+    "at": "2026-12-14T21:46:52.977Z",
+    "base": "http://127.0.0.1:3218",
+    "results": {
+      "/privacy": [],
+      "/bridge": []
+    }
+  },
+  "token-page@1440": {
+    "at": "2026-12-14T23:53:49.497Z",
+    "base": "http://localhost:3231",
+    "results": {
+      "/token": [],
+      "/proof": [],
+      "/trust": [],
+      "/": []
+    }
+  },
+  "token-page-mobile@390": {
+    "at": "2026-12-14T23:53:53.720Z",
+    "base": "http://localhost:3231",
+    "results": {
+      "/token": []
+    }
+  },
+  "token-live@1440": {
+    "at": "2026-12-14T23:54:15.687Z",
+    "base": "http://localhost:3231",
+    "results": {
+      "/token": []
+    }
+  },
+  "ops-new-pages@1440": {
+    "at": "2026-12-15T02:34:07.651Z",
+    "base": "http://127.0.0.1:3261",
+    "results": {
+      "/status": [],
+      "/privacy-policy": [],
+      "/terms": [],
+      "/proof": [],
+      "/extension": [],
+      "/trust": []
+    }
+  },
+  "ops-new-pages@390": {
+    "at": "2026-12-15T02:34:13.140Z",
+    "base": "http://127.0.0.1:3261",
+    "results": {
+      "/status": [],
+      "/privacy-policy": [],
+      "/terms": [],
+      "/proof": []
+    }
+  },
+  "glass-web@1440": {
+    "at": "2026-12-15T03:52:15.381Z",
+    "base": "http://127.0.0.1:3292",
+    "results": {
+      "/": [],
+      "/swap": [],
+      "/send": [],
+      "/receive": [],
+      "/bridge": [],
+      "/vaults": [],
+      "/privacy": [],
+      "/security": [],
+      "/rewards": [],
+      "/activity": [],
+      "/transparency": [],
+      "/settings": [],
+      "/help": [],
+      "/fees": [],
+      "/ceremony": [],
+      "/admin/deploy": [],
+      "/handoff": []
+    }
+  },
+  "glass-dark@1440": {
+    "at": "2026-12-15T03:52:55.428Z",
+    "base": "http://127.0.0.1:3292",
+    "results": {
+      "/": [],
+      "/swap": [],
+      "/send": [],
+      "/receive": [],
+      "/bridge": [],
+      "/vaults": [],
+      "/privacy": [],
+      "/security": [],
+      "/rewards": [],
+      "/activity": [],
+      "/transparency": [],
+      "/settings": [],
+      "/help": [],
+      "/fees": [],
+      "/ceremony": [],
+      "/admin/deploy": [],
+      "/handoff": [],
+      "/states": []
+    }
+  },
+  "glass-390@390": {
+    "at": "2026-12-15T03:53:18.639Z",
+    "base": "http://127.0.0.1:3292",
+    "results": {
+      "/": [],
+      "/swap": [],
+      "/send": [],
+      "/receive": [],
+      "/bridge": [],
+      "/vaults": [],
+      "/privacy": [],
+      "/security": [],
+      "/rewards": [],
+      "/activity": [],
+      "/transparency": [],
+      "/settings": [],
+      "/help": [],
+      "/fees": [],
+      "/ceremony": [],
+      "/admin/deploy": [],
+      "/handoff": [],
+      "/states": []
+    }
+  }
+}

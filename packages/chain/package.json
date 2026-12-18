@@ -1,0 +1,17 @@
+{
+  "name": "@omega/chain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@omega/domain": "workspace:*",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7"
+  }
+}

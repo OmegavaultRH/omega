@@ -1,0 +1,15 @@
+{
+  "_comment": "OMEGA rewards ADD-ON for Robinhood Chain (4663): the HoodLockEligibilityAdapter for $OMEGA locked on HoodLock, next to the EXISTING core deployment (its RewardDistributor already enforces the docs/reward-policy.md defaults: weekly epochs from Monday 00:00 UTC, 2-day challenge window, no claim expiry). No owner, no roles. The ONLY missing input is tokens.omega: paste the Pons launch address (the same value as OMEGA_TOKEN[4663] in packages/domain/src/omegaToken.ts). The script refuses a token without 18 decimals and the Pons supply of 1,000,000,000. deployer: any funded account. Plan: node script/deploy/plan.mjs --rewards --config deploy/rewards.config.json --deployer <addr> --core-deployment deployments/4663/omega.json.",
+  "chainId": 4663,
+  "deployer": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+  "coreDeployment": "deployments/4663/omega.json",
+  "output": "deployments/4663-rewards.json",
+  "requireContractRoles": false,
+  "roles": {},
+  "external": {
+    "hoodlockLocker": "0xD0f7d8c6e9f6D80c297bEbe4F7fD1B9C8125C32F"
+  },
+  "tokens": {
+    "omega": "0x0000000000000000000000000000000000000000"
+  }
+}

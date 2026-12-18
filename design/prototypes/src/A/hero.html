@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-direction="A">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — A · Invisible Architecture · Hero (prototype)</title>
+<meta name="description" content="Design prototype. A security and privacy layer for digital assets. Demo data only.">
+<!--@css shared/toolbar.css-->
+<!--@css A/theme.css-->
+<style>
+body{min-height:100vh;overflow-x:hidden}
+.page{position:relative;min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;max-width:1600px;margin:0 auto}
+/* optical bench: hairline coordinate grid, very quiet */
+.page::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent calc(50% - .5px),rgba(236,235,230,.035) calc(50% - .5px),rgba(236,235,230,.035) calc(50% + .5px),transparent calc(50% + .5px)),
+  linear-gradient(0deg,transparent calc(50% - .5px),rgba(236,235,230,.035) calc(50% - .5px),rgba(236,235,230,.035) calc(50% + .5px),transparent calc(50% + .5px))}
+nav{display:flex;align-items:center;gap:28px;padding:22px 56px;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand .sym{width:34px;height:34px}
+.brand b{font:500 15px var(--sans);letter-spacing:.34em}
+.brand small{font:400 11px var(--sans);color:var(--mute);letter-spacing:.02em;border-left:1px solid var(--line2);padding-left:12px;margin-left:2px}
+nav ul{display:flex;gap:26px;list-style:none;margin:0 auto;padding:0}
+nav ul a{color:var(--mute);text-decoration:none;font-size:13.5px}
+nav ul a:hover{color:var(--ink)}
+.chip{font:500 10px var(--mono);letter-spacing:.16em;color:var(--mute);text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.chip i{width:6px;height:6px;border-radius:50%;border:1px solid var(--mute)}
+nav .btn{height:38px;font-size:13.5px}
+main{display:grid;grid-template-columns:minmax(420px,540px) 1fr;align-items:start;gap:24px;padding:0 56px 0 96px;position:relative;z-index:1}
+.copy{padding-top:5vh}
+.readout{min-height:250px}
+.eyebrow{display:flex;gap:14px;align-items:center;margin-bottom:30px;color:var(--mute)}
+.eyebrow .rule{width:44px;height:1px;background:var(--line2)}
+h1{font:200 clamp(56px,7vw,104px)/.96 var(--sans);letter-spacing:-.035em;margin:0 0 26px}
+h1 span{display:block}
+h1 .l2{color:var(--mute)}
+.support{font-size:19px;line-height:1.45;color:var(--ink);max-width:24em;margin:0 0 34px;font-weight:350}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:44px}
+.readout{max-width:470px;font-size:13.5px}
+.readout-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.readout-h .mono{color:var(--mute);font-size:10px}
+.readout .om-row{grid-template-columns:10.5em 1fr;padding:7px 0}
+.readout .act{margin-top:14px;display:flex;gap:10px;align-items:center}
+.readout .act .btn{height:36px;font-size:13px;padding:0 14px}
+.stage{position:relative;display:grid;place-items:center;min-height:640px}
+.stage .acore{width:min(600px,calc(100% - 250px))}
+.core-text{width:min(520px,100%)}
+.core-text h2{font:500 11px var(--mono);letter-spacing:.16em;color:var(--mute);margin:0 0 8px}
+.plate{position:absolute;font:500 10px var(--mono);letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
+.plate.tl{left:2%;top:6%}.plate.br{right:2%;bottom:4%;text-align:right}
+footer{display:flex;align-items:center;gap:22px;padding:18px 56px 64px;color:var(--mute);font-size:12.5px;position:relative;z-index:2}
+.skip{background:none;border:1px solid var(--line2);border-radius:999px;height:32px;padding:0 14px;cursor:pointer;font-size:12.5px;color:var(--ink)}
+.skip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+footer .scroll{margin-left:auto;font:500 10px var(--mono);letter-spacing:.18em;text-transform:uppercase}
+@media (max-width:1100px){
+  nav ul{display:none} nav .chip{margin-left:auto}
+  main{display:flex;flex-direction:column;padding:12px 28px}
+  .copy{display:contents} .eyebrow{order:1;margin-top:4vh} h1{order:2} .support{order:3} .cta{order:4;margin-bottom:0} .stage{order:5} .readout{order:6;width:100%;max-width:560px}
+  nav .btn{margin-left:auto}
+  .stage{min-height:0;padding:40px 0 10px}
+  .stage .acore{width:min(520px,calc(100vw - 210px))}
+  .readout{min-height:0}
+  nav{padding:18px 24px} footer{padding:18px 24px 72px}
+}
+@media (max-width:560px){ .brand small{display:none} nav .chip{display:none} h1{font-size:52px} .support{font-size:17px} .aorb-h{display:none} .acore .wl-t,.acore .trk-t,.plate{display:none} .stage .acore{width:calc(100vw - 176px)} .aorb-l{font-size:12px}}
+main>*{min-width:0}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav aria-label="Primary">
+    <a class="brand" href="#" aria-label="Omega home"><!--@raw A/symbol.svg--><b>OMEGA</b><small>by HoodLock</small></a>
+    <ul><li><a href="#">Vaults</a></li><li><a href="#">Privacy Lab</a></li><li><a href="#">Proof</a></li><li><a href="#">Docs</a></li></ul>
+    <span class="chip"><i></i>Design prototype</span>
+    <a class="btn" href="#" id="launch2">Launch app</a>
+  </nav>
+  <main>
+    <section class="copy" aria-labelledby="h">
+      <div class="eyebrow mono"><span class="rule"></span>Security &amp; privacy layer</div>
+      <h1 id="h"><span>Your assets.</span><span class="l2">Your rules.</span></h1>
+      <p class="support">A security and privacy layer for digital assets.</p>
+      <div class="cta"><a class="btn btn-solid" href="#explore">Explore Omega <span class="arr">↓</span></a><a class="btn" href="#">Launch app <span class="arr">→</span></a></div>
+      <div class="readout" aria-live="off">
+        <div class="readout-h"><span class="mono" id="ro-k">Core readout</span><span class="demo-tag">DEMO</span></div>
+        <dl class="om-dl" id="ro"></dl>
+        <div class="act" id="ro-act"></div>
+      </div>
+    </section>
+    <section class="stage" aria-label="Omega Core, interactive demo">
+      <span class="plate tl" aria-hidden="true">Ω — layered core · 01</span>
+      <div class="acore" id="core"></div>
+      <div class="core-text"><h2>CORE · TEXT VIEW</h2><dl class="om-dl" id="ct"></dl></div>
+      <noscript><p>Static view: the Omega Core shows a protected vault (opaque inner disc) inside an ordinary wallet layer (translucent ring). Demo only.</p></noscript>
+      <span class="plate br" aria-hidden="true" id="plate">Robinhood Chain · 4663 · demo</span>
+    </section>
+  </main>
+  <footer>
+    <button class="skip" type="button" id="skip" aria-pressed="false">Skip motion</button>
+    <span>Drag across the Core · arrow keys move between destinations · Enter opens</span>
+    <span class="scroll" id="explore">Scroll · 01 Exposure ↓</span>
+  </footer>
+</div>
+<!--@js shared/engine.js-->
+<!--@js A/core.js-->
+<script>
+OMEGA.boot(function (O) {
+  OmegaCoreA.mount(document.getElementById('core'), {});
+  var ro = document.getElementById('ro'), act = document.getElementById('ro-act'), k = document.getElementById('ro-k');
+  O.on(function (O) {
+    var s = O.state;
+    O.renderTextList(document.getElementById('ct'));
+    document.getElementById('plate').textContent = s.key === 'demo' ? 'No network · demo data' : s.chain + ' · demo data';
+    var rows, h = '';
+    if (O.open === 'proof') { k.textContent = 'Proof · provenance'; rows = s.proof; }
+    else if (O.open) { var it = O.orbitItem(O.open); k.textContent = it.label; rows = [['Destination', it.label], ['Now', it.hint[s.key]], ['State', s.label]]; }
+    else {
+      k.textContent = 'Core readout';
+      rows = [['Protected · vault', s.vault ? s.vault.eth + ' ETH' : 'no vault'], ['Ordinary · wallet', s.wallet ? s.wallet.eth + ' ETH' : 'not connected'], ['Status', s.status]];
+    }
+    rows.forEach(function (r) { h += '<div class="om-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; });
+    if (s.risk && O.open !== 'proof') h += '<div class="om-row"><dt>Why</dt><dd>' + s.risk.reason + '</dd></div>';
+    ro.innerHTML = h;
+    act.innerHTML = '<button class="btn" type="button" id="pa">' + s.primary.label + ' <span class="arr">→</span></button><span style="color:var(--mute);font-size:12.5px">' + s.primary.sub + '</span>';
+    document.getElementById('pa').onclick = function () { O.pulse('ack', s.primary.label + ': prototype only, nothing is signed.'); };
+    var sk = document.getElementById('skip'); sk.setAttribute('aria-pressed', O.motion ? 'false' : 'true'); sk.textContent = O.motion ? 'Skip motion' : 'Motion skipped';
+  });
+  document.getElementById('skip').onclick = function () { O.setMotion(!O.motion); };
+});
+</script>
+</body>
+</html>

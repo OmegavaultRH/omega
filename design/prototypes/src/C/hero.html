@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-direction="C">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — C · Proof Machine · Hero (prototype)</title>
+<meta name="description" content="Design prototype. A security and privacy layer for digital assets. Demo data only.">
+<!--@css shared/toolbar.css-->
+<!--@css C/theme.css-->
+<!--@css C/tape.css-->
+<style>
+body{min-height:100vh}
+.page{position:relative;min-height:100vh;max-width:1600px;margin:0 auto;padding:0 48px;display:grid;grid-template-rows:auto 1fr auto}
+.reg{position:absolute;width:22px;height:22px;pointer-events:none}
+.reg::before,.reg::after{content:"";position:absolute;background:var(--ink)}
+.reg::before{left:10px;top:0;width:1px;height:22px}.reg::after{top:10px;left:0;height:1px;width:22px}
+.reg i{position:absolute;inset:5px;border:1px solid var(--ink);border-radius:50%}
+.reg.tl{left:14px;top:14px}.reg.tr{right:14px;top:14px}.reg.bl{left:14px;bottom:14px}.reg.br{right:14px;bottom:14px}
+nav{display:flex;align-items:center;gap:28px;height:78px;border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand .sym{width:30px;height:30px}
+.brand b{font:400 30px/1 var(--display);letter-spacing:.06em;padding-top:4px}
+.brand small{font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line2);padding:3px 5px}
+nav ul{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0}
+nav ul a{display:block;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none;padding:8px 10px}
+nav ul a:hover{background:var(--ink);color:var(--paper)}
+nav .btn{height:40px;font-size:18px}
+main{display:grid;grid-template-columns:minmax(380px,1fr) minmax(600px,700px);gap:56px;padding-top:34px}
+.kick{display:flex;justify-content:space-between;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-bottom:18px}
+h1{font:400 clamp(72px,8.4vw,124px)/.84 var(--display);letter-spacing:-.005em;text-transform:uppercase;margin:0 0 22px;padding-top:.08em}
+h1 span{display:block}
+h1 .o{color:transparent;-webkit-text-stroke:2px var(--ink);text-shadow:var(--mx,4px) var(--my,4px) 0 #dcd7c9;transition:text-shadow .2s}
+.support{font:400 20px/1.35 var(--sans);max-width:22em;margin:0 0 28px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.spec{margin-top:34px;display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--ink)}
+.spec div{padding:10px 12px 0 0}
+.spec b{display:block;font:400 30px/1 var(--display);padding-top:4px}
+.spec span{font:600 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.machine{align-self:start}
+.receipt{position:relative;margin:34px 0 0;width:min(560px,100%);background:#fbfaf6;padding:16px 18px 14px;border:1px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.receipt::before{content:"";position:absolute;left:-1px;right:-1px;top:-6px;height:6px;background:radial-gradient(circle at 5px 0,var(--paper) 3px,transparent 3.5px) 0 0/10px 6px}
+.receipt h2{display:flex;justify-content:space-between;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+.receipt .om-row{grid-template-columns:8.5em 1fr}
+.receipt .why{font:400 13px/1.45 var(--sans);margin:8px 0 0}
+.receipt .act{display:flex;gap:10px;align-items:center;margin-top:12px}
+.receipt .act .btn{height:38px;font-size:17px;padding:0 14px}
+.receipt .act small{font:400 12px var(--sans);color:var(--mute)}
+.receipt.is-risk{border-color:var(--ink);box-shadow:4px 4px 0 var(--amber)}
+.core-text{border:1px solid var(--ink);padding:12px}
+.tape{margin-top:22px}
+footer{display:flex;align-items:center;gap:18px;padding:16px 0 64px;border-top:2px solid var(--ink);margin-top:20px}
+.skip{background:var(--paper);border:2px solid var(--ink);height:32px;padding:0 12px;cursor:pointer;font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.skip[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.tick{flex:1;overflow:hidden;white-space:nowrap;font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+@media (max-width:1180px){ main{grid-template-columns:1fr} nav ul{display:none} nav .btn{margin-left:auto} .receipt{margin-left:0} }
+@media (max-width:620px){ .page{padding:0 16px} .brand small{display:none} h1{font-size:80px} .support{font-size:17px} .spec b{font-size:24px} .reg{display:none} .tick{display:none} }
+main>*{min-width:0}
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="reg tl" aria-hidden="true"><i></i></span><span class="reg tr" aria-hidden="true"><i></i></span>
+  <nav aria-label="Primary">
+    <a class="brand" href="#" aria-label="Omega home"><!--@raw C/symbol.svg--><b>OMEGA</b><small>by HoodLock</small></a>
+    <ul><li><a href="#">Vaults</a></li><li><a href="#">Privacy Lab</a></li><li><a href="#">Proof</a></li><li><a href="#">Docs</a></li></ul>
+    <a class="btn btn-solid" href="#">Launch app <span class="arr">→</span></a>
+  </nav>
+  <main>
+    <section aria-labelledby="h">
+      <div class="kick mono"><span>Proof Nº 001 — Arrival</span><span>Design prototype</span></div>
+      <h1 id="h"><span>Your assets.</span><span class="o">Your rules.</span></h1>
+      <p class="support">A security and privacy layer for digital assets.</p>
+      <div class="cta"><a class="btn btn-solid" href="#explore">Explore Omega <span class="arr">↓</span></a><a class="btn" href="#">Launch app <span class="arr">→</span></a></div>
+      <div class="receipt" id="rc"></div>
+    </section>
+    <section class="machine" aria-label="Omega Core press, interactive demo">
+      <div class="ccore" id="core"></div>
+      <div class="core-text"><dl class="om-dl" id="ct"></dl></div>
+      <div class="tape" aria-label="Proof tape (demo events)"><p class="tape-h mono"><span>Proof tape</span><span>newest last · demo times</span></p><ol id="tape"></ol></div>
+    </section>
+  </main>
+  <footer>
+    <button class="skip" type="button" id="skip" aria-pressed="false">Skip motion</button>
+    <span class="tick" id="tick"></span>
+    <span class="mono" id="explore">Nº 002 Exposure ↓</span>
+  </footer>
+  <span class="reg bl" aria-hidden="true"><i></i></span><span class="reg br" aria-hidden="true"><i></i></span>
+</div>
+<!--@js shared/engine.js-->
+<!--@js C/core.js-->
+<!--@js C/tape.js-->
+<script>
+OMEGA.boot(function (O) {
+  OmegaCoreC.mount(document.getElementById('core'), {});
+  OmegaTapeC(document.getElementById('tape'));
+  O.on(function (O) {
+    var s = O.state, rows, title, h = '';
+    O.renderTextList(document.getElementById('ct'));
+    if (O.open === 'proof') { title = 'Proof · provenance'; rows = s.proof; }
+    else if (O.open) { var it = O.orbitItem(O.open); title = it.label; rows = [['Now', it.hint[s.key]], ['State', s.label]]; }
+    else { title = 'Receipt · ' + s.short; rows = [['Protected', s.vault ? s.vault.eth + ' ETH' : 'no vault'], ['Ordinary', s.wallet ? s.wallet.eth + ' ETH' : 'not connected'], ['Status', s.pending ? 'not final · ' + s.pending.stages[s.pending.stage].toLowerCase() : s.final ? 'final · block ' + s.final.block : s.risk ? '1 finding' : s.key === 'demo' ? 'demo' : 'no vault']]; }
+    h += '<h2><span>' + title + '</span><span class="demo-tag">DEMO</span></h2><dl class="om-dl">';
+    rows.forEach(function (r) { h += '<div class="om-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; });
+    h += '</dl>';
+    if (s.risk) h += '<p class="why"><b>' + s.risk.title + '.</b> ' + s.risk.reason + '</p>';
+    else h += '<p class="why">' + s.status + '</p>';
+    h += '<div class="act"><button class="btn' + (s.risk ? ' btn-solid' : '') + '" type="button" id="pa">' + s.primary.label + ' <span class="arr">→</span></button><small>' + s.primary.sub + '</small></div>';
+    var rc = document.getElementById('rc'); rc.innerHTML = h; rc.classList.toggle('is-risk', !!s.risk);
+    document.getElementById('pa').onclick = function () { O.pulse('ack', s.primary.label + ': prototype only, nothing is signed.'); };
+    document.getElementById('tick').textContent = 'Ω proof machine · ' + s.chain + ' · state: ' + s.label + ' · all figures demo · drag across the press · ← → tabs · enter opens';
+    var sk = document.getElementById('skip'); sk.setAttribute('aria-pressed', O.motion ? 'false' : 'true'); sk.textContent = O.motion ? 'Skip motion' : 'Motion skipped';
+  });
+  // kinetic misregistration: the outlined line's second "plate" drifts with the pointer (off when motion is off)
+  var h1 = document.getElementById('h');
+  document.addEventListener('pointermove', function (e) {
+    if (!O.motion) { h1.style.removeProperty('--mx'); h1.style.removeProperty('--my'); return; }
+    var r = h1.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / innerWidth, dy = (e.clientY - (r.top + r.height / 2)) / innerHeight;
+    h1.style.setProperty('--mx', (4 - dx * 14).toFixed(1) + 'px'); h1.style.setProperty('--my', (4 - dy * 10).toFixed(1) + 'px');
+  }, { passive: true });
+  document.getElementById('skip').onclick = function () { O.setMotion(!O.motion); };
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+/* C — extension + mobile */
+.app{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper);overflow:hidden}
+.app-h{display:flex;align-items:center;gap:9px;height:50px;padding:0 12px;border-bottom:2px solid var(--ink);flex:none}
+.app-h .sym{width:22px;height:22px;flex:none}
+.acct{background:none;border:0;padding:0;text-align:left;margin-right:auto;cursor:pointer;line-height:1}
+.acct b{display:block;font:400 20px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;padding-top:3px}
+.acct span{font:600 9px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.chainp{font:600 9.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--ink);padding:4px 6px;white-space:nowrap}
+.statusl{margin:0;padding:8px 14px;font:600 10.5px/1.35 var(--mono);letter-spacing:.03em;text-transform:uppercase;border-bottom:1px dashed var(--line2);min-height:32px;display:flex;gap:8px}
+.statusl .sk{background:var(--ink);color:var(--paper);padding:1px 4px;height:fit-content;flex:none}
+html[data-state="pending"] .statusl .sk{background:none;color:var(--ink);outline:1px dashed var(--ink)}
+html[data-state="risk"] .statusl .sk{background:var(--amber);color:var(--ink)}
+.press{padding:12px 14px 0}
+.primary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 14px 0;padding:8px 14px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);text-align:left;cursor:pointer;min-height:50px}
+.primary b{display:block;font:400 21px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;padding-top:3px}
+.primary small{display:block;font:400 11.5px var(--sans);opacity:.85;margin-top:2px}
+.primary .arr{font-family:var(--mono)}
+html[data-state="pending"] .primary{background:var(--paper);color:var(--ink);border-style:dashed}
+html[data-state="risk"] .primary{background:var(--amber);color:var(--ink)}
+.strip{display:flex;margin:auto 0 0;border-top:2px solid var(--ink);position:relative;flex:none}
+.strip::before{content:"";position:absolute;left:0;right:0;top:-8px;height:4px;background:radial-gradient(circle,var(--ink) 1.2px,transparent 1.6px) 0 0/8px 4px;opacity:.55}
+.strip button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;border-right:1px dashed var(--line2);padding:12px 2px 13px;cursor:pointer}
+.strip button:last-child{border-right:0}
+.strip button:hover{background:var(--ink);color:var(--paper)}
+.strip button:hover kbd{border-color:var(--paper)}
+.strip kbd{font:700 9.5px var(--mono);border:1px solid var(--ink);padding:2px 4px 1px;border-radius:2px}
+.strip span{font:400 18px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;padding-top:3px}
+.strip button.is-risk{background:var(--amber)}
+.strip button.is-risk:hover{color:var(--ink)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fbfaf6;border-top:2px solid var(--ink);padding:14px 16px 18px;transform:translateY(102%);transition:transform .25s steps(6,end);z-index:5}
+.sheet.is-open{transform:none}
+.sheet .sh-x{position:absolute;right:10px;top:10px;background:none;border:1px solid var(--ink);font:600 9.5px var(--mono);letter-spacing:.06em;padding:4px 6px;cursor:pointer}
+.sheet .sh-k{font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 2px}
+.sheet h3{font:400 26px/1 var(--display);text-transform:uppercase;margin:0 0 8px;padding-top:3px}
+.sheet .sh-p{font-size:13px;color:var(--mute);margin:4px 0 10px}
+.sheet .om-row{grid-template-columns:8em 1fr}
+.sheet .om-row dd{font-size:11.5px}
+.sheet .sh-note{font:400 11.5px var(--sans);color:var(--mute);margin:10px 0 0}
+.sheet .sh-acts{display:flex;gap:8px;margin-top:12px}
+.sheet .sh-acts .btn{height:38px;font-size:17px;padding:0 14px}
+.sheet .btn[disabled]{opacity:.4;cursor:not-allowed}
+.sheet .stages-l{list-style:none;padding:0;margin:8px 0 10px;display:flex;gap:3px}
+.sheet .stages-l li{flex:1;font:600 9px var(--mono);text-transform:uppercase;border:1px solid var(--line2);padding:4px;color:var(--mute)}
+.sheet .stages-l li.done{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sheet .stages-l li.now{border:1px dashed var(--ink);color:var(--ink);background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(15,15,14,.12) 4px 5px)}
+.risk-box{background:var(--amber);padding:8px 10px;margin:8px 0;font-size:12.5px}
+.risk-box p{margin:2px 0}
+.core-text{font-size:12px}

@@ -1,0 +1,34 @@
+{
+  "_comment": "OMEGA cross-chain ADD-ON on ETHEREUM: one OmegaXChainEndpointL1 next to the Ethereum fee deployment (DeployOmegaEthereumFees: l1FeeConfig, l1FeeForwarder). Deploy it AFTER the 4663 endpoint and put that address in endpoint.initialPeer (then it is active at once here); on 4663 the xchainOwner then proposes this endpoint as peer. Roles are Ethereum addresses (fill before use; zero is refused).",
+  "chainId": 1,
+  "deployer": "0x0000000000000000000000000000000000000000",
+  "coreDeployment": "deployments/1-ethereum-fees.json",
+  "output": "deployments/1-xchain.json",
+  "requireContractRoles": false,
+  "roles": {
+    "xchainOwner": "0x0000000000000000000000000000000000000000",
+    "xchainGuardian": "0x0000000000000000000000000000000000000000",
+    "feeOwner": "0x0000000000000000000000000000000000000000"
+  },
+  "endpoint": {
+    "_comment": "Robinhood Chain 4663 Delayed Inbox and Bridge on Ethereum (packages/chain/src/canonicalBridge.ts, verified read-only). The script checks Inbox.bridge() == bridge.",
+    "side": "parent",
+    "peerChainId": 4663,
+    "initialPeer": "0x0000000000000000000000000000000000000000",
+    "inbox": "0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D",
+    "bridge": "0xDf8755334ce7A73cCF6b581C02eA649AE3E864b3",
+    "refundGrace": 1209600,
+    "configDelay": 172800,
+    "limits": {
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
+      ],
+      "perIntent": ["500000000000000000", "500000000000000000"],
+      "perWindow": ["5000000000000000000", "5000000000000000000"]
+    }
+  },
+  "fee": {
+    "startingBps": 10
+  }
+}

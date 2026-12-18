@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en" data-direction="B">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OMEGA — B · Private World · Mobile home (prototype)</title>
+<style>
+/* Prototype-only chrome. Deliberately neutral so it does not read as part of any direction. */
+.proto-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:6px;
+  padding:5px 6px 5px 10px;border-radius:8px;background:#26272a;color:#d9d9d6;font:500 11px/1.2 system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  box-shadow:0 2px 10px rgba(0,0,0,.25);max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+.proto-bar .pb-tag{letter-spacing:.06em;text-transform:uppercase;font-size:10px;color:#b9b9b4;white-space:nowrap;margin-right:4px}
+.proto-bar .pb-states{display:flex;gap:2px}
+.proto-bar button{all:unset;cursor:pointer;white-space:nowrap;padding:5px 8px;border-radius:5px;color:#d9d9d6}
+.proto-bar button:hover{background:#3a3b3f}
+.proto-bar button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.proto-bar [aria-checked="true"],.proto-bar [aria-pressed="true"]{background:#e8e7e2;color:#151515}
+.proto-bar .pb-n{opacity:.55;margin-right:5px;font-variant-numeric:tabular-nums}
+.om-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation-duration:0s!important;animation-iteration-count:1!important;transition-duration:0s!important}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:0s!important;animation-iteration-count:1!important;transition-duration:0s!important}}
+/* neutral page that hosts the extension popup frame */
+.host-page{min-height:100vh;margin:0;display:grid;place-items:center;background:#d7d6d2;padding:24px 0 64px}
+.host-page .popup-frame{width:380px;height:600px;overflow:hidden;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.08),0 18px 50px rgba(0,0,0,.22);border-radius:10px}
+.host-page .frame-cap{font:500 11px/1 system-ui,sans-serif;color:#55554f;letter-spacing:.04em;margin-bottom:10px;text-align:center}
+.host-phone .phone-frame{width:390px;height:844px;overflow:hidden;position:relative;border-radius:44px;box-shadow:0 0 0 10px #1b1b1c,0 0 0 11px #3a3a3c,0 30px 70px rgba(0,0,0,.3)}
+@media (max-width:420px){.host-page{padding:0;place-items:start}.host-page .popup-frame,.host-phone .phone-frame{width:100vw;border-radius:0;box-shadow:none}.host-page .frame-cap{display:none}}
+
+</style>
+<style>
+/* Direction B — THE PRIVATE WORLD · paper, ink, architectural plan, vermilion signal */
+:root{
+  --paper:#f2efe8; --paper2:#e8e3d8; --floor:#fbfaf6; --ink:#171614; --mute:#5c5850; --line:rgba(23,22,20,.16); --line2:rgba(23,22,20,.32);
+  --accent:#b5391c; --accent-soft:rgba(181,57,28,.1);
+  --serif:"Iowan Old Style","Charter","New York",Georgia,serif;
+  --sans:"Helvetica Neue",system-ui,-apple-system,sans-serif;
+  --mono:Menlo,"SF Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--serif);font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.cap{font:500 10.5px/1.3 var(--sans);letter-spacing:.2em;text-transform:uppercase}
+.demo-tag{font:600 9.5px/1 var(--sans);letter-spacing:.18em;padding:4px 6px 3px;border:1px solid var(--ink);color:var(--ink)}
+.sym{display:inline-block;color:var(--ink)}
+.sym .s-arch{fill:none;stroke:currentColor;stroke-width:5.6;stroke-linecap:butt}
+.sym .s-feet{fill:none;stroke:currentColor;stroke-width:2.2}
+.sym .s-door{fill:none;stroke:var(--accent);stroke-width:1.3}
+
+/* ---------- Core: plan ---------- */
+.bcore{position:relative;aspect-ratio:1;width:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.bcore-svg{display:block;width:100%;height:100%;overflow:visible}
+.bcore .gr{stroke:rgba(23,22,20,.05);stroke-width:.6}
+.bcore .room{fill:transparent;stroke:var(--ink);stroke-width:1.3;transition:fill .3s}
+.bcore .room.is-focus{fill:var(--paper2)}
+.bcore .dgap{stroke:var(--paper);stroke-width:3.4}
+.bcore .room.is-focus+.dgap{stroke:var(--paper2)}
+.bcore .poche{fill:var(--ink)}
+.bcore .sh .poche{fill:rgba(23,22,20,.12)}
+.bcore .vfloor{fill:var(--floor)}
+.bcore .vghost{fill:none;stroke:none}
+.bcore .l-vault.is-empty .vwalls{display:none}
+.bcore .l-vault.is-empty .vfloor{fill:none}
+.bcore .l-vault.is-empty .vghost{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 5}
+.bcore[data-state="connected"] .l-shadow{display:none}
+.bcore .court{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-dasharray:1 4;stroke-linecap:round}
+.bcore .l-court.is-empty .court{opacity:.45}
+.bcore .leaf{stroke:var(--ink);stroke-width:2.2}
+.bcore .swing{fill:none;stroke:var(--ink);stroke-width:.8;stroke-dasharray:2 3}
+.bcore .parcel{fill:var(--paper);stroke:var(--ink);stroke-width:1.3;stroke-dasharray:3 2}
+.bcore .route{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round}
+.bcore text{font-variant-numeric:tabular-nums lining-nums}
+.bcore .v-k,.bcore .v-n,.bcore .v-u,.bcore .v-s,.bcore .v-e,.bcore .v-e2{text-anchor:middle}
+.bcore .v-k{font:600 8.5px var(--sans);letter-spacing:.24em;fill:var(--mute)}
+.bcore .v-n{font:400 25px var(--serif);fill:var(--ink);letter-spacing:-.01em}
+.bcore .v-u{font:500 8.5px var(--sans);letter-spacing:.14em;fill:var(--mute);text-transform:uppercase}
+.bcore .v-s{font:italic 400 11px var(--serif);fill:var(--mute)}
+.bcore .v-e{font:italic 400 17px var(--serif);fill:var(--ink)}
+.bcore .v-e2{font:italic 400 10.5px var(--serif);fill:var(--mute)}
+.bcore .c-k{font:600 8px var(--sans);letter-spacing:.22em;fill:var(--mute)}
+.bcore .c-n{font:400 22px var(--serif);fill:var(--ink)}
+.bcore .c-u{font:500 8.5px var(--sans);letter-spacing:.14em;fill:var(--mute)}
+.bcore .c-s{font:italic 400 11px var(--serif);fill:var(--mute)}
+.bcore .c-s2{font:italic 400 10.5px var(--serif);fill:var(--mute)}
+.bcore .c-e{font:italic 400 15px var(--serif);fill:var(--mute)}
+.bcore .p-l{font:400 13px var(--serif);fill:var(--ink)}
+.bcore .p-l2{font:italic 400 10.5px var(--serif);fill:var(--mute)}
+.bcore .hatch{stroke:var(--ink);stroke-width:.8}
+.bcore .hatch-r{stroke:var(--accent);stroke-width:1.1}
+.bcore .rk-zone{stroke:var(--accent);stroke-width:1}
+.bcore .rk-dot{fill:var(--accent)}
+.bcore .rk-t{fill:#fff;font:700 11px var(--sans);text-anchor:middle}
+.bcore .rk-lead{fill:none;stroke:var(--accent);stroke-width:1.1;stroke-dasharray:2 2}
+.bcore-orbit{position:absolute;inset:0;pointer-events:none}
+.borb{position:absolute;pointer-events:auto;background:none;border:0;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer;gap:1px}
+.borb:hover{background:rgba(23,22,20,.025)}
+.borb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.borb-n{font:500 10px var(--sans);letter-spacing:.12em;color:var(--mute)}
+.borb-l{font:400 18px/1.15 var(--serif);color:var(--ink)}
+.borb-h{font:italic 400 13px/1.3 var(--serif);color:var(--mute);margin-top:2px}
+.borb.is-focus .borb-l{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--accent)}
+.borb.is-risk .borb-l::after{content:"¹";color:var(--accent);font-family:var(--sans);font-weight:700;font-size:.7em;vertical-align:super;margin-left:2px}
+.borb.is-risk .borb-h{color:var(--accent)}
+.bcore-vault{position:absolute;background:none;border:0;cursor:zoom-in;padding:0}
+.bcore-vault:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bcore.is-compact .borb{padding:6px 7px}
+.bcore.is-compact .borb-l{font-size:14px}
+.bcore.is-compact .borb-n{font-size:9px}
+.bcore.is-compact .v-n{font-size:27px}
+.bcore.is-compact .v-k{font-size:10px}
+.bcore.is-compact .v-u{font-size:10px;letter-spacing:.08em}
+.bcore.is-compact .c-k{font-size:10px;letter-spacing:.14em}
+.bcore.is-compact .c-n{font-size:24px}
+.bcore.is-compact .c-e{font-size:16px}
+.bcore.is-compact .p-l{font-size:14px}
+.bcore.is-compact .p-l2{font-size:11.5px}
+.bcore.is-compact .v-e2{font-size:12px}
+
+.om-dl{margin:0}
+.om-row{display:grid;grid-template-columns:9.5em 1fr;gap:14px;padding:8px 0;border-top:1px solid var(--line)}
+.om-row dt{font:500 10px/1.9 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.om-row dd{margin:0}
+html[data-text="on"] .bcore{display:none}
+.core-text{display:none}
+html[data-text="on"] .core-text{display:block}
+
+.btn{display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 22px;border:1px solid var(--ink);background:none;cursor:pointer;font:500 14px var(--sans);letter-spacing:.02em;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn-solid{background:var(--ink);color:var(--paper)}
+.btn-solid:hover{background:#000}
+.btn .arr{font-family:var(--serif);font-size:18px}
+
+</style>
+<style>
+/* B — extension + mobile */
+.app{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper);overflow:hidden}
+.app-h{display:flex;align-items:center;gap:10px;padding:0 14px;height:52px;border-bottom:1px solid var(--ink)}
+.app-h .sym{width:26px;height:26px;flex:none}
+.acct{background:none;border:0;padding:0;text-align:left;margin-right:auto;cursor:pointer;line-height:1.1}
+.acct b{display:block;font:400 17px var(--serif)}
+.acct span{font:italic 400 12px var(--serif);color:var(--mute)}
+.chainp{font:500 10.5px var(--sans);letter-spacing:.06em;border:1px solid var(--ink);padding:5px 8px;background:none;white-space:nowrap}
+.statusl{margin:0;padding:9px 16px 0;font:italic 400 14px/1.35 var(--serif);color:var(--ink);min-height:34px;display:flex;gap:8px;align-items:baseline}
+.statusl .sk{font:600 9.5px var(--sans);letter-spacing:.18em;font-style:normal;text-transform:uppercase;color:var(--mute);flex:none}
+html[data-state="risk"] .statusl .sk{color:var(--accent)}
+.plan{padding:6px 8px 0}
+.primary{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 32px);margin:10px 16px 0;padding:9px 16px;background:var(--ink);color:var(--paper);border:0;text-align:left;cursor:pointer;min-height:50px}
+.primary b{display:block;font:500 14px var(--sans)}
+.primary small{display:block;font:italic 400 12.5px var(--serif);opacity:.85}
+.primary .arr{font:400 20px var(--serif)}
+html[data-state="pending"] .primary{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+html[data-state="risk"] .primary{background:var(--accent);color:#fff}
+.qline{display:flex;margin:auto 0 0;border-top:1px solid var(--ink)}
+.qline button{flex:1 1 auto;display:flex;align-items:baseline;justify-content:center;gap:5px;background:none;border:0;border-right:1px solid var(--line2);padding:13px 2px 14px;cursor:pointer;font:400 14.5px var(--serif);color:var(--ink)}
+.qline button:last-child{border-right:0}
+.qline button:hover{background:var(--paper2)}
+.qline .qn{font:italic 400 11px var(--serif);color:var(--mute)}
+.qline .qa{font-family:var(--sans);font-size:12px;color:var(--mute)}
+.qline button.is-risk .qa{color:var(--accent)}
+.qline button.is-risk::after{content:"¹";color:var(--accent);font:700 10px var(--sans);margin-left:-3px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--ink);padding:16px 18px 20px;transform:translateY(102%);transition:transform .34s cubic-bezier(.2,.8,.2,1);z-index:5;box-shadow:0 -14px 30px rgba(23,22,20,.08)}
+.sheet.is-open{transform:none}
+.sheet .sh-x{position:absolute;right:14px;top:14px;background:none;border:0;font:500 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sheet .sh-k{font:600 9.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:0 0 4px}
+.sheet h3{font:400 22px/1.15 var(--serif);margin:0 0 6px}
+.sheet .sh-p{font:italic 400 14px var(--serif);color:var(--mute);margin:4px 0 10px}
+.sheet .om-row{grid-template-columns:8em 1fr;font-size:14px;padding:6px 0}
+.sheet .sh-note{font:italic 400 12.5px var(--serif);color:var(--mute);margin:10px 0 0}
+.sheet .sh-acts{display:flex;gap:8px;margin-top:12px}
+.sheet .sh-acts .btn{height:40px;font-size:13px;padding:0 16px}
+.sheet .btn[disabled]{opacity:.4;cursor:not-allowed}
+.sheet .stages-l{list-style:none;padding:0;margin:10px 0;display:flex;gap:0;counter-reset:st}
+.sheet .stages-l li{flex:1;font:400 12.5px var(--serif);border-top:1px solid var(--line2);padding-top:6px;color:var(--mute);counter-increment:st}
+.sheet .stages-l li::before{content:counter(st,lower-roman) ". ";font-style:italic}
+.sheet .stages-l li.done{border-top:2px solid var(--ink);color:var(--ink)}
+.sheet .stages-l li.now{border-top:2px dashed var(--ink);color:var(--ink)}
+.risk-box{border-left:2px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-size:14px}
+.risk-box p{margin:3px 0}
+.core-text{padding:8px 16px;font-size:13.5px}
+
+</style>
+<style>
+.host-page{background:#cfcbc2}
+.sbar{display:flex;justify-content:space-between;align-items:center;height:50px;padding:6px 30px 0 34px;font:600 15px var(--sans)}
+.sbar i{display:inline-block;width:24px;height:11px;border:1.2px solid var(--ink);border-radius:3px;position:relative}
+.sbar i::after{content:"";position:absolute;inset:1.5px 6px 1.5px 1.5px;background:var(--ink);border-radius:1px}
+.app-h{height:58px;padding:0 18px}
+.acct b{font-size:21px}
+.statusl{padding:12px 20px 0;font-size:15px}
+.plan{padding:8px 10px 0}
+.plan .bcore{width:370px;margin:0 auto}
+.ledger .ldemo{position:absolute;right:0;bottom:10px}
+.ledger{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:4px 20px 0;border-top:1px solid var(--ink)}
+.ledger div{padding:9px 0 8px}
+.ledger div+div{border-left:1px solid var(--line2);padding-left:14px}
+.ledger .cap{display:block;color:var(--mute);font-size:9.5px}
+.ledger .n{font:400 25px/1.15 var(--serif)}
+.ledger .u{font:500 10px var(--sans);letter-spacing:.12em;color:var(--mute);margin-left:4px}
+.ledger .w .n{font-style:italic;color:var(--mute)}
+.primary{margin:8px 20px 0;width:calc(100% - 40px);min-height:56px}
+.qline{margin:14px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--ink);padding:10px 4px 30px;margin-top:auto}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:var(--mute);font:400 12.5px var(--serif)}
+.tabs a::before{content:"";width:14px;height:9px;border:1.3px solid currentColor;border-bottom:0;border-radius:7px 7px 0 0;opacity:.6}
+.tabs a[aria-current]{color:var(--ink)}
+.tabs a[aria-current]::before{background:var(--ink);opacity:1}
+.home-ind{position:absolute;bottom:8px;left:50%;width:134px;height:5px;border-radius:3px;background:var(--ink);transform:translateX(-50%)}
+.sheet{padding-bottom:44px}
+html[data-state="demo"] .ledger .w .u,html[data-state="connected"] .ledger .v .u{display:none}
+</style>
+</head>
+<body class="host-page host-phone">
+<div>
+<p class="frame-cap">Mobile home · 390 × 844</p>
+<div class="phone-frame">
+  <div class="app">
+    <div class="sbar" aria-hidden="true"><span>9:41</span><i></i></div>
+    <header class="app-h">
+      <svg class="sym" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="s-arch" d="M13 41V24.5a11 11 0 0 1 22 0V41"/><path class="s-feet" d="M4.5 41h11.5M32 41h11.5"/><path class="s-door" d="M28.5 41V30.2M28.5 30.2a10.8 10.8 0 0 0-10.8 10.8"/></svg>
+
+      <button class="acct" type="button" aria-label="Switch vault or account"><b data-bind="account"></b><span data-bind="state-label"></span></button>
+      <span class="chainp" data-bind="chain"></span>
+    </header>
+    <p class="statusl" role="status"><span class="sk">Now</span><span data-bind="status"></span></p>
+    <div class="plan"><div class="bcore" id="core"></div><div class="core-text"><dl class="om-dl"></dl></div></div>
+    <div class="ledger" aria-label="Balances (demo data)"><span class="demo-tag ldemo">DEMO</span>
+      <div class="v"><span class="cap">Protected · vault</span><span class="n" data-bind="vault-eth"></span><span class="u">ETH</span></div>
+      <div class="w"><span class="cap">Ordinary · wallet</span><span class="n" data-bind="wallet-eth"></span><span class="u">ETH</span></div>
+    </div>
+    <button class="primary" type="button" data-bind="primary"><span><b data-bind="primary-label"></b><small data-bind="primary-sub"></small></span><span class="arr" aria-hidden="true">→</span></button>
+    <nav class="qline" aria-label="Quick actions">
+  <button type="button" data-quick="send"><span class="qn">i</span>Send<span class="qa" aria-hidden="true">↗</span></button>
+  <button type="button" data-quick="receive"><span class="qn">ii</span>Receive<span class="qa" aria-hidden="true">↙</span></button>
+  <button type="button" data-quick="swap"><span class="qn">iii</span>Swap<span class="qa" aria-hidden="true">⇄</span></button>
+  <button type="button" data-quick="security"><span class="qn">iv</span>Security<span class="qa" aria-hidden="true">§</span></button>
+</nav>
+
+    <nav class="tabs" aria-label="Sections"><a href="#" aria-current="page">Core</a><a href="#">Explore</a><a href="#">Security</a><a href="#">Activity</a><a href="#">Profile</a></nav>
+    <span class="home-ind" aria-hidden="true"></span>
+    <section class="sheet" id="sheet" role="dialog" aria-modal="false" aria-label="Details">
+  <button class="sh-x" type="button" aria-label="Close">Close</button>
+  <div data-sheet-body></div>
+</section>
+
+  </div>
+</div>
+</div>
+<script>
+/* OMEGA prototype engine — shared by all 9 prototypes.
+   State model for CORE / ORBIT / PULSE / PROOF, prototype toolbar, motion policy,
+   roving-focus orbit, live announcements and a visibility-aware animation loop.
+   All amounts are DEMO strings (never floats for value logic); `n` fields are drawing ratios only. */
+(function () {
+  'use strict';
+  var qs = new URLSearchParams(location.search);
+  var root = document.documentElement;
+
+  var STATES = {
+    demo: {
+      key: 'demo', label: 'No wallet · demo', short: 'Demo',
+      chain: 'No network · demo', account: 'Demo vault', addr: 'not connected',
+      vault: { eth: '2.4000', usdc: '1,200.00', n: 2.4 }, wallet: null,
+      pending: null, final: null, risk: null,
+      title: 'Exploring a demo vault',
+      status: 'Synthetic data. No wallet is connected.',
+      primary: { label: 'Connect wallet', sub: 'or keep exploring the demo' },
+      proof: [
+        ['Mode', 'Demo, isolated from live actions'],
+        ['Network', 'none connected'],
+        ['Vault contract', 'none (synthetic)'],
+        ['Last settlement', 'none'],
+      ],
+      announce: 'Demo mode. Synthetic vault, no wallet connected.'
+    },
+    connected: {
+      key: 'connected', label: 'Connected · no vault', short: 'No vault',
+      chain: 'Robinhood Chain · 4663', account: 'Wallet 0x7a3f…91c2', addr: '0x7a3f…91c2',
+      vault: null, wallet: { eth: '1.2500', usdc: '310.00', n: 1.25 },
+      pending: null, final: null, risk: null,
+      title: 'No vault yet',
+      status: 'Wallet connected. Nothing in this wallet is protected by Omega.',
+      primary: { label: 'Create vault', sub: 'A separate, explicit step. Nothing is signed yet.' },
+      proof: [
+        ['Wallet', '0x7a3f…91c2'],
+        ['Network', 'Robinhood Chain · 4663'],
+        ['Vault', 'not created'],
+        ['Protected assets', 'none'],
+      ],
+      announce: 'Wallet connected. No vault yet.'
+    },
+    pending: {
+      key: 'pending', label: 'Deposit pending', short: 'Pending',
+      chain: 'Robinhood Chain · 4663', account: 'Vault Ω-01', addr: '0x7a3f…91c2',
+      vault: { eth: '2.4000', usdc: '1,200.00', n: 2.4 }, wallet: { eth: '0.7500', usdc: '310.00', n: 0.75 },
+      pending: { eth: '0.5000', n: 0.5, stage: 1, stages: ['Signed', 'Submitted', 'In L2 block', 'Final'] },
+      final: null, risk: null,
+      title: '0.5000 ETH in transit',
+      status: 'Deposit submitted. Not final. The vault balance has not changed yet.',
+      primary: { label: 'Track deposit', sub: 'Safe to close. Status resumes when you return.' },
+      proof: [
+        ['Transaction', '0x5c1e…a74b'],
+        ['Stage', 'Submitted · waiting for inclusion'],
+        ['Network', 'Robinhood Chain · 4663'],
+        ['Finality', 'not yet'],
+      ],
+      announce: 'Deposit pending. 0.5000 ETH submitted, not final.'
+    },
+    final: {
+      key: 'final', label: 'Deposit final', short: 'Final',
+      chain: 'Robinhood Chain · 4663', account: 'Vault Ω-01', addr: '0x7a3f…91c2',
+      vault: { eth: '2.9000', usdc: '1,200.00', n: 2.9 }, wallet: { eth: '0.7500', usdc: '310.00', n: 0.75 },
+      pending: null, final: { eth: '0.5000', n: 0.5, block: '1,284,331', at: '14:02 UTC' }, risk: null,
+      title: 'Deposit final',
+      status: '0.5000 ETH settled into the vault at block 1,284,331.',
+      primary: { label: 'Manage vault', sub: 'Recovery: 2 of 3 guardians set' },
+      proof: [
+        ['Transaction', '0x5c1e…a74b'],
+        ['Block', '1,284,331 · 14:02 UTC'],
+        ['Network', 'Robinhood Chain · 4663'],
+        ['Finality', 'final'],
+      ],
+      announce: 'Deposit final. Vault now holds 2.9000 ETH, demo data.'
+    },
+    risk: {
+      key: 'risk', label: 'Risk detected', short: 'Risk',
+      chain: 'Robinhood Chain · 4663', account: 'Vault Ω-01', addr: '0x7a3f…91c2',
+      vault: { eth: '2.9000', usdc: '1,200.00', n: 2.9 }, wallet: { eth: '0.7500', usdc: '310.00', n: 0.75 },
+      pending: null, final: null,
+      risk: {
+        orbit: 'security', title: 'Unlimited USDC approval',
+        reason: 'Spender 0x9f2c…e01b is unverified and can move all USDC in your connected wallet. Vault assets are separate.',
+        action: 'Review approval', note: 'Revoking needs a wallet signature.',
+        evidence: 'Allowance: confirmed onchain. “Unverified”: heuristic.'
+      },
+      title: '1 risk in your wallet',
+      status: 'Unlimited USDC approval to an unverified spender.',
+      primary: { label: 'Review approval', sub: 'Revoking needs a wallet signature.' },
+      proof: [
+        ['Finding', 'ERC-20 approval, unlimited'],
+        ['Spender', '0x9f2c…e01b (unverified)'],
+        ['Source', 'onchain allowance read'],
+        ['Checked', '2 min ago'],
+      ],
+      announce: 'Risk detected. Unlimited USDC approval to an unverified spender. Review approval.'
+    }
+  };
+  var ORDER = ['demo', 'connected', 'pending', 'final', 'risk'];
+  var ORBIT = [
+    { id: 'protect', label: 'Protect', hint: { demo: 'Walk through a demo deposit', connected: 'Create a vault first', pending: 'One deposit in transit', final: 'Add assets to the vault', risk: 'Add assets to the vault' } },
+    { id: 'privacy', label: 'Privacy', hint: { demo: 'Shield synthetic fields', connected: 'Pools need a vault', pending: 'Available after finality', final: 'Choose a supported pool', risk: 'Choose a supported pool' } },
+    { id: 'activity', label: 'Activity', hint: { demo: 'Demo history', connected: 'No activity yet', pending: '1 pending', final: '1 finalized today', risk: '1 finalized today' } },
+    { id: 'security', label: 'Security', hint: { demo: 'Explore demo checks', connected: '0 findings · 2 approvals', pending: '0 findings', final: '0 findings · not a guarantee', risk: '1 finding: unlimited approval' } },
+    { id: 'proof', label: 'Proof', hint: { demo: 'How settlement is shown', connected: 'Nothing settled yet', pending: 'Stage 2 of 4', final: 'Block 1,284,331', risk: 'Allowance evidence' } }
+  ];
+
+  var reduce = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var O = window.OMEGA = {
+    STATES: STATES, ORDER: ORDER, ORBIT: ORBIT,
+    state: STATES[qs.get('state')] || STATES.demo,
+    prev: null,
+    motion: qs.has('motion') ? qs.get('motion') !== 'off' : !reduce.matches,
+    text: qs.get('text') === '1',
+    focus: null, open: null,
+    frames: 0, subs: []
+  };
+
+  O.on = function (fn) { O.subs.push(fn); fn(O, 'init'); };
+  O.emit = function (why) { for (var i = 0; i < O.subs.length; i++) O.subs[i](O, why); syncRoot(); O.wake(); };
+  function syncRoot() {
+    root.dataset.state = O.state.key;
+    root.dataset.motion = O.motion ? 'on' : 'off';
+    root.dataset.text = O.text ? 'on' : 'off';
+  }
+  O.set = function (key) {
+    if (!STATES[key] || STATES[key] === O.state) return;
+    O.prev = O.state; O.state = STATES[key]; O.open = null;
+    O.changedAt = performance.now();
+    O.emit('state'); O.say(O.state.announce);
+  };
+  O.setMotion = function (on) { O.motion = !!on; O.emit('motion'); O.say(on ? 'Motion on' : 'Motion off. Static rendering.'); };
+  O.setText = function (on) { O.text = !!on; O.emit('text'); };
+  O.focusOrbit = function (id, why) { O.focus = id; O.emit(why || 'focus'); };
+  O.openOrbit = function (id) {
+    O.open = (O.open === id) ? null : id; O.focus = id; O.emit('open');
+    var it = O.orbitItem(id);
+    if (O.open) O.say(it.label + ': ' + it.hint[O.state.key]);
+  };
+  O.orbitItem = function (id) { for (var i = 0; i < ORBIT.length; i++) if (ORBIT[i].id === id) return ORBIT[i]; return null; };
+  O.changedAt = performance.now();
+  O.since = function () { return performance.now() - O.changedAt; };
+
+  /* --- PULSE: live region + subscribers can flash locally --- */
+  var live;
+  O.say = function (msg) {
+    if (!live) return;
+    live.textContent = '';
+    setTimeout(function () { live.textContent = msg; }, 30);
+  };
+  O.pulse = function (kind, msg) { O.lastPulse = { kind: kind, msg: msg, t: performance.now() }; O.emit('pulse'); if (msg) O.say(msg); };
+
+  /* --- Linear text equivalent of the Core --- */
+  O.textRows = function (s) {
+    s = s || O.state;
+    var rows = [['State', s.label + ' · DEMO data']];
+    rows.push(['Network', s.chain]);
+    rows.push(['Protected (vault)', s.vault ? s.vault.eth + ' ETH · ' + s.vault.usdc + ' USDC' : 'no vault']);
+    rows.push(['Ordinary (wallet)', s.wallet ? s.wallet.eth + ' ETH · ' + s.wallet.usdc + ' USDC' : 'not connected']);
+    if (s.pending) rows.push(['Pending', '+' + s.pending.eth + ' ETH · ' + s.pending.stages[s.pending.stage] + ' · not final']);
+    if (s.final) rows.push(['Settled', '+' + s.final.eth + ' ETH · block ' + s.final.block]);
+    if (s.risk) rows.push(['Risk', s.risk.title + '. ' + s.risk.reason + ' Action: ' + s.risk.action + '.']);
+    rows.push(['Next action', s.primary.label]);
+    return rows;
+  };
+  O.renderTextList = function (el) {
+    var h = '';
+    O.textRows().forEach(function (r) { h += '<div class="om-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; });
+    el.innerHTML = h;
+  };
+
+  /* --- Visibility-aware animation loop. Tickers return true while they still need frames. --- */
+  // Tickers return true (needs full frame rate, e.g. easing after input), 'ambient' (slow decorative
+  // loop such as marching dashes, throttled to ~15 fps) or false (settled). No frames run when hidden.
+  var raf = 0, timer = 0, tickers = [];
+  O.animate = function (fn) { tickers.push(fn); O.wake(); };
+  function frame(t) {
+    raf = 0;
+    if (document.hidden) return;
+    O.frames++;
+    var more = false;
+    for (var i = 0; i < tickers.length; i++) { var r = tickers[i](t, O.motion); if (r === true) more = true; else if (r && !more) more = 'ambient'; }
+    if (!more || !O.motion) return;
+    if (more === true) raf = requestAnimationFrame(frame);
+    else timer = setTimeout(function () { timer = 0; if (!document.hidden) raf = requestAnimationFrame(frame); }, 66);
+  }
+  O.wake = function () {
+    if (timer) { clearTimeout(timer); timer = 0; }
+    if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
+  };
+  O.isRunning = function () { return !!raf; };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; } else O.wake();
+  });
+
+  /* --- Pointer helper: normalized -1..1 relative to an element, eased --- */
+  O.pointer = function (el) {
+    var p = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
+    function mv(e) {
+      var r = el.getBoundingClientRect();
+      p.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      p.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      p.inside = true; O.wake();
+    }
+    el.addEventListener('pointermove', mv, { passive: true });
+    el.addEventListener('pointerdown', mv, { passive: true });
+    el.addEventListener('pointerleave', function () { p.tx = 0; p.ty = 0; p.inside = false; O.wake(); });
+    p.step = function (k) {
+      k = k || 0.12;
+      if (!O.motion) { p.x = 0; p.y = 0; return false; }
+      p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k;
+      return Math.abs(p.tx - p.x) > 0.001 || Math.abs(p.ty - p.y) > 0.001;
+    };
+    return p;
+  };
+
+  /* --- Orbit: roving tabindex + arrow keys. Items need [data-orbit=id]. --- */
+  O.bindOrbit = function (group) {
+    var items = [].slice.call(group.querySelectorAll('[data-orbit]'));
+    group.setAttribute('role', 'toolbar');
+    if (!group.getAttribute('aria-label')) group.setAttribute('aria-label', 'Core destinations');
+    function idx(id) { for (var i = 0; i < items.length; i++) if (items[i].dataset.orbit === id) return i; return 0; }
+    function sync() {
+      var cur = O.focus || items[0].dataset.orbit;
+      items.forEach(function (b) {
+        var id = b.dataset.orbit;
+        b.tabIndex = id === cur ? 0 : -1;
+        b.setAttribute('aria-expanded', O.open === id ? 'true' : 'false');
+        b.classList.toggle('is-focus', O.focus === id);
+        b.classList.toggle('is-open', O.open === id);
+        b.classList.toggle('is-risk', !!(O.state.risk && O.state.risk.orbit === id));
+      });
+    }
+    items.forEach(function (b) {
+      b.addEventListener('click', function () { O.openOrbit(b.dataset.orbit); });
+      b.addEventListener('focus', function () { if (O.focus !== b.dataset.orbit) O.focusOrbit(b.dataset.orbit); });
+      b.addEventListener('pointerenter', function () { if (O.focus !== b.dataset.orbit) O.focusOrbit(b.dataset.orbit, 'hover'); });
+      b.addEventListener('keydown', function (e) {
+        var i = idx(b.dataset.orbit), n = items.length, j = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % n;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + n) % n;
+        else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = n - 1;
+        else if (e.key === 'Escape') { O.open = null; O.emit('open'); return; }
+        if (j >= 0) { e.preventDefault(); items[j].focus(); }
+      });
+    });
+    O.on(function () { sync(); });
+  };
+
+  /* --- Prototype toolbar (not part of the design language) --- */
+  function buildBar() {
+    var bar = document.createElement('div');
+    bar.className = 'proto-bar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Prototype controls');
+    var h = '<span class="pb-tag">Prototype · DEMO data</span><div class="pb-states" role="radiogroup" aria-label="Demo state">';
+    ORDER.forEach(function (k, i) {
+      h += '<button type="button" role="radio" data-s="' + k + '" title="Key ' + (i + 1) + '"><span class="pb-n">' + (i + 1) + '</span>' + STATES[k].label + '</button>';
+    });
+    h += '</div><button type="button" class="pb-motion" aria-pressed="true"></button><button type="button" class="pb-text" aria-pressed="false">Text view</button>';
+    bar.innerHTML = h;
+    document.body.appendChild(bar);
+    bar.querySelectorAll('[data-s]').forEach(function (b) { b.addEventListener('click', function () { O.set(b.dataset.s); }); });
+    bar.querySelector('.pb-motion').addEventListener('click', function () { O.setMotion(!O.motion); });
+    bar.querySelector('.pb-text').addEventListener('click', function () { O.setText(!O.text); });
+    O.on(function () {
+      bar.querySelectorAll('[data-s]').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.s === O.state.key ? 'true' : 'false'); });
+      var m = bar.querySelector('.pb-motion'); m.textContent = O.motion ? 'Motion: on' : 'Motion: off'; m.setAttribute('aria-pressed', O.motion ? 'true' : 'false');
+      bar.querySelector('.pb-text').setAttribute('aria-pressed', O.text ? 'true' : 'false');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 5) O.set(ORDER[n - 1]);
+    });
+  }
+
+  function init() {
+    live = document.createElement('div');
+    live.className = 'om-live'; live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status');
+    document.body.appendChild(live);
+    if (qs.get('bar') !== '0') buildBar();
+    if (reduce.addEventListener) reduce.addEventListener('change', function (e) { if (e.matches) O.setMotion(false); });
+    syncRoot();
+    O.ready = true;
+    O.emit('ready');
+  }
+  O.boot = function (fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(); fn && fn(O); });
+    else { init(); fn && fn(O); }
+  };
+})();
+
+</script>
+<script>
+/* Direction B — THE PRIVATE WORLD. Core = an architectural plan.
+   The vault is the one room with solid (poché) walls; ORBIT destinations are the rooms around it;
+   the ordinary wallet is the open, unwalled courtyard outside. PULSE = doors, thresholds, routes.
+   PROOF = the drawing's title block / annotation. */
+(function () {
+  // plan units: x -200..200, y -190..210
+  var ROOMS = {
+    privacy: { x: -68, y: -168, w: 136, h: 94, door: [0, -74, 'h'] },
+    protect: { x: -184, y: -168, w: 116, h: 148, door: [-68, -60, 'v'] },
+    activity: { x: 68, y: -168, w: 116, h: 148, door: [68, -60, 'v'] },
+    proof: { x: -184, y: -8, w: 116, h: 104, door: [-68, 50, 'v'] },
+    security: { x: 68, y: -8, w: 116, h: 104, door: [68, 50, 'v'] }
+  };
+  var V = { x: -56, y: -62, w: 112, h: 146, t: 9 }; // vault room (corridor of 12 units around it)
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function r(x) { return Math.round(x * 10) / 10; }
+
+  function mount(host, opts) {
+    opts = opts || {};
+    var O = window.OMEGA, compact = !!opts.compact, uid = 'b' + Math.random().toString(36).slice(2, 7);
+    host.classList.add('bcore');
+    var rooms = '', doors = '';
+    Object.keys(ROOMS).forEach(function (id) {
+      var m = ROOMS[id];
+      rooms += '<rect class="room" data-room="' + id + '" x="' + m.x + '" y="' + m.y + '" width="' + m.w + '" height="' + m.h + '"/>';
+      var d = m.door;
+      doors += d[2] === 'v' ? '<line class="dgap" x1="' + d[0] + '" y1="' + (d[1] - 11) + '" x2="' + d[0] + '" y2="' + (d[1] + 11) + '"/>' : '<line class="dgap" x1="' + (d[0] - 11) + '" y1="' + d[1] + '" x2="' + (d[0] + 11) + '" y2="' + d[1] + '"/>';
+    });
+    // vault walls (poché) as a thick outlined rect with a door gap on the south side
+    var vx = V.x, vy = V.y, vw = V.w, vh = V.h, t = V.t, gap = 34;
+    function wr(x, y, w, h) { return '<rect class="poche" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>'; }
+    var half = (vw - gap) / 2;
+    var walls = wr(vx, vy, vw, t) + wr(vx, vy, t, vh) + wr(vx + vw - t, vy, t, vh) + wr(vx, vy + vh - t, half, t) + wr(vx + vw - half, vy + vh - t, half, t);
+    // courtyard outline (wallet) — open, dotted, no walls
+    var court = '<path class="court" d="M-184 120 H184 V204 H-184 Z"/>';
+    var grid = '';
+    for (var gx = -180; gx <= 180; gx += 20) grid += '<line x1="' + gx + '" y1="-186" x2="' + gx + '" y2="206" class="gr"/>';
+    for (var gy = -180; gy <= 200; gy += 20) grid += '<line x1="-196" y1="' + gy + '" x2="196" y2="' + gy + '" class="gr"/>';
+    host.innerHTML =
+      '<svg class="bcore-svg" viewBox="-200 -190 400 400" role="img" aria-labelledby="' + uid + 't">' +
+      '<title id="' + uid + 't">Omega Core plan</title>' +
+      '<defs><pattern id="' + uid + 'h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch"/></pattern>' +
+      '<pattern id="' + uid + 'r" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5" class="hatch-r"/></pattern></defs>' +
+      '<g class="l-grid">' + grid + '</g>' +
+      '<g class="l-plan">' +
+      '<g class="l-court">' + court + '</g>' +
+      '<g class="l-shadow"></g>' +
+      '<g class="l-rooms">' + rooms + doors + '</g>' +
+      '<path class="route" d=""/>' +
+      '<g class="l-vault"><rect class="vfloor" x="' + (vx + t) + '" y="' + (vy + t) + '" width="' + (vw - 2 * t) + '" height="' + (vh - 2 * t) + '"/><g class="vwalls">' + walls + '</g><rect class="vghost" x="' + vx + '" y="' + vy + '" width="' + vw + '" height="' + vh + '"/></g>' +
+      '<g class="l-door"><line class="leaf"/><path class="swing"/></g>' +
+      '<g class="l-parcel"><rect class="parcel" x="-9" y="-9" width="18" height="18"/></g>' +
+      '<g class="l-labels"></g>' +
+      '<g class="l-risk"></g>' +
+      '</g>' +
+      '</svg>' +
+      '<p class="sr-only" id="' + uid + 'd"></p>' +
+      '<div class="bcore-orbit" aria-label="Core destinations"></div>' +
+      '<button type="button" class="bcore-vault"><span class="sr-only">Vault room: show proof</span></button>';
+    var svg = host.querySelector('svg');
+    var g = function (s) { return svg.querySelector(s); };
+    var orbitEl = host.querySelector('.bcore-orbit');
+    function pctX(x) { return ((x + 200) / 400 * 100) + '%'; }
+    function pctY(y) { return ((y + 190) / 400 * 100) + '%'; }
+    O.ORBIT.forEach(function (it) {
+      var m = ROOMS[it.id];
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'borb'; b.dataset.orbit = it.id;
+      b.style.left = pctX(m.x); b.style.top = pctY(m.y); b.style.width = (m.w / 4) + '%'; b.style.height = (m.h / 4) + '%';
+      b.innerHTML = '<span class="borb-n">' + ('0' + (O.ORBIT.indexOf(it) + 1)) + '</span><span class="borb-l">' + it.label + '</span>' + (compact ? '' : '<span class="borb-h"></span>');
+      orbitEl.appendChild(b);
+    });
+    O.bindOrbit(orbitEl);
+    var vb = host.querySelector('.bcore-vault');
+    vb.style.left = pctX(V.x); vb.style.top = pctY(V.y); vb.style.width = (V.w / 4) + '%'; vb.style.height = (V.h / 4) + '%';
+    vb.addEventListener('click', function () { O.openOrbit('proof'); });
+
+    var ptr = O.pointer(host);
+    var an = { door: 0, doorT: 0, parcel: 0, parcelT: 0, route: 0, routeT: 0, shade: 0 };
+    // door hinge on the east side of the vault's south opening
+    var hx = gap / 2, hy = vy + vh - t / 2, leafL = gap;
+
+    function render(O, why) {
+      var s = O.state;
+      host.dataset.state = s.key;
+      host.querySelector('#' + uid + 'd').textContent = O.textRows().map(function (x) { return x[0] + ': ' + x[1]; }).join('. ');
+      svg.querySelector('title').textContent = 'Omega Core plan. ' + s.label + '. ' + (s.vault ? 'Protected vault room holds ' + s.vault.eth + ' ETH. ' : 'Vault room not built. ') + (s.wallet ? 'Courtyard wallet ' + s.wallet.eth + ' ETH.' : 'Courtyard empty, no wallet.') + ' Demo data.';
+      g('.l-vault').classList.toggle('is-empty', !s.vault);
+      g('.l-court').classList.toggle('is-empty', !s.wallet);
+      g('.l-door').style.display = s.vault ? '' : 'none';
+      // labels
+      var L = '';
+      if (s.vault) {
+        L += '<text class="v-k" x="0" y="' + (vy + 34) + '">' + (s.key === 'demo' ? 'DEMO VAULT' : 'VAULT') + '</text>';
+        L += '<text class="v-n" x="0" y="' + (vy + 82) + '">' + s.vault.eth + '</text>';
+        L += '<text class="v-u" x="0" y="' + (vy + 102) + '">ETH</text>';
+        if (!compact) L += '<text class="v-s" x="0" y="' + (vy + 126) + '">' + s.vault.usdc + ' USDC</text>';
+      } else {
+        L += '<text class="v-k" x="0" y="' + (vy + 60) + '">VAULT</text><text class="v-e" x="0" y="' + (vy + 84) + '">not built</text><text class="v-e2" x="0" y="' + (vy + 104) + '">nothing protected yet</text>';
+      }
+      if (s.wallet) {
+        L += '<text class="c-k" x="-172" y="145">COURTYARD · ORDINARY WALLET</text>';
+        L += '<text class="c-n" x="-172" y="' + (compact ? 180 : 176) + '">' + s.wallet.eth + ' <tspan class="c-u">ETH</tspan>' + (compact ? '' : '<tspan class="c-s" dx="10">' + s.wallet.usdc + ' USDC</tspan>') + '</text>';
+        if (!compact) L += '<text class="c-s2" x="-172" y="195">Open ground. Not protected by Omega.</text>';
+      } else {
+        L += '<text class="c-k" x="-172" y="145">COURTYARD</text><text class="c-e" x="-172" y="174">No wallet connected</text>';
+      }
+      if (s.pending) L += '<text class="p-l" x="' + (gap / 2 + 14) + '" y="' + (vy + vh + 24) + '">+' + s.pending.eth + ' ETH <tspan class="p-l2">' + (compact ? 'not final' : 'in the doorway · not final') + '</tspan></text>';
+      if (s.final) L += '<text class="p-l2" x="' + (gap / 2 + 14) + '" y="' + (vy + vh + 24) + '">' + (compact ? 'closed · final' : 'door closed · final at block ' + s.final.block) + '</text>';
+      g('.l-labels').innerHTML = L;
+      // risk: marker in the courtyard (the wallet is where the approval lives) with leader to Security
+      var rk = '';
+      if (s.risk) {
+        var sx = ROOMS.security.x + ROOMS.security.w / 2, sy = ROOMS.security.y + ROOMS.security.h;
+        rk += '<path class="rk-lead" d="M' + (sx + 30) + ' 160 V' + (sy + 8) + '"/>';
+        rk += '<rect class="rk-zone" x="' + (sx - 8) + '" y="138" width="76" height="44" fill="url(#' + uid + 'r)"/>';
+        rk += '<circle class="rk-dot" cx="' + (sx + 30) + '" cy="160" r="9"/><text class="rk-t" x="' + (sx + 30) + '" y="164">1</text>';
+      }
+      g('.l-risk').innerHTML = rk;
+      host.querySelectorAll('.borb').forEach(function (b) {
+        var it = O.orbitItem(b.dataset.orbit), h = b.querySelector('.borb-h');
+        if (h) h.textContent = it.hint[s.key];
+        b.setAttribute('aria-label', it.label + ': ' + it.hint[s.key]);
+      });
+      svg.querySelectorAll('.room').forEach(function (el) {
+        el.classList.toggle('is-focus', O.focus === el.dataset.room);
+        el.classList.toggle('is-risk', !!(s.risk && s.risk.orbit === el.dataset.room));
+      });
+      // door / parcel targets
+      an.doorT = s.pending ? 1 : 0;              // open while a deposit is in transit
+      an.parcelT = s.pending ? 0.45 : s.final ? 1 : 0;
+      if (why === 'state' && s.final && O.prev && O.prev.pending) { an.parcel = 0.45; an.door = 1; }
+      else if (why === 'state' && s.final) { an.parcel = 0.3; an.door = 1; }
+      an.routeT = O.focus && O.focus !== 'proof' || O.focus === 'proof' ? 1 : 0;
+      if (why === 'focus' || why === 'hover' || why === 'open') an.route = 0;
+      if (!O.motion) { an.door = an.doorT; an.parcel = an.parcelT; an.route = 1; }
+    }
+    O.on(render);
+
+    function routeFor(id) {
+      var m = ROOMS[id]; if (!m) return '';
+      var d = m.door, sy = vy + vh + 14; // leave the vault through its door, walk the corridor, enter the room's door
+      var sx = d[0] < 0 ? -62 : 62;
+      if (id === 'privacy') return 'M0 90 H-62 V-68 H0 V-96';
+      return 'M0 90 H' + sx + ' V' + d[1] + ' H' + (d[0] + (d[0] < 0 ? -22 : 22));
+    }
+
+    O.animate(function (tm, motion) {
+      var more = ptr.step(0.1);
+      function ease(k, tgt, sp) { var v = an[k] + (an[tgt] - an[k]) * (motion ? sp : 1); if (Math.abs(an[tgt] - v) > 0.002) more = true; else v = an[tgt]; an[k] = v; }
+      ease('door', 'doorT', 0.06); ease('parcel', 'parcelT', 0.035); ease('route', 'routeT', 0.08);
+      // door: leaf rotates around the hinge; 0 = closed (leaf spans the opening), 1 = open 80°
+      var a = (180 + an.door * 80) * Math.PI / 180;
+      var lx = hx + Math.cos(a) * leafL, ly = hy + Math.sin(a) * leafL;
+      var leaf = g('.leaf'); leaf.setAttribute('x1', hx); leaf.setAttribute('y1', hy); leaf.setAttribute('x2', r(lx)); leaf.setAttribute('y2', r(ly));
+      g('.swing').setAttribute('d', an.door > 0.02 ? 'M' + (hx - leafL) + ' ' + hy + ' A' + leafL + ' ' + leafL + ' 0 0 1 ' + r(lx) + ' ' + r(ly) : '');
+      // parcel: from the courtyard (0) to the threshold (0.45) to inside the vault (1)
+      var p = an.parcel, py = 160 - p * 125, show = !!(O.state.pending || (O.state.final && p < 0.999));
+      var pc = g('.l-parcel'); pc.style.opacity = show ? 1 : 0; pc.setAttribute('transform', 'translate(0 ' + r(py) + ')');
+      // pointer: light direction → shadow offset gives the walls height (oblique extrusion)
+      var ox = r(-ptr.x * 7 + 4), oy = r(-ptr.y * 7 + 5);
+      var sh = g('.l-shadow'); sh.setAttribute('transform', 'translate(' + ox + ' ' + oy + ')');
+      g('.l-plan').setAttribute('transform', 'translate(' + r(ptr.x * 4) + ' ' + r(ptr.y * 4) + ')');
+      // route to focused room (exploration map)
+      var rt = g('.route');
+      if (O.focus && ROOMS[O.focus]) {
+        rt.setAttribute('d', routeFor(O.focus));
+        var len = 420; rt.style.strokeDasharray = '3 5'; rt.style.opacity = 1;
+        rt.style.clipPath = 'inset(0 0 0 0)';
+        rt.style.strokeDashoffset = r((1 - an.route) * 40);
+        rt.style.opacity = an.route.toFixed(2);
+      } else rt.style.opacity = 0;
+      return more;
+    });
+    // shadow = copy of the vault walls
+    g('.l-shadow').innerHTML = '<g class="sh">' + walls + '</g>';
+    return { host: host };
+  }
+  window.OmegaCoreB = { mount: mount, ROOMS: ROOMS };
+})();
+
+</script>
+<script>
+/* Shared glue for extension + mobile surfaces. Direction markup opts in via data-bind / data-quick / #sheet. */
+(function () {
+  var O = window.OMEGA;
+  var QUICK = {
+    send: { label: 'Send', desc: 'Opens the review screen: recipient, amount, fee and network are shown before any signature.' },
+    receive: { label: 'Receive', desc: 'Shows your address and network with a checksum preview. No QR secrets, ever.' },
+    swap: { label: 'Swap', desc: 'Input → route → review → signing → finality. Route privacy is shown and never changes silently.' },
+    security: { label: 'Security', desc: 'Approvals, findings, devices and recovery status.' }
+  };
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $$(sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); }
+  function rows(list) { return '<dl class="om-dl">' + list.map(function (r) { return '<div class="om-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
+  var sheetFor = null;
+
+  function sheetHTML(id) {
+    var s = O.state, h = '';
+    if (id === 'proof') {
+      h += '<p class="sh-k">Proof · provenance</p><h3>' + (s.pending ? 'Settlement in progress' : s.final ? 'Settled onchain' : s.risk ? 'Evidence for this finding' : 'Nothing settled') + '</h3>';
+      if (s.pending) h += '<ol class="stages-l">' + s.pending.stages.map(function (n, i) { return '<li class="' + (i < s.pending.stage ? 'done' : i === s.pending.stage ? 'now' : '') + '">' + n + '</li>'; }).join('') + '</ol>';
+      h += rows(s.proof);
+      h += '<p class="sh-note">DEMO values. In the product every row links to the explorer.</p>';
+    } else if ((id === 'security') && s.risk) {
+      h += '<p class="sh-k">Security · 1 finding</p><h3>' + s.risk.title + '</h3>';
+      h += '<div class="risk-box"><p><strong>What:</strong> ' + s.risk.reason + '</p><p><strong>Evidence:</strong> ' + s.risk.evidence + '</p></div>';
+      h += '<div class="sh-acts"><button type="button" class="btn btn-solid" data-ack="Review opened. Revoking needs a wallet signature.">' + s.risk.action + '</button><button type="button" class="btn" data-ack="Finding kept. It stays visible in Security.">Not now</button></div>';
+      h += '<p class="sh-note">' + s.risk.note + ' Dismissing hides nothing from the timeline.</p>';
+    } else if (QUICK[id] && id !== 'security') {
+      h += '<p class="sh-k">Quick action</p><h3>' + QUICK[id].label + '</h3><p class="sh-p">' + QUICK[id].desc + '</p>';
+      h += rows([['From', s.wallet ? 'Wallet ' + s.addr + ' · ' + s.wallet.eth + ' ETH' : 'connect a wallet first'], ['Network', s.chain]]);
+      h += '<div class="sh-acts"><button type="button" class="btn btn-solid" data-ack="' + QUICK[id].label + ': prototype, nothing is signed."' + (s.wallet ? '' : ' disabled') + '>Continue</button></div>';
+    } else {
+      var it = O.orbitItem(id) || { label: QUICK[id].label, hint: {} };
+      h += '<p class="sh-k">' + (it.label === 'Security' ? 'Security' : 'Destination') + '</p><h3>' + it.label + '</h3><p class="sh-p">' + (it.hint[s.key] || QUICK[id].desc) + '</p>';
+      if (id === 'security') h += rows([['Findings', '0 known · not a guarantee'], ['Approvals', s.wallet ? '2 limited' : 'no wallet'], ['Recovery', s.vault && s.key !== 'demo' ? '2 of 3 guardians' : 'not set up']]);
+      h += '<div class="sh-acts"><button type="button" class="btn btn-solid" data-ack="' + it.label + ' opened (prototype).">Open ' + it.label + '</button></div>';
+    }
+    return h;
+  }
+
+  function init() {
+    var sheet = $('#sheet');
+    function openSheet(id) {
+      if (!sheet) return;
+      sheetFor = id;
+      $('[data-sheet-body]', sheet).innerHTML = sheetHTML(id);
+      sheet.classList.add('is-open'); sheet.setAttribute('aria-hidden', 'false');
+      sheet.removeAttribute('inert');
+      $$('[data-ack]', sheet).forEach(function (b) { b.onclick = function () { O.pulse('ack', b.dataset.ack); closeSheet(); }; });
+      var x = $('.sh-x', sheet); if (x) setTimeout(function () { x.focus(); }, 30);
+    }
+    function closeSheet() {
+      if (!sheet || !sheetFor) return;
+      var back = sheetFor; sheetFor = null;
+      sheet.classList.remove('is-open'); sheet.setAttribute('aria-hidden', 'true'); sheet.setAttribute('inert', '');
+      if (O.open) { O.open = null; O.emit('open'); }
+      var f = document.querySelector('[data-orbit="' + back + '"],[data-quick="' + back + '"]'); if (f) f.focus();
+    }
+    O.openSheet = openSheet; O.closeSheet = closeSheet;
+    if (sheet) {
+      sheet.setAttribute('aria-hidden', 'true'); sheet.setAttribute('inert', '');
+      var x = $('.sh-x', sheet); if (x) x.onclick = closeSheet;
+      sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+    }
+    $$('[data-quick]').forEach(function (b) {
+      b.addEventListener('click', function () { O.pulse('quick', QUICK[b.dataset.quick].label); openSheet(b.dataset.quick); });
+    });
+    var prim = $('[data-bind="primary"]');
+    if (prim) prim.addEventListener('click', function () {
+      var s = O.state;
+      if (s.risk) openSheet('security'); else if (s.pending || s.final) openSheet('proof');
+      else O.pulse('ack', s.primary.label + ': prototype only, nothing is signed.');
+    });
+    O.on(function (O, why) {
+      var s = O.state;
+      function set(k, v) { $$('[data-bind="' + k + '"]').forEach(function (el) { el.textContent = v; }); }
+      set('status', s.status); set('title', s.title); set('account', s.account); set('chain', s.chain);
+      set('vault-eth', s.vault ? s.vault.eth : '—'); set('vault-usdc', s.vault ? s.vault.usdc + ' USDC' : 'no vault yet');
+      set('wallet-eth', s.wallet ? s.wallet.eth : '—'); set('wallet-usdc', s.wallet ? s.wallet.usdc + ' USDC' : 'not connected');
+      set('pending', s.pending ? '+' + s.pending.eth + ' ETH pending · not final' : s.final ? '+' + s.final.eth + ' ETH settled · block ' + s.final.block : '');
+      set('primary-label', s.primary.label); set('primary-sub', s.primary.sub);
+      set('state-label', s.label);
+      $$('[data-quick="security"]').forEach(function (b) { b.classList.toggle('is-risk', !!s.risk); b.setAttribute('aria-label', s.risk ? 'Security: 1 finding' : 'Security'); });
+      $$('[data-when]').forEach(function (el) { el.hidden = el.dataset.when.split(' ').indexOf(s.key) < 0; });
+      $$('.core-text dl, [data-bind="text-list"]').forEach(function (el) { O.renderTextList(el); });
+      if (why === 'open') { if (O.open) openSheet(O.open); else if (sheetFor && O.orbitItem(sheetFor)) closeSheet(); }
+      if (why === 'state' && sheetFor) $('[data-sheet-body]', sheet).innerHTML = sheetHTML(sheetFor);
+    });
+  }
+  O.bootApp = init;
+})();
+
+</script>
+<script>
+OMEGA.boot(function (O) {
+  var c = document.getElementById('core'); c.classList.add('is-compact');
+  OmegaCoreB.mount(c, { compact: true });
+  O.bootApp();
+});
+</script>
+</body>
+</html>

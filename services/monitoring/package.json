@@ -1,0 +1,23 @@
+{
+  "name": "@omega/monitoring",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "serve": "node src/cli.ts serve",
+    "status": "node src/cli.ts status",
+    "statuspage": "node src/cli.ts statuspage"
+  },
+  "dependencies": {
+    "@omega/chain": "workspace:*",
+    "@omega/domain": "workspace:*",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7",
+    "@omega/indexer": "workspace:*",
+    "@omega/settlement": "workspace:*"
+  }
+}

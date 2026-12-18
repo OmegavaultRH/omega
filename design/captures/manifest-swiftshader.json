@@ -1,0 +1,318 @@
+[
+  {
+    "slug": "lusion",
+    "name": "Lusion",
+    "kind": "live",
+    "url": "https://lusion.co/",
+    "mode": "headless+swiftshader",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/lusion/swiftshader-retry/desktop-hero.png",
+        "mean": 117.2,
+        "sd": 98.1
+      },
+      {
+        "file": "design/captures/lusion/swiftshader-retry/desktop-pointer.png",
+        "mean": 115.1,
+        "sd": 98.4
+      },
+      {
+        "file": "design/captures/lusion/swiftshader-retry/desktop-scroll-1.png",
+        "mean": 211.1,
+        "sd": 59.1
+      },
+      {
+        "file": "design/captures/lusion/swiftshader-retry/desktop-scroll-2.png",
+        "mean": 158.3,
+        "sd": 76.2
+      },
+      {
+        "file": "design/captures/lusion/swiftshader-retry/desktop-scroll-3.png",
+        "mean": 138.8,
+        "sd": 92.2
+      },
+      {
+        "file": "design/captures/lusion/swiftshader-retry/mobile-hero.png",
+        "mean": 104.6,
+        "sd": 97.4
+      },
+      {
+        "file": "design/captures/lusion/swiftshader-retry/mobile-scroll.png",
+        "mean": 158.9,
+        "sd": 98.9
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:05:06.531Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 3,
+      "title": "Lusion - Award Winning 3D and Interactive Web Studio",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/lusion/swiftshader-retry/desktop-motion.webm",
+      "mb": 48.1
+    },
+    "mobileStatus": 200,
+    "seconds": 312
+  },
+  {
+    "slug": "immersive-garden",
+    "name": "Immersive Garden",
+    "kind": "live",
+    "url": "https://immersive-g.com/",
+    "mode": "headless+swiftshader",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/immersive-garden/swiftshader-retry/desktop-hero.png",
+        "mean": 231.7,
+        "sd": 4.3,
+        "flag": "near-uniform frame (blank/black/loader?)"
+      },
+      {
+        "file": "design/captures/immersive-garden/swiftshader-retry/desktop-pointer.png",
+        "mean": 187.6,
+        "sd": 9
+      },
+      {
+        "file": "design/captures/immersive-garden/swiftshader-retry/desktop-scroll-1.png",
+        "mean": 169.3,
+        "sd": 42.1
+      },
+      {
+        "file": "design/captures/immersive-garden/swiftshader-retry/desktop-scroll-2.png",
+        "mean": 181.1,
+        "sd": 29.7
+      },
+      {
+        "file": "design/captures/immersive-garden/swiftshader-retry/desktop-scroll-3.png",
+        "mean": 191.3,
+        "sd": 18.1
+      },
+      {
+        "file": "design/captures/immersive-garden/swiftshader-retry/mobile-hero.png",
+        "mean": 230.6,
+        "sd": 12.4
+      },
+      {
+        "file": "design/captures/immersive-garden/swiftshader-retry/mobile-scroll.png",
+        "mean": 228.4,
+        "sd": 12.9
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:10:18.644Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 12,
+      "title": "Immersive Garden",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/immersive-garden/swiftshader-retry/desktop-motion.webm",
+      "mb": 9.2
+    },
+    "mobileStatus": 200,
+    "seconds": 67
+  },
+  {
+    "slug": "active-theory",
+    "name": "Active Theory",
+    "kind": "live",
+    "url": "https://activetheory.net/",
+    "mode": "headless+swiftshader",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/active-theory/swiftshader-retry/desktop-hero.png",
+        "mean": 22.2,
+        "sd": 14.6
+      },
+      {
+        "file": "design/captures/active-theory/swiftshader-retry/desktop-pointer.png",
+        "mean": 21.2,
+        "sd": 13.2
+      },
+      {
+        "file": "design/captures/active-theory/swiftshader-retry/desktop-scroll-1.png",
+        "mean": 21.2,
+        "sd": 13.2
+      },
+      {
+        "file": "design/captures/active-theory/swiftshader-retry/desktop-scroll-2.png",
+        "mean": 21.2,
+        "sd": 13.2
+      },
+      {
+        "file": "design/captures/active-theory/swiftshader-retry/desktop-scroll-3.png",
+        "mean": 21.2,
+        "sd": 13.2
+      },
+      {
+        "file": "design/captures/active-theory/swiftshader-retry/mobile-hero.png",
+        "mean": 25.4,
+        "sd": 27
+      },
+      {
+        "file": "design/captures/active-theory/swiftshader-retry/mobile-scroll.png",
+        "mean": 24.2,
+        "sd": 26
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:11:25.930Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Not Supported",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/active-theory/swiftshader-retry/desktop-motion.webm",
+      "mb": 3.1
+    },
+    "mobileStatus": 200,
+    "seconds": 30
+  },
+  {
+    "slug": "bruno-simon",
+    "name": "Bruno Simon",
+    "kind": "live",
+    "url": "https://bruno-simon.com/",
+    "mode": "headless+swiftshader",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/bruno-simon/swiftshader-retry/desktop-hero.png",
+        "mean": 29.6,
+        "sd": 16.3
+      },
+      {
+        "file": "design/captures/bruno-simon/swiftshader-retry/desktop-pointer.png",
+        "mean": 32.5,
+        "sd": 26
+      },
+      {
+        "file": "design/captures/bruno-simon/swiftshader-retry/desktop-scroll-1.png",
+        "mean": 32.2,
+        "sd": 26
+      },
+      {
+        "file": "design/captures/bruno-simon/swiftshader-retry/desktop-scroll-2.png",
+        "mean": 31.8,
+        "sd": 25.4
+      },
+      {
+        "file": "design/captures/bruno-simon/swiftshader-retry/desktop-scroll-3.png",
+        "mean": 49.4,
+        "sd": 29.7
+      },
+      {
+        "file": "design/captures/bruno-simon/swiftshader-retry/mobile-hero.png",
+        "mean": 41.4,
+        "sd": 40.7
+      },
+      {
+        "file": "design/captures/bruno-simon/swiftshader-retry/mobile-scroll.png",
+        "mean": 42.6,
+        "sd": 40.5
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:11:55.856Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 1,
+      "title": "Bruno's",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/bruno-simon/swiftshader-retry/desktop-motion.webm",
+      "mb": 29.7
+    },
+    "mobileStatus": 200,
+    "seconds": 206
+  },
+  {
+    "slug": "messenger",
+    "name": "Messenger",
+    "kind": "live",
+    "url": "https://messenger.abeto.co/",
+    "mode": "headless+swiftshader",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/messenger/swiftshader-retry/desktop-hero.png",
+        "mean": 245.2,
+        "sd": 26.3
+      },
+      {
+        "file": "design/captures/messenger/swiftshader-retry/desktop-pointer.png",
+        "mean": 173.6,
+        "sd": 21
+      },
+      {
+        "file": "design/captures/messenger/swiftshader-retry/desktop-scroll-1.png",
+        "mean": 172.9,
+        "sd": 21.6
+      },
+      {
+        "file": "design/captures/messenger/swiftshader-retry/desktop-scroll-2.png",
+        "mean": 172.7,
+        "sd": 22.4
+      },
+      {
+        "file": "design/captures/messenger/swiftshader-retry/desktop-scroll-3.png",
+        "mean": 171.4,
+        "sd": 23.6
+      },
+      {
+        "file": "design/captures/messenger/swiftshader-retry/mobile-hero.png",
+        "mean": 172.7,
+        "sd": 18
+      },
+      {
+        "file": "design/captures/messenger/swiftshader-retry/mobile-scroll.png",
+        "mean": 180.9,
+        "sd": 37.9
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:15:22.131Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Messenger",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/messenger/swiftshader-retry/desktop-motion.webm",
+      "mb": 17
+    },
+    "mobileStatus": 200,
+    "seconds": 92
+  }
+]

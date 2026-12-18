@@ -1,0 +1,36 @@
+{
+  "_comment": "OMEGA cross-chain ADD-ON for Robinhood Chain (4663): one OmegaXChainEndpointL2 next to the EXISTING core deployment (docs/xchain.md, docs/adr/ADR-004-cross-chain.md). No core contract changes. Fee: governed product BRIDGE_XCHAIN in the deployed OmegaFeeConfig (the fee owner adds it with setFee; new products wait the fee timelock; until then the fee is 0). Released fees go to the deployed bridge OmegaFeeSink -> FeeCollector -> 40/50/10. deployer: a fresh account that holds no role (the scripts refuse a role equal to the deployer). Plan: node script/deploy/plan.mjs --xchain --config deploy/xchain.config.json --deployer <addr>.",
+  "chainId": 4663,
+  "deployer": "0x0000000000000000000000000000000000000000",
+  "coreDeployment": "deployments/4663/omega.json",
+  "output": "deployments/4663-xchain.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "Founder decision 2026-12-15: every role is the founder's wallet for now (movable to Safes later). xchainOwner: proposes the peer endpoint once (active after configDelay, then fixed forever), raises limits (after configDelay), unpauses. xchainGuardian: pauses intake, lowers limits, cancels a proposed peer or limit raise. feeOwner: owner of the deployed OmegaFeeConfig (adds BRIDGE_XCHAIN).",
+    "xchainOwner": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "xchainGuardian": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeOwner": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c"
+  },
+  "endpoint": {
+    "_comment": "side child = Robinhood Chain. initialPeer: the Ethereum endpoint if it is already deployed, else zero (intake stays closed until the owner proposes it and the delay passes). refundGrace 14 days (round 4 RT4-X-01: covers a disputed BoLD withdrawal, about 12.8 days) (contract floor 8 days: longer than the ~6.4-day challenge period plus execution, and the 7-day retryable lifetime). configDelay 2 days. Limits are conservative launch caps (ADR-004 section 3: caps stay low until the value at risk is quantified): ETH and WETH 0.5 per transfer / 5 per 24 h, USDG 1,000 per transfer / 10,000 per 24 h (6 decimals). requireArbSys must stay true on the real chain.",
+    "side": "child",
+    "peerChainId": 1,
+    "initialPeer": "0x0000000000000000000000000000000000000000",
+    "refundGrace": 1209600,
+    "configDelay": 172800,
+    "requireArbSys": true,
+    "limits": {
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+        "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+      ],
+      "perIntent": ["500000000000000000", "500000000000000000", "1000000000"],
+      "perWindow": ["5000000000000000000", "5000000000000000000", "10000000000"]
+    }
+  },
+  "fee": {
+    "_comment": "Proposed starting rate of BRIDGE_XCHAIN in bps (same as the other bridges). Hard ceiling 100 in code. Printed as a fee-owner action; never sent by the deployer.",
+    "startingBps": 10
+  }
+}

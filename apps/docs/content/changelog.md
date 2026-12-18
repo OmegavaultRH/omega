@@ -1,0 +1,126 @@
+---
+title: Changelog
+section: changelog
+order: 1
+summary: Notable changes to OMEGA software, contracts and documentation.
+status: Live
+---
+
+# Changelog
+
+Dates are UTC. The website, web app (with its built-in wallet), docs and public API are live. OMEGA's core contracts are
+deployed on Robinhood Chain mainnet (15 Dec 2026). The packages are not published yet.
+
+## Unreleased
+
+### 2026-12-18: Omega fees on Ethereum deposits
+
+- Omega's fee contracts are deployed on Ethereum (no admin beyond the fee owner's governed table). Deposits from
+  Ethereum into Robinhood Chain with the official bridge or Across carry a 0.10% Omega fee, shown before you approve;
+  the fee is forwarded to Omega's bridge fee contract on Robinhood Chain. USDC over Across from Ethereum has no fee for now.
+
+### 2026-12-18: Omega fee on Relay
+
+- The Omega Relay contract is deployed (`0xE5f2…4b87`, no owner). Relay transfers from Robinhood Chain go through it
+  and carry a 0.10% Omega fee, shown before you approve; the rest goes to Relay unchanged.
+
+### 2026-12-18: vault recovery delay "None"
+
+- A second vault factory is deployed on Robinhood Chain (`0x5ba3…c152`, no owner, same ML-DSA-65 verifier). New vaults
+  come from it and may choose **no waiting time** for recovery: whoever holds the 24 words can then take over the vault
+  at once, with no time for a device to cancel. 2 days or more stays the recommended setting. Vaults from the first
+  factory keep their 2-day minimum and work as before.
+
+### 2026-12-18: shielded swaps, WalletConnect, Across to 14 networks
+
+- **Shielded swaps** are live: a privacy-pool note is spent straight into a swap on Robinhood Chain and the output
+  goes into a new note. Omega fee 0.50%. Tokens, amounts, route and time stay public. See [Swaps](user/swaps.md).
+- **WalletConnect** (Reown) is live in the web app: connect a phone wallet by QR code at
+  [app.omegavault.tech](https://app.omegavault.tech). It is not in the phone app, which is coming soon. Browser
+  wallets (EIP-6963) keep working. See [Supported networks and wallets](user/supported-networks-and-wallets.md).
+- **Across** now goes from Robinhood Chain to 14 destinations: Ethereum, Base, Arbitrum One, OP Mainnet, Polygon,
+  Unichain, Linea, World Chain, Ink, zkSync Era, BNB Chain, Avalanche, HyperEVM and Monad. Assets depend on the
+  destination; USDG arrives as native USDC. The 0.10% Omega fee applies, shown before you sign. See
+  [Bridges](user/bridges.md).
+- Launching soon: Omega fees on the
+  Ethereum side of bridge deposits and claims.
+
+### 2026-12-17: privacy pools are live
+
+- OMEGA privacy pools for ETH and USDG, and Quantum Privacy Pools (each spend also needs a post-quantum ML-DSA-65
+  signature), are live on Robinhood Chain (deployment plan `0x2959e5ec…ddf077`, `contracts/deployments/4663/privacy.json`).
+  See [Privacy and visibility](user/privacy-visibility.md) and [Contracts](developers/contracts.md).
+- **Private sends** (to a receive code or a stealth address) and **private bridge-out** (from a pool straight into the
+  official withdrawal to Ethereum) are live.
+- The **OMEGA relayer** is live at `relay.omegavault.tech`. It can send a withdrawal or private action for you and
+  runs the pools' approval service (ASP). You can always send from your own wallet instead.
+- Proofs are PLONK on BN254 over the public Hermez Powers of Tau: no setup ceremony, no Omega setup secret, and anyone
+  can rebuild the verifiers from the repository.
+- **Shielded swaps** are live since 18 Dec 2026 (the swap route was switched on and checked on chain).
+- Amounts are public in every privacy action. What a pool hides is which deposit a withdrawal came from.
+- Privacy fees from the fee table apply now: 0.25% on pool deposits, 0.10% on private sends and private bridge-out.
+
+### 2026-12-16: Omega swaps are live
+
+- Swaps now run through the Omega swap contract (`OmegaSwapRouter`, `0x87fAC6d157bbBfA79ff2Eaa1e09122e4cbB1058b`) on
+  Robinhood Chain, for any token: Uniswap v2, v3 and v4 and Pons. See [Swaps](user/swaps.md).
+- Omega fee: 0.30%, or 0.10% between stablecoins, taken in ETH or USDG and shown before you sign. Swaps to ETH pay
+  plain ETH.
+- A new trading venue waits a public 2-day period. The earlier swap adapter stays deployed but is optional.
+
+### 2026-12-16: the wallet moves into the web app
+
+- The wallet now lives in the browser: open [app.omegavault.tech](https://app.omegavault.tech) to create or import a
+  wallet, with nothing to install. Keys are encrypted in your browser and never sent to OMEGA's servers.
+- The browser extension download is withdrawn from the website while the extension is in review for the Chrome Web
+  Store. The extension is now labelled Coming soon. Old links to omegavault.tech/extension now point to the web app.
+- The privacy policy now describes the web app's built-in wallet.
+
+### 2026-12-16: remove a device, replace the recovery kit
+
+- Vaults on the website now list every device key the vault ever had (read from the vault itself) and let an
+  active device **remove** another device, or itself, as long as one stays active. See
+  [Device pairing](user/device-pairing.md).
+- **Replace the recovery kit**: make a new kit, open it once to prove it works, and approve the change with a
+  device. The old kit stops working and a waiting recovery is cancelled. See [Recovery](user/recovery.md).
+- Neither step has an Omega fee. Your wallet only pays the network fee.
+- Swap reviews (website, extension, phone) compare each pool's price with its 30-minute average and warn when the
+  price just moved against you. See [Swaps](user/swaps.md).
+
+### 2026-12-15 (later): core contracts live on Robinhood Chain
+
+- OMEGA's core contracts are deployed on Robinhood Chain mainnet (4663): fee table, fee collector, 40/50/10 revenue
+  split with its buyback reserve, reward distributor and team ledger, vault factory with the ML-DSA-65 verifier, the
+  official-bridge, Across and send fee contracts, the any-token swap contract with its Pons venue, and the pool
+  registry. Official addresses: [Contracts](developers/contracts.md).
+- Live now: vaults (create, deposit, withdraw) and the fee table. The 40/50/10 split contract is deployed, but
+  fees wait in the FeeCollector until the `$LOCK` buyback contract is connected. Omega fees apply to
+  official-bridge withdrawals, Across, HoodLock locks, sends through Omega and vault withdrawals (0.10% each).
+- The any-token swap contract waits a public 2-day period. (Replaced on 16 Dec by the Omega swap router, now live:
+  see above.)
+- Not deployed yet: `$LOCK` buyback and burn, the `$OMEGA` eligibility contract, privacy pools and Omega's own bridge.
+
+### 2026-12-15
+
+- Fee table starting values published (swap 0.30%, cap 1.00%).
+- Vaults use the Solidity ML-DSA-65 verifier (about 7.2M gas per check), because new Stylus activations are paused
+  on Robinhood Chain.
+- Canonical bridge, Across and Relay live, signed in your own wallet. HoodLock lock, extend and withdraw live.
+- Public API at `https://api.omegavault.tech/v1` with fee table, activity, HoodLock statistics and CSV/JSON exports.
+
+### 2026-12-14
+
+- Repository created. Robinhood Chain facts verified read-only: mainnet chain id 4663, testnet 46630, Arbitrum
+  Orbit with Stylus present (new activations later found paused).
+- HoodLock `RobinhoodLocker` on 4663 verified read-only as the external dependency for reward eligibility.
+- `@omega/domain`: exact amounts, 40/50/10 split with dust carry, transaction lifecycle, error taxonomy, feature
+  maturity registry. Local unit tests.
+- Economics contracts (fee intake, 40/50/10 router, buyback reserve and executor, burn verifier, reward
+  distributor, team ledger, HoodLock eligibility adapter) in local development. Not deployed.
+- ML-DSA-65 Stylus verifier in local development. Not deployed (later put on hold, see 2026-12-15).
+- Documentation portal content: user docs, developer docs, legal pages, status page.
+
+## Format
+
+Each release entry will list: version, date, channel (local, testnet, production), changed components, contract
+deployments with addresses and verification links, breaking changes, and security fixes.

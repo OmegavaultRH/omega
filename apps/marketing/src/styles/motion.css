@@ -1,0 +1,105 @@
+/*
+ * Motion for the marketing site (Omega Glass motion tokens: --g-spring, --g-out, --g-dur*).
+ *  - Scroll reveals and parallax are CSS scroll-driven animations (animation-timeline): the compositor runs them,
+ *    no scroll listener. Browsers without them get the same reveal from one IntersectionObserver (html.rv-io,
+ *    src/lib/reveal.ts), and the parallax simply stays still.
+ *  - Everything here is gated on html[data-motion='on'] (set by SiteMotionProvider: the OS reduced-motion setting or
+ *    the in-page switch turn it off) and on prefers-reduced-motion. The static page is the designed resting state.
+ *  - Idle loops (the core's transit light, the watermark drift) are transform/opacity only and pause off screen.
+ */
+
+/* ============================================================================================ background panes */
+.mk-panes { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
+.mk-pane { position: absolute; display: block; border-radius: 48px; border: 1px solid color-mix(in srgb, var(--g-text) 6%, transparent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--g-text) 4.5%, transparent), color-mix(in srgb, var(--g-text) 0.5%, transparent) 60%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--g-text) 8%, transparent); }
+.mk-pane--a { width: 46vw; height: 58vh; left: -12vw; top: 58vh; transform: rotate(-11deg); }
+.mk-pane--b { width: 34vw; height: 42vh; right: -8vw; top: 112vh; transform: rotate(9deg); border-radius: 40px; }
+.mk-pane--c { width: 22vw; height: 26vh; left: 54vw; top: 168vh; transform: rotate(-4deg); border-radius: 30px; opacity: 0.8; }
+.mk-aurora { position: absolute; left: 50%; top: -30vh; width: 120vw; height: 90vh; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(40% 50% at 35% 50%, var(--mk-glow), transparent 70%), radial-gradient(40% 50% at 68% 45%, var(--mk-glow-2), transparent 70%);
+  filter: blur(40px); opacity: 0.55; }
+html[data-theme='paper'] .mk-aurora, html[data-theme='light'] .mk-aurora { opacity: 0.8; }
+
+@supports (animation-timeline: scroll()) {
+  html[data-motion='on'] .mk-pane, html[data-motion='on'] .mk-aurora { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root); }
+  html[data-motion='on'] .mk-pane--a { animation-name: mk-par-a; }
+  html[data-motion='on'] .mk-pane--b { animation-name: mk-par-b; }
+  html[data-motion='on'] .mk-pane--c { animation-name: mk-par-c; }
+  html[data-motion='on'] .mk-aurora { animation-name: mk-par-aurora; }
+}
+@keyframes mk-par-a { from { transform: translateY(0) rotate(-11deg); } to { transform: translateY(-140vh) rotate(-4deg); } }
+@keyframes mk-par-b { from { transform: translateY(0) rotate(9deg); } to { transform: translateY(-230vh) rotate(2deg); } }
+@keyframes mk-par-c { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-320vh) rotate(6deg); } }
+@keyframes mk-par-aurora { from { transform: translateX(-50%) translateY(0); opacity: 0.55; } 30% { opacity: 0.25; } to { transform: translateX(-50%) translateY(-40vh); opacity: 0.15; } }
+
+/* ============================================================================================ scroll reveals */
+@keyframes mk-rise { from { opacity: 0; transform: translateY(28px) scale(0.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes mk-rise-soft { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
+@keyframes mk-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mk-num { from { transform: translateY(80px); opacity: 0; } to { transform: translateY(-60px); opacity: 1; } }
+
+@supports (animation-timeline: view()) {
+  html[data-motion='on'] .rv { animation: mk-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  html[data-motion='on'] .rv-soft { animation: mk-rise-soft linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  /* chapter number: a slower layer behind the head */
+  html[data-motion='on'] .ch-no { animation: mk-num linear both; animation-timeline: view(); animation-range: entry 0% exit 30%; }
+  /* cards inside a chapter rise one after another as they enter */
+  html[data-motion='on'] :is(.plan-room, .labdoor-list li, .ext-use li, .product-body > section, .trust-sec, .hl-nums > div, .sr-cols section, .reg-group, .m-lane, .ep-bed) {
+    animation: mk-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%;
+  }
+}
+/* IntersectionObserver fallback (no scroll timelines): same look, time-based */
+html.rv-io[data-motion='on'] :is(.rv, .rv-soft):not(.is-in) { opacity: 0; transform: translateY(28px); }
+html.rv-io[data-motion='on'] :is(.rv, .rv-soft).is-in { animation: mk-rise 700ms var(--g-spring) both; }
+
+/* ============================================================================================ page + hero entrances */
+html[data-motion='on'] .route-view { animation: mk-view-in 520ms var(--g-spring) both; }
+@keyframes mk-view-in { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+html[data-motion='on'] .page-top > :is(.kicker, h1, .lede, .ext-hero, .product-head, .lab-intro, .proof-intro, .draft-banner, .legal-nav) { animation: g-rise 620ms var(--g-spring) both; }
+html[data-motion='on'] .page-top > h1, html[data-motion='on'] .page-top > .ext-hero, html[data-motion='on'] .page-top > .product-head { animation-delay: 60ms; }
+html[data-motion='on'] .page-top > :is(.lede, .lab-intro, .proof-intro, .legal-nav) { animation-delay: 120ms; }
+
+/* hero copy assembles in sequence, like blocks */
+html[data-motion='on'] .arrival-copy > * { animation: mk-rise 900ms var(--g-spring) both; }
+html[data-motion='on'] .arrival-copy > :nth-child(2) { animation-delay: 90ms; }
+html[data-motion='on'] .arrival-copy > :nth-child(3) { animation-delay: 180ms; }
+html[data-motion='on'] .arrival-copy > :nth-child(4) { animation-delay: 260ms; }
+html[data-motion='on'] .arrival-copy > :nth-child(5) { animation-delay: 340ms; }
+html[data-motion='on'] .arrival-copy > :nth-child(n + 6) { animation-delay: 420ms; }
+html[data-motion='on'] .hero-title .plate { animation: mk-sheen 2600ms var(--g-out) 500ms both; }
+@keyframes mk-sheen { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+html[data-motion='on'] .core-legend li, html[data-motion='on'] .hero-tape { animation: mk-rise 800ms var(--g-spring) both; animation-delay: 900ms; }
+html[data-motion='on'] .core-legend li:nth-child(2) { animation-delay: 960ms; }
+html[data-motion='on'] .core-legend li:nth-child(3) { animation-delay: 1020ms; }
+html[data-motion='on'] .core-legend li:nth-child(4) { animation-delay: 1080ms; }
+html[data-motion='on'] .hero-tape { animation-delay: 1160ms; }
+
+/* the core assembles: rings open outward, the glass lens condenses, the Ω builds block by block */
+@keyframes core-ring-in { from { opacity: 0; scale: 0.9; } to { opacity: 1; scale: 1; } }
+@keyframes core-disc-in { from { opacity: 0; scale: 0.82; filter: blur(10px); } to { opacity: 1; scale: 1; filter: none; } }
+@keyframes core-blk-in { from { opacity: 0; scale: 0.3; } 60% { opacity: 1; } to { opacity: 1; scale: 1; } }
+@keyframes core-stop-in { from { opacity: 0; } to { opacity: 1; } }
+html[data-motion='on'] .core-bezel { animation: core-ring-in 1400ms var(--g-spring) 80ms backwards; }
+html[data-motion='on'] .core-ring { animation: core-ring-in 1300ms var(--g-spring) 160ms backwards; }
+html[data-motion='on'] .core-track { animation: core-ring-in 1200ms var(--g-spring) 240ms backwards; }
+html[data-motion='on'] .core-walls { animation: core-ring-in 1100ms var(--g-spring) 300ms backwards; }
+html[data-motion='on'] .core-disc { animation: core-disc-in 1200ms var(--g-spring) 220ms backwards; }
+html[data-motion='on'] .core-glow { animation: mk-fade 1600ms var(--g-out) 300ms backwards; }
+html[data-motion='on'] .mark-blk { transform-box: fill-box; transform-origin: center; animation: core-blk-in 900ms var(--g-spring) backwards; animation-delay: calc(420ms + var(--o, 0) * 620ms); }
+html[data-motion='on'] .core-stop { animation: core-stop-in 700ms var(--g-out) backwards; animation-delay: calc(1100ms + var(--i, 0) * 70ms); }
+html[data-motion='on'] .wcell { animation: mk-fade 900ms var(--g-out) backwards; animation-delay: calc(500ms + var(--i, 0) * 22ms); }
+/* idle: one light runs round the transit track, the lens breathes; both only while the core is on screen */
+@keyframes core-run { to { stroke-dashoffset: -1998; } }
+@keyframes core-breathe { 50% { opacity: 0.72; } }
+html[data-motion='on'] .core-stage.is-live .track-run { animation: core-run 9s linear infinite; }
+html[data-motion='on'] .core-stage.is-live .core-glow { animation: core-breathe 6s ease-in-out 1.9s infinite; }
+html[data-motion='on'] .core-stage:not(.is-live) .track-run { stroke-dashoffset: -400; }
+html:not([data-motion='on']) .track-run { stroke-dashoffset: -400; }
+
+/* ============================================================================================ reduced motion */
+html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='off'] *::after { transition-duration: 0ms !important; animation: none !important; scroll-behavior: auto !important; }
+html[data-motion='off'] .mk-pane, html[data-motion='off'] .mk-aurora { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

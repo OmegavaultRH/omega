@@ -1,0 +1,154 @@
+{
+  "_comment": "FORK DRY-RUN ONLY. Synthetic role addresses (0x5afe...) that nobody controls; the dry run gives them placeholder code on a local anvil fork so they look like Safes. Deployer = anvil dev account #0 (public throwaway test key). Never use this file for a real network.",
+  "chainId": 4663,
+  "deployer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+  "output": "deployments/fork-dryrun/4663-fork-dryrun.json",
+  "requireContractRoles": true,
+  "deploy": {
+    "economics": true,
+    "vaults": true,
+    "dex": true,
+    "privacy": true
+  },
+  "roles": {
+    "_comment": "Every address below must be a Safe (or other contract wallet) on 4663. None may equal the deployer. Guardians are vetoes over the managers: use a DIFFERENT signer set for them.",
+    "admin": "0x5afe00000000000000000000000000000000d001",
+    "assetManager": "0x5afe00000000000000000000000000000000d002",
+    "productManager": "0x5afe00000000000000000000000000000000d003",
+    "pauser": "0x5afe00000000000000000000000000000000d004",
+    "rootPublisher": "0x5afe00000000000000000000000000000000d005",
+    "rootGuardian": "0x5afe00000000000000000000000000000000d006",
+    "policyAdmin": "0x5afe00000000000000000000000000000000d007",
+    "teamOperator": "0x5afe00000000000000000000000000000000d008",
+    "marketManager": "0x5afe00000000000000000000000000000000d009",
+    "buybackGuardian": "0x5afe00000000000000000000000000000000d00a",
+    "routerManager": "0x5afe00000000000000000000000000000000d00b",
+    "routerGuardian": "0x5afe00000000000000000000000000000000d00c",
+    "poolVerifier": "0x5afe00000000000000000000000000000000d00d",
+    "listingGuardian": "0x5afe00000000000000000000000000000000d00e",
+    "privacyAdmin": "0x5afe00000000000000000000000000000000d00f",
+    "privacyGuardian": "0x5afe00000000000000000000000000000000d010",
+    "feeOwner": "0x5afe00000000000000000000000000000000d0f1",
+    "feeGuardian": "0x5afe00000000000000000000000000000000d0f2"
+  },
+  "external": {
+    "_comment": "Robinhood Chain 4663 addresses from packages/chain/src/chains.ts (evidence D+C / C). The script checks code and interface responses for each.",
+    "uniswapV3Factory": "0x1f7d7550b1b028f7571e69a784071f0205fd2efa",
+    "swapRouter02": "0xcaf681a66d020601342297493863e78c959e5cb2",
+    "uniswapV3QuoterV2": "0x33e885ed0ec9bf04ecfb19341582aadcb4c8a9e7",
+    "weth": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+    "hoodlockLocker": "0xd0f7d8c6e9f6d80c297bebe4f7fd1b9c8125c32f",
+    "v4StateView": "0x0000000000000000000000000000000000000000"
+  },
+  "tokens": {
+    "_comment": "tokens.lock + tokens.lockBurnMethod ('SupplyReducingBurn' or 'IrrecoverableTransfer') enable the buyback part. tokens.omega is THE $OMEGA address field: $OMEGA launches on Pons (Robinhood Chain); after launch paste the token address here, the same value as OMEGA_TOKEN[4663] in packages/domain/src/omegaToken.ts. HoodLockEligibilityAdapter (DeployOmegaMainnet / DeployOmegaDeferred) reads it and checks it is an ERC-20; the RewardDistributor needs no token address. Zero / empty = skip BurnVerifier + BuybackExecutor / HoodLockEligibilityAdapter.",
+    "lock": "0x0000000000000000000000000000000000000000",
+    "lockBurnMethod": "",
+    "omega": "0x0000000000000000000000000000000000000000"
+  },
+  "economics": {
+    "_comment": "Reward-policy values are the proposed defaults of docs/reward-policy.md. They are immutable once deployed.",
+    "epochOrigin": 345600,
+    "epochLength": 604800,
+    "challengeWindow": 172800,
+    "unclaimedExpiry": 0,
+    "settlementDelay": 3600,
+    "teamTimelock": 604800,
+    "maxSlippageBps": 100,
+    "buybackConfigDelay": 172800,
+    "listNative": true,
+    "erc20FeeAssets": [
+      "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+      "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+    ],
+    "feeAssetFlags": 7,
+    "teamDestination": "0x5afe00000000000000000000000000000000d0ff",
+    "teamDisclosureHash": "0x1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "dex": {
+    "_comment": "feeBps 30 (ADR-003 section 5.2). Hard ceiling in code: 100.",
+    "productName": "omega.product.dex.swap.v3",
+    "productMetadataHash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+    "feeBps": 30,
+    "routerDelay": 172800,
+    "maxCreatorFeeBps": 0,
+    "verifyDelay": 172800,
+    "listingCooldown": 3600,
+    "universal": {
+      "_comment": "OmegaUniversalSwapAdapter: swap ANY token (Uniswap v2/v3/v4, Pons) with the Omega fee always taken in a fee asset (WETH/USDG) and sent to the FeeCollector 40/50/10 path. Fee rate is read live from OmegaFeeConfig (SWAP_STANDARD / SWAP_STABLE, stable set = fees.stableTokens); needs deploy.dex and fees.deploy in the same run. Every venue below is only PROPOSED here: each waits venueDelay (>= 2 days) and then anyone may call enableVenue. Venue manager/guardian = roles.routerManager / roles.routerGuardian. v4 pools: hookless or an approvedHooks entry only; LP fee above 10% always refused. poolManager / v2Factory / ponsV2Factory zero = that venue is not proposed. Addresses: docs/research/tokens-and-launchpads-4663.md (Pons v2/v3 hooks, Pons v2 factory; Pons publishes no audit). ponsV2Factory deploys OmegaPonsV2Venue (no owner, no roles).",
+      "deploy": true,
+      "productName": "omega.product.dex.swap.universal.v1",
+      "productMetadataHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "venueDelay": 172800,
+      "poolManager": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+      "v2Factory": "0x8bceaa40b9acdfaedf85adf4ff01f5ad6517937f",
+      "approvedHooks": [
+        "0xb496109611aafb4f4b3792fff19f7bc80e5d65cc",
+        "0xe5e702641ea86f4ae6cc3cdaed2b886f976be044"
+      ],
+      "ponsV2Factory": "0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e"
+    }
+  },
+  "privacy": {
+    "_comment": "Fork dry run only. Verifiers: PLONK over the public Hermez ptau (privacy.setup pins the hashes).",
+    "setup": {
+      "_comment": "PLONK universal setup: the public Hermez powersOfTau28_hez_final_15.ptau (blake2b as published in the snarkjs README) and the deterministic zkeys circuits/scripts/build.sh rebuilds from it. No setup secret exists. The deploy script refuses privacy unless these equal the pinned values and the committed verifiers record them.",
+      "ptauBlake2b": "982372c867d229c236091f767e703253249a9b432c1710b4f326306bfa2428a17b06240359606cfe4d580b10a5a1f63fbed499527069c18ae17060472969ae6e",
+      "zkeySha256": {
+        "withdraw": "75260778450f9bbd73941e2e6dc21f200466f205df1cd80584f01407f9b7ebd5",
+        "withdrawPQ": "45a0b47375a79ae944f469c7ef17591ecc7c43b62a69e1fc4f43a7efd14448e8",
+        "ragequit": "180dd8ca07a7efb01b5bd09ae40f54e59da1d83e2d461f1f55515c8e19ce0f1c"
+      }
+    },
+    "shieldedActions": {
+      "_comment": "Fork dry run only. requireArbSys=false because anvil has no ArbOS precompiles (0x64 holds 0xfe on the fork); the ArbSys probe is skipped with a warning. Never use for a real network.",
+      "deploy": true,
+      "_addresses": "Robinhood Chain 4663, from packages/chain: erc5564Announcer = src/stealth.ts STEALTH_DEPLOYMENTS[4663].announcer; l2GatewayRouter / l1GatewayRouter / l1Weth = src/canonicalBridge.ts CANONICAL_BRIDGE_DEPLOYMENTS[4663] (l2.gatewayRouter, l1.gatewayRouter, l1.weth). The scripts probe each before deploying: the announcer by a simulated announce() call (never sent) that must emit the standard Announcement event; the gateway router by calculateL2TokenAddress(l1Weth) == external.weth, getGateway / defaultGateway with code, counterpartGateway() == l1GatewayRouter. erc5564Announcer zero = the send adapter emits Announcement itself; l2GatewayRouter zero = ERC-20 bridge-out disabled.",
+      "erc5564Announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "l2GatewayRouter": "0x1E324B9316138CA9a73F960213621AD1aaf01B89",
+      "l1GatewayRouter": "0x6a2E3a1e16FC29f27Ce61429746D558d656975bB",
+      "l1Weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "requireArbSys": false,
+      "batchSwap": true,
+      "batchEpochLength": 600,
+      "batchRefundDelay": 86400
+    }
+  },
+  "fees": {
+    "_comment": "Governed fee table (docs/economics/fees.md). Founder-approved starting values in bps (100 = 1%); the fee-wrapper products (BRIDGE_OFFICIAL, BRIDGE_ACROSS, STEALTH_SEND, PUBLIC_SEND, HOODLOCK_LOCK, VAULT_CREATE, VAULT_WITHDRAW) are PROPOSED starting values, changeable on /fees. Hard ceiling 100 bps per product, fixed in code. Decreases apply at once; increases and new products wait the timelock (48 h default, 24 h..14 d). Security checks have no fee and no product. All fee income reaches the FeeCollector (directly or via an OmegaFeeSink) and the 40/50/10 RevenueRouter split. stableTokens: tokens whose pairs pay SWAP_STABLE (USDG on 4663; a pair needs two stables). bridgeFeeRecipient: where partner bridges pay the fast-bridge fee; zero = the bridge OmegaFeeSink. Fee wrappers: see the template.",
+    "deploy": true,
+    "starting": {
+      "SWAP_STANDARD": 30,
+      "SWAP_STABLE": 10,
+      "SWAP_SHIELDED": 50,
+      "POOL_DEPOSIT": 25,
+      "RELAY_MARGIN": 10,
+      "BRIDGE_FAST": 10,
+      "BRIDGE_OFFICIAL": 10,
+      "BRIDGE_ACROSS": 10,
+      "STEALTH_SEND": 10,
+      "PUBLIC_SEND": 0,
+      "HOODLOCK_LOCK": 10,
+      "VAULT_CREATE": 0,
+      "VAULT_WITHDRAW": 10
+    },
+    "stableTokens": [
+      "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+    ],
+    "privacyProductName": "omega.product.privacy.fees.v1",
+    "bridgeProductName": "omega.product.bridge.fast.v1",
+    "paymentsProductName": "omega.product.payments.fees.v1",
+    "bridgeFeeRecipient": "0x0000000000000000000000000000000000000000",
+    "productMetadataHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "wrappers": {
+      "_comment": "Local fork: anvil has no ArbOS precompiles, so the ArbSys probe is skipped (requireArbSys=false); fork tests etch a stand-in at 0x64.",
+      "deploy": true,
+      "acrossSpokePool": "0xD29C85F15DF544bA632C9E25829fd29d767d7978",
+      "l2GatewayRouter": "0x1E324B9316138CA9a73F960213621AD1aaf01B89",
+      "l1GatewayRouter": "0x6a2E3a1e16FC29f27Ce61429746D558d656975bB",
+      "l1Weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "erc5564Announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "requireArbSys": false
+    }
+  }
+}

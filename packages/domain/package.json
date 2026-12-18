@@ -1,0 +1,25 @@
+{
+  "name": "@omega/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./amount": "./src/amount.ts",
+    "./asset": "./src/asset.ts",
+    "./errors": "./src/errors.ts",
+    "./i18n": "./src/i18n.ts",
+    "./maturity": "./src/maturity.ts",
+    "./revenue": "./src/revenue.ts",
+    "./fees": "./src/fees.ts",
+    "./lifecycle": "./src/lifecycle.ts",
+    "./omegaToken": "./src/omegaToken.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "viem": "^2.58.13",
+    "zod": "^4.6.7"
+  }
+}

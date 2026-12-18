@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /fees
+Disallow: /review/
+Disallow: /handoff
+Sitemap: https://app.omegavault.tech/sitemap.xml

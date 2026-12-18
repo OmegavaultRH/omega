@@ -1,0 +1,458 @@
+{
+  "version": 1,
+  "policy": "cumulative floor per asset: bucket_i = floor(cumulative * bps_i / 10000) - alreadyAllocated_i; bps 4000/5000/1000; dust = cumulative - sum(floors), held and carried. Mirrors RevenueRouter.sol.",
+  "cases": [
+    {
+      "name": "ones_x3",
+      "steps": [
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "0",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "1",
+          "toHoodlock": "0",
+          "toLockers": "0",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "2",
+          "toHoodlock": "0",
+          "toLockers": "1",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "1",
+          "lockers": "0",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "3",
+          "toHoodlock": "1",
+          "toLockers": "1",
+          "toTeam": "0"
+        }
+      ]
+    },
+    {
+      "name": "ones_x10",
+      "steps": [
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "0",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "1",
+          "toHoodlock": "0",
+          "toLockers": "0",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "2",
+          "toHoodlock": "0",
+          "toLockers": "1",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "1",
+          "lockers": "0",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "3",
+          "toHoodlock": "1",
+          "toLockers": "1",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "4",
+          "toHoodlock": "1",
+          "toLockers": "2",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "1",
+          "lockers": "0",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "5",
+          "toHoodlock": "2",
+          "toLockers": "2",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "6",
+          "toHoodlock": "2",
+          "toLockers": "3",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "0",
+          "team": "0",
+          "dust": "2",
+          "cumulative": "7",
+          "toHoodlock": "2",
+          "toLockers": "3",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "1",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "8",
+          "toHoodlock": "3",
+          "toLockers": "4",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "0",
+          "team": "0",
+          "dust": "2",
+          "cumulative": "9",
+          "toHoodlock": "3",
+          "toLockers": "4",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "1",
+          "lockers": "1",
+          "team": "1",
+          "dust": "0",
+          "cumulative": "10",
+          "toHoodlock": "4",
+          "toLockers": "5",
+          "toTeam": "1"
+        }
+      ]
+    },
+    {
+      "name": "nine_then_one",
+      "steps": [
+        {
+          "receipt": "9",
+          "hoodlock": "3",
+          "lockers": "4",
+          "team": "0",
+          "dust": "2",
+          "cumulative": "9",
+          "toHoodlock": "3",
+          "toLockers": "4",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "1",
+          "lockers": "1",
+          "team": "1",
+          "dust": "0",
+          "cumulative": "10",
+          "toHoodlock": "4",
+          "toLockers": "5",
+          "toTeam": "1"
+        }
+      ]
+    },
+    {
+      "name": "exact_10000",
+      "steps": [
+        {
+          "receipt": "10000",
+          "hoodlock": "4000",
+          "lockers": "5000",
+          "team": "1000",
+          "dust": "0",
+          "cumulative": "10000",
+          "toHoodlock": "4000",
+          "toLockers": "5000",
+          "toTeam": "1000"
+        }
+      ]
+    },
+    {
+      "name": "mixed_small",
+      "steps": [
+        {
+          "receipt": "3",
+          "hoodlock": "1",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "3",
+          "toHoodlock": "1",
+          "toLockers": "1",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "7",
+          "hoodlock": "3",
+          "lockers": "4",
+          "team": "1",
+          "dust": "0",
+          "cumulative": "10",
+          "toHoodlock": "4",
+          "toLockers": "5",
+          "toTeam": "1"
+        },
+        {
+          "receipt": "11",
+          "hoodlock": "4",
+          "lockers": "5",
+          "team": "1",
+          "dust": "1",
+          "cumulative": "21",
+          "toHoodlock": "8",
+          "toLockers": "10",
+          "toTeam": "2"
+        },
+        {
+          "receipt": "13",
+          "hoodlock": "5",
+          "lockers": "7",
+          "team": "1",
+          "dust": "1",
+          "cumulative": "34",
+          "toHoodlock": "13",
+          "toLockers": "17",
+          "toTeam": "3"
+        },
+        {
+          "receipt": "17",
+          "hoodlock": "7",
+          "lockers": "8",
+          "team": "2",
+          "dust": "1",
+          "cumulative": "51",
+          "toHoodlock": "20",
+          "toLockers": "25",
+          "toTeam": "5"
+        },
+        {
+          "receipt": "19",
+          "hoodlock": "8",
+          "lockers": "10",
+          "team": "2",
+          "dust": "0",
+          "cumulative": "70",
+          "toHoodlock": "28",
+          "toLockers": "35",
+          "toTeam": "7"
+        },
+        {
+          "receipt": "23",
+          "hoodlock": "9",
+          "lockers": "11",
+          "team": "2",
+          "dust": "1",
+          "cumulative": "93",
+          "toHoodlock": "37",
+          "toLockers": "46",
+          "toTeam": "9"
+        }
+      ]
+    },
+    {
+      "name": "eth_fees",
+      "steps": [
+        {
+          "receipt": "5000000000000000",
+          "hoodlock": "2000000000000000",
+          "lockers": "2500000000000000",
+          "team": "500000000000000",
+          "dust": "0",
+          "cumulative": "5000000000000000",
+          "toHoodlock": "2000000000000000",
+          "toLockers": "2500000000000000",
+          "toTeam": "500000000000000"
+        },
+        {
+          "receipt": "5000000000000001",
+          "hoodlock": "2000000000000000",
+          "lockers": "2500000000000000",
+          "team": "500000000000000",
+          "dust": "1",
+          "cumulative": "10000000000000001",
+          "toHoodlock": "4000000000000000",
+          "toLockers": "5000000000000000",
+          "toTeam": "1000000000000000"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "10000000000000002",
+          "toHoodlock": "4000000000000000",
+          "toLockers": "5000000000000001",
+          "toTeam": "1000000000000000"
+        },
+        {
+          "receipt": "333333333333333333",
+          "hoodlock": "133333333333333334",
+          "lockers": "166666666666666666",
+          "team": "33333333333333333",
+          "dust": "1",
+          "cumulative": "343333333333333335",
+          "toHoodlock": "137333333333333334",
+          "toLockers": "171666666666666667",
+          "toTeam": "34333333333333333"
+        }
+      ]
+    },
+    {
+      "name": "usdg_6dec",
+      "steps": [
+        {
+          "receipt": "1234567",
+          "hoodlock": "493826",
+          "lockers": "617283",
+          "team": "123456",
+          "dust": "2",
+          "cumulative": "1234567",
+          "toHoodlock": "493826",
+          "toLockers": "617283",
+          "toTeam": "123456"
+        },
+        {
+          "receipt": "89",
+          "hoodlock": "36",
+          "lockers": "45",
+          "team": "9",
+          "dust": "1",
+          "cumulative": "1234656",
+          "toHoodlock": "493862",
+          "toLockers": "617328",
+          "toTeam": "123465"
+        },
+        {
+          "receipt": "999999",
+          "hoodlock": "400000",
+          "lockers": "499999",
+          "team": "100000",
+          "dust": "1",
+          "cumulative": "2234655",
+          "toHoodlock": "893862",
+          "toLockers": "1117327",
+          "toTeam": "223465"
+        },
+        {
+          "receipt": "1",
+          "hoodlock": "0",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "2234656",
+          "toHoodlock": "893862",
+          "toLockers": "1117328",
+          "toTeam": "223465"
+        },
+        {
+          "receipt": "2",
+          "hoodlock": "1",
+          "lockers": "1",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "2234658",
+          "toHoodlock": "893863",
+          "toLockers": "1117329",
+          "toTeam": "223465"
+        }
+      ]
+    },
+    {
+      "name": "zero_receipt",
+      "steps": [
+        {
+          "receipt": "0",
+          "hoodlock": "0",
+          "lockers": "0",
+          "team": "0",
+          "dust": "0",
+          "cumulative": "0",
+          "toHoodlock": "0",
+          "toLockers": "0",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "5",
+          "hoodlock": "2",
+          "lockers": "2",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "5",
+          "toHoodlock": "2",
+          "toLockers": "2",
+          "toTeam": "0"
+        },
+        {
+          "receipt": "0",
+          "hoodlock": "0",
+          "lockers": "0",
+          "team": "0",
+          "dust": "1",
+          "cumulative": "5",
+          "toHoodlock": "2",
+          "toLockers": "2",
+          "toTeam": "0"
+        }
+      ]
+    },
+    {
+      "name": "large",
+      "steps": [
+        {
+          "receipt": "1606938044258990275541962092341162602522202993782792835301383",
+          "hoodlock": "642775217703596110216784836936465041008881197513117134120553",
+          "lockers": "803469022129495137770981046170581301261101496891396417650691",
+          "team": "160693804425899027554196209234116260252220299378279283530138",
+          "dust": "1",
+          "cumulative": "1606938044258990275541962092341162602522202993782792835301383",
+          "toHoodlock": "642775217703596110216784836936465041008881197513117134120553",
+          "toLockers": "803469022129495137770981046170581301261101496891396417650691",
+          "toTeam": "160693804425899027554196209234116260252220299378279283530138"
+        },
+        {
+          "receipt": "340282366920938463463374607431768211455",
+          "hoodlock": "136112946768375385385349842972707284582",
+          "lockers": "170141183460469231731687303715884105728",
+          "team": "34028236692093846346337460743176821145",
+          "dust": "1",
+          "cumulative": "1606938044258990275542302374708083540985666368390224603512838",
+          "toHoodlock": "642775217703596110216920949883233416394266547356089841405135",
+          "toLockers": "803469022129495137771151187354041770492833184195112301756419",
+          "toTeam": "160693804425899027554230237470808354098566636839022460351283"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@omega/relayer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@omega/chain": "workspace:*",
+    "@omega/crypto": "workspace:*",
+    "@omega/domain": "workspace:*",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7"
+  }
+}

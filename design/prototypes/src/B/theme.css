@@ -1,0 +1,102 @@
+/* Direction B — THE PRIVATE WORLD · paper, ink, architectural plan, vermilion signal */
+:root{
+  --paper:#f2efe8; --paper2:#e8e3d8; --floor:#fbfaf6; --ink:#171614; --mute:#5c5850; --line:rgba(23,22,20,.16); --line2:rgba(23,22,20,.32);
+  --accent:#b5391c; --accent-soft:rgba(181,57,28,.1);
+  --serif:"Iowan Old Style","Charter","New York",Georgia,serif;
+  --sans:"Helvetica Neue",system-ui,-apple-system,sans-serif;
+  --mono:Menlo,"SF Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--serif);font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.cap{font:500 10.5px/1.3 var(--sans);letter-spacing:.2em;text-transform:uppercase}
+.demo-tag{font:600 9.5px/1 var(--sans);letter-spacing:.18em;padding:4px 6px 3px;border:1px solid var(--ink);color:var(--ink)}
+.sym{display:inline-block;color:var(--ink)}
+.sym .s-arch{fill:none;stroke:currentColor;stroke-width:5.6;stroke-linecap:butt}
+.sym .s-feet{fill:none;stroke:currentColor;stroke-width:2.2}
+.sym .s-door{fill:none;stroke:var(--accent);stroke-width:1.3}
+
+/* ---------- Core: plan ---------- */
+.bcore{position:relative;aspect-ratio:1;width:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.bcore-svg{display:block;width:100%;height:100%;overflow:visible}
+.bcore .gr{stroke:rgba(23,22,20,.05);stroke-width:.6}
+.bcore .room{fill:transparent;stroke:var(--ink);stroke-width:1.3;transition:fill .3s}
+.bcore .room.is-focus{fill:var(--paper2)}
+.bcore .dgap{stroke:var(--paper);stroke-width:3.4}
+.bcore .room.is-focus+.dgap{stroke:var(--paper2)}
+.bcore .poche{fill:var(--ink)}
+.bcore .sh .poche{fill:rgba(23,22,20,.12)}
+.bcore .vfloor{fill:var(--floor)}
+.bcore .vghost{fill:none;stroke:none}
+.bcore .l-vault.is-empty .vwalls{display:none}
+.bcore .l-vault.is-empty .vfloor{fill:none}
+.bcore .l-vault.is-empty .vghost{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 5}
+.bcore[data-state="connected"] .l-shadow{display:none}
+.bcore .court{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-dasharray:1 4;stroke-linecap:round}
+.bcore .l-court.is-empty .court{opacity:.45}
+.bcore .leaf{stroke:var(--ink);stroke-width:2.2}
+.bcore .swing{fill:none;stroke:var(--ink);stroke-width:.8;stroke-dasharray:2 3}
+.bcore .parcel{fill:var(--paper);stroke:var(--ink);stroke-width:1.3;stroke-dasharray:3 2}
+.bcore .route{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round}
+.bcore text{font-variant-numeric:tabular-nums lining-nums}
+.bcore .v-k,.bcore .v-n,.bcore .v-u,.bcore .v-s,.bcore .v-e,.bcore .v-e2{text-anchor:middle}
+.bcore .v-k{font:600 8.5px var(--sans);letter-spacing:.24em;fill:var(--mute)}
+.bcore .v-n{font:400 25px var(--serif);fill:var(--ink);letter-spacing:-.01em}
+.bcore .v-u{font:500 8.5px var(--sans);letter-spacing:.14em;fill:var(--mute);text-transform:uppercase}
+.bcore .v-s{font:italic 400 11px var(--serif);fill:var(--mute)}
+.bcore .v-e{font:italic 400 17px var(--serif);fill:var(--ink)}
+.bcore .v-e2{font:italic 400 10.5px var(--serif);fill:var(--mute)}
+.bcore .c-k{font:600 8px var(--sans);letter-spacing:.22em;fill:var(--mute)}
+.bcore .c-n{font:400 22px var(--serif);fill:var(--ink)}
+.bcore .c-u{font:500 8.5px var(--sans);letter-spacing:.14em;fill:var(--mute)}
+.bcore .c-s{font:italic 400 11px var(--serif);fill:var(--mute)}
+.bcore .c-s2{font:italic 400 10.5px var(--serif);fill:var(--mute)}
+.bcore .c-e{font:italic 400 15px var(--serif);fill:var(--mute)}
+.bcore .p-l{font:400 13px var(--serif);fill:var(--ink)}
+.bcore .p-l2{font:italic 400 10.5px var(--serif);fill:var(--mute)}
+.bcore .hatch{stroke:var(--ink);stroke-width:.8}
+.bcore .hatch-r{stroke:var(--accent);stroke-width:1.1}
+.bcore .rk-zone{stroke:var(--accent);stroke-width:1}
+.bcore .rk-dot{fill:var(--accent)}
+.bcore .rk-t{fill:#fff;font:700 11px var(--sans);text-anchor:middle}
+.bcore .rk-lead{fill:none;stroke:var(--accent);stroke-width:1.1;stroke-dasharray:2 2}
+.bcore-orbit{position:absolute;inset:0;pointer-events:none}
+.borb{position:absolute;pointer-events:auto;background:none;border:0;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer;gap:1px}
+.borb:hover{background:rgba(23,22,20,.025)}
+.borb:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.borb-n{font:500 10px var(--sans);letter-spacing:.12em;color:var(--mute)}
+.borb-l{font:400 18px/1.15 var(--serif);color:var(--ink)}
+.borb-h{font:italic 400 13px/1.3 var(--serif);color:var(--mute);margin-top:2px}
+.borb.is-focus .borb-l{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--accent)}
+.borb.is-risk .borb-l::after{content:"¹";color:var(--accent);font-family:var(--sans);font-weight:700;font-size:.7em;vertical-align:super;margin-left:2px}
+.borb.is-risk .borb-h{color:var(--accent)}
+.bcore-vault{position:absolute;background:none;border:0;cursor:zoom-in;padding:0}
+.bcore-vault:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bcore.is-compact .borb{padding:6px 7px}
+.bcore.is-compact .borb-l{font-size:14px}
+.bcore.is-compact .borb-n{font-size:9px}
+.bcore.is-compact .v-n{font-size:27px}
+.bcore.is-compact .v-k{font-size:10px}
+.bcore.is-compact .v-u{font-size:10px;letter-spacing:.08em}
+.bcore.is-compact .c-k{font-size:10px;letter-spacing:.14em}
+.bcore.is-compact .c-n{font-size:24px}
+.bcore.is-compact .c-e{font-size:16px}
+.bcore.is-compact .p-l{font-size:14px}
+.bcore.is-compact .p-l2{font-size:11.5px}
+.bcore.is-compact .v-e2{font-size:12px}
+
+.om-dl{margin:0}
+.om-row{display:grid;grid-template-columns:9.5em 1fr;gap:14px;padding:8px 0;border-top:1px solid var(--line)}
+.om-row dt{font:500 10px/1.9 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.om-row dd{margin:0}
+html[data-text="on"] .bcore{display:none}
+.core-text{display:none}
+html[data-text="on"] .core-text{display:block}
+
+.btn{display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 22px;border:1px solid var(--ink);background:none;cursor:pointer;font:500 14px var(--sans);letter-spacing:.02em;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn-solid{background:var(--ink);color:var(--paper)}
+.btn-solid:hover{background:#000}
+.btn .arr{font-family:var(--serif);font-size:18px}

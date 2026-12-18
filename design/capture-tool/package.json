@@ -1,0 +1,7 @@
+{
+  "name": "omega-capture-tool",
+  "private": true,
+  "type": "module",
+  "description": "Internal design-research capture script. Captures are third-party copyrighted and gitignored.",
+  "devDependencies": { "playwright": "*" }
+}

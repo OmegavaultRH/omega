@@ -1,0 +1,63 @@
+{
+  "chainId": 31337,
+  "factory": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+  "verifier": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+  "verifierKind": "MLDSA65Verifier",
+  "deployedAt": "2026-12-15T18:27:36.112Z",
+  "note": "Local anvil only. Verifier from contracts/src/vault.",
+  "privacy": {
+    "registry": "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6",
+    "fromBlock": "2",
+    "pools": [
+      {
+        "address": "0xa5d67fdF4039B83fA8Aa793C7DE12133A9c62d47",
+        "asset": "0x0000000000000000000000000000000000000000",
+        "symbol": "ETH",
+        "decimals": 18,
+        "minDeposit": "10000000000000000",
+        "vettingFeeBps": 0,
+        "label": "ETH pool A"
+      },
+      {
+        "address": "0xfB6D1Bcab1cB223967881fbF15E89972672a37Df",
+        "asset": "0x0000000000000000000000000000000000000000",
+        "symbol": "ETH",
+        "decimals": 18,
+        "minDeposit": "20000000000000000",
+        "vettingFeeBps": 0,
+        "label": "ETH pool B"
+      },
+      {
+        "address": "0xF18c86d8b7B8E43db37b2603fc756F7fC53A7127",
+        "asset": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318",
+        "symbol": "dUSD",
+        "decimals": 6,
+        "minDeposit": "1000000",
+        "vettingFeeBps": 0,
+        "label": "dUSD pool (test token)"
+      }
+    ],
+    "adapters": {
+      "send": "0x0B306BF915C4d645ff596e518fAf3F9669b97016",
+      "swap": {
+        "address": "0x959922bE3CAee4b8Cd9a407cc3ac1C251C2007B1",
+        "dexBacked": false,
+        "note": "Local devnet has no Uniswap: this adapter is wired to a placeholder, so a shielded swap is built and proved up to the relayer request and any execution reverts."
+      },
+      "bridge": null,
+      "batch": "0x9A9f2CCfdE556A7E9Ff0848998Aa4a0CFD8863AE"
+    },
+    "relayer": {
+      "url": "http://127.0.0.1:3502",
+      "token": "devnet-97d45e83771e8d4169d102804e60d690d44c469dde87ac90"
+    },
+    "prover": {
+      "url": "http://127.0.0.1:3503"
+    },
+    "asp": {
+      "url": "http://127.0.0.1:3503",
+      "policy": "Local devnet ASP stand-in: approves every deposit."
+    }
+  },
+  "testToken": "0x8A791620dd6260079BF849Dc5567aDC3F2FdC318"
+}

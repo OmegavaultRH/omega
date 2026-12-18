@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "description": "Alert rules evaluated by services/monitoring (src/rules.ts). Thresholds are proposals for review; nothing pages anyone yet (no production services run).",
+  "rules": [
+    { "id": "rpc_down", "severity": "critical", "kind": "rpc_health", "equals": "down", "message": "RPC for chain {chainId} ({provider}) is unreachable" },
+    { "id": "rpc_slow", "severity": "warning", "kind": "rpc_latency_ms", "gt": 2000, "message": "RPC latency {value} ms on chain {chainId}" },
+    { "id": "finalized_lag", "severity": "warning", "kind": "rpc_finalized_lag_seconds", "gt": 3600, "message": "finalized tag is {value} s behind latest on chain {chainId} (batch posting may be delayed)" },
+    { "id": "indexer_lag_warn", "severity": "warning", "kind": "indexer_lag_blocks", "gt": 20000, "message": "indexer {sourceId} is {value} blocks behind its finalized head" },
+    { "id": "indexer_lag_crit", "severity": "critical", "kind": "indexer_lag_blocks", "gt": 200000, "message": "indexer {sourceId} is {value} blocks behind its finalized head" },
+    { "id": "indexer_stale", "severity": "warning", "kind": "indexer_age_seconds", "gt": 3600, "message": "indexer {sourceId} has not completed a run for {value} s" },
+    { "id": "indexer_reorg", "severity": "warning", "kind": "indexer_reorgs", "gt": 0, "message": "indexer handled {value} reorg(s) on chain {chainId}; check that no published snapshot was affected" },
+    { "id": "job_failures", "severity": "warning", "kind": "job_failures_24h", "gt": 2, "message": "job {job} failed {value} times in 24 h" },
+    { "id": "settlement_failed", "severity": "critical", "kind": "settlement_last_status", "equals": "error", "message": "settlement job {job} last run failed" },
+    { "id": "discrepancy_critical", "severity": "critical", "kind": "discrepancy_open", "severityIs": "critical", "message": "reconciliation check {check} failed for {asset}: expected {expected}, actual {actual}. Policy: pause intake until explained." },
+    { "id": "discrepancy_warning", "severity": "warning", "kind": "discrepancy_open", "severityIs": "warning", "message": "indexer/chain mismatch {check} for {asset}" }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+ "code": 0,
+ "message": "successfully",
+ "data": {
+  "routeSummary": {
+   "tokenIn": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "amountIn": "1000000000000000",
+   "amountInUsd": "1.4449832429932212",
+   "tokenOut": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+   "amountOut": "1446138",
+   "amountOutUsd": "1.4465824979759092",
+   "gas": "330498",
+   "gasPrice": "20358000",
+   "gasUsd": "0.009722249374575186",
+   "l1FeeUsd": "0.00002865703223259711",
+   "extraFee": {
+    "feeAmount": "",
+    "chargeFeeBy": "",
+    "isInBps": false,
+    "feeReceiver": ""
+   },
+   "route": [
+    [
+     {
+      "pool": "0xb2a6ad51b3ea3cdc8d3508cca147a43471382e53",
+      "tokenIn": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+      "tokenOut": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+      "swapAmount": "1000000000000000",
+      "amountOut": "1446138",
+      "exchange": "giga-v3",
+      "poolType": "uniswapv3",
+      "poolExtra": {
+       "swapFee": 100,
+       "priceLimit": "2505416967708060723506062",
+       "blockNumber": 138105046,
+       "sB": 138105046
+      },
+      "extra": {
+       "_cs": "14308706663235193831",
+       "_ss": {
+        "pool": "0x0a76d9bf48b573c2a8ae44fdd9bfea520662f10b",
+        "tokenIn": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+        "tokenOut": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "swapAmount": "1000000000000000",
+        "amountOut": "1445338",
+        "exchange": "metric-propamm",
+        "poolType": "metric-propamm",
+        "poolExtra": {
+         "swapDir": true,
+         "priceProvider": "",
+         "blockNumber": 125038346
+        },
+        "extra": null,
+        "gas": 196733
+       },
+       "_ts": "1797277786",
+       "nSqrtRx96": "3012279076995318707172153",
+       "nT": -203558,
+       "rAI": "0",
+       "ri": "6403f480p-ZBmZRI"
+      },
+      "gas": 109334
+     }
+    ]
+   ],
+   "routerAddress": "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+   "routeID": "6403f480p-ZBmZRI",
+   "checksum": "14308706663235193831",
+   "timestamp": 1797277786
+  },
+  "routerAddress": "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5"
+ },
+ "requestId": "6403f480-a7e6-4199-9448-22832cc6a36e"
+}

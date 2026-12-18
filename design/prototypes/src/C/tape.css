@@ -1,0 +1,11 @@
+.tape{border-top:2px solid var(--ink)}
+.tape-h{display:flex;justify-content:space-between;color:var(--mute);margin:8px 0 4px}
+.tape ol{list-style:none;margin:0;padding:0;font:500 12.5px/1.2 var(--mono)}
+.tape li{display:grid;grid-template-columns:4.5em 1fr auto;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line2);text-transform:uppercase;letter-spacing:.02em}
+.tape li time{color:var(--mute)}
+.tape li.wait{color:var(--mute)}
+.tape li.wait span:last-child{animation:blink 1.2s steps(2) infinite}
+.tape li.risk b{background:var(--amber);padding:1px 4px;font-weight:700}
+.tape li.new{animation:print .5s steps(8) both}
+@keyframes print{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes blink{50%{opacity:0}}

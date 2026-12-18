@@ -1,0 +1,186 @@
+/* GENERATED from packages/design/src/glass/tokens.ts by scripts/gen-glass.mjs. Do not edit by hand. */
+
+/* ---------------------------------------------------------------- light (default) */
+:root,
+html[data-theme='paper'],
+html[data-theme='light'] {
+  color-scheme: light;
+  --g-bg: #f3f4f7;
+  --g-field-a: rgba(206, 220, 255, 0.55);
+  --g-field-b: rgba(232, 226, 255, 0.5);
+  --g-field-c: rgba(255, 235, 222, 0.42);
+  --g-mark: rgba(14, 15, 18, 0.035);
+  --g-grid: rgba(14, 15, 18, 0.035);
+  --g-text: #0e0f12;
+  --g-text-2: #4a4c55;
+  --g-text-3: #60626b;
+  --g-accent: #16171a;
+  --g-on-accent: #ffffff;
+  --g-glass-weak: rgba(255, 255, 255, 0.42);
+  --g-glass: rgba(255, 255, 255, 0.64);
+  --g-glass-strong: rgba(255, 255, 255, 0.84);
+  --g-glass-press: rgba(14, 15, 18, 0.05);
+  --g-edge: rgba(255, 255, 255, 0.95);
+  --g-hair: rgba(14, 15, 18, 0.075);
+  --g-hair-strong: rgba(14, 15, 18, 0.15);
+  --g-fill: rgba(14, 15, 18, 0.04);
+  --g-fill-2: rgba(14, 15, 18, 0.07);
+  --g-good: #12754a;
+  --g-good-bg: rgba(18, 117, 74, 0.1);
+  --g-warn: #8a5300;
+  --g-warn-bg: rgba(232, 163, 58, 0.17);
+  --g-warn-edge: rgba(200, 130, 20, 0.42);
+  --g-bad: #b42318;
+  --g-bad-bg: rgba(180, 35, 24, 0.085);
+  --g-info: #1d4ed8;
+  --g-info-bg: rgba(29, 78, 216, 0.08);
+  --g-live: #2563eb;
+  --g-signal: #e8a33a;
+  --g-scrim: rgba(18, 20, 26, 0.26);
+  --g-focus: #16171a;
+  --g-chart-line: #16171a;
+  --g-chart-fill-top: rgba(22, 23, 26, 0.12);
+  --g-chart-fill-bottom: rgba(22, 23, 26, 0);
+  --g-shadow: 0 1px 1px rgba(14, 15, 18, 0.03), 0 6px 20px -6px rgba(26, 30, 48, 0.1), 0 18px 40px -20px rgba(26, 30, 48, 0.14);
+  --g-shadow-lg: 0 2px 4px rgba(14, 15, 18, 0.04), 0 22px 54px -14px rgba(26, 30, 48, 0.24);
+  --g-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* ---------------------------------------------------------------- dark */
+html[data-theme='graphite'],
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --g-bg: #0a0b0d;
+  --g-field-a: rgba(88, 72, 170, 0.26);
+  --g-field-b: rgba(36, 92, 140, 0.24);
+  --g-field-c: rgba(120, 80, 64, 0.16);
+  --g-mark: rgba(255, 255, 255, 0.035);
+  --g-grid: rgba(255, 255, 255, 0.03);
+  --g-text: #f4f4f6;
+  --g-text-2: #b4b5bd;
+  --g-text-3: #9a9ba4;
+  --g-accent: #f4f4f6;
+  --g-on-accent: #0e0f12;
+  --g-glass-weak: rgba(40, 40, 48, 0.4);
+  --g-glass: rgba(32, 33, 40, 0.58);
+  --g-glass-strong: rgba(28, 29, 35, 0.86);
+  --g-glass-press: rgba(255, 255, 255, 0.07);
+  --g-edge: rgba(255, 255, 255, 0.09);
+  --g-hair: rgba(255, 255, 255, 0.08);
+  --g-hair-strong: rgba(255, 255, 255, 0.16);
+  --g-fill: rgba(255, 255, 255, 0.06);
+  --g-fill-2: rgba(255, 255, 255, 0.1);
+  --g-good: #4ade80;
+  --g-good-bg: rgba(74, 222, 128, 0.12);
+  --g-warn: #fbbf5a;
+  --g-warn-bg: rgba(251, 191, 90, 0.14);
+  --g-warn-edge: rgba(251, 191, 90, 0.4);
+  --g-bad: #ff8a80;
+  --g-bad-bg: rgba(255, 138, 128, 0.12);
+  --g-info: #93b4ff;
+  --g-info-bg: rgba(147, 180, 255, 0.12);
+  --g-live: #7aa2ff;
+  --g-signal: #e8a33a;
+  --g-scrim: rgba(0, 0, 0, 0.5);
+  --g-focus: #f4f4f6;
+  --g-chart-line: #f4f4f6;
+  --g-chart-fill-top: rgba(244, 244, 246, 0.14);
+  --g-chart-fill-bottom: rgba(244, 244, 246, 0);
+  --g-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+  --g-shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+  --g-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]),
+  html[data-theme='system'] {
+    color-scheme: dark;
+    --g-bg: #0a0b0d;
+    --g-field-a: rgba(88, 72, 170, 0.26);
+    --g-field-b: rgba(36, 92, 140, 0.24);
+    --g-field-c: rgba(120, 80, 64, 0.16);
+    --g-mark: rgba(255, 255, 255, 0.035);
+    --g-grid: rgba(255, 255, 255, 0.03);
+    --g-text: #f4f4f6;
+    --g-text-2: #b4b5bd;
+    --g-text-3: #9a9ba4;
+    --g-accent: #f4f4f6;
+    --g-on-accent: #0e0f12;
+    --g-glass-weak: rgba(40, 40, 48, 0.4);
+    --g-glass: rgba(32, 33, 40, 0.58);
+    --g-glass-strong: rgba(28, 29, 35, 0.86);
+    --g-glass-press: rgba(255, 255, 255, 0.07);
+    --g-edge: rgba(255, 255, 255, 0.09);
+    --g-hair: rgba(255, 255, 255, 0.08);
+    --g-hair-strong: rgba(255, 255, 255, 0.16);
+    --g-fill: rgba(255, 255, 255, 0.06);
+    --g-fill-2: rgba(255, 255, 255, 0.1);
+    --g-good: #4ade80;
+    --g-good-bg: rgba(74, 222, 128, 0.12);
+    --g-warn: #fbbf5a;
+    --g-warn-bg: rgba(251, 191, 90, 0.14);
+    --g-warn-edge: rgba(251, 191, 90, 0.4);
+    --g-bad: #ff8a80;
+    --g-bad-bg: rgba(255, 138, 128, 0.12);
+    --g-info: #93b4ff;
+    --g-info-bg: rgba(147, 180, 255, 0.12);
+    --g-live: #7aa2ff;
+    --g-signal: #e8a33a;
+    --g-scrim: rgba(0, 0, 0, 0.5);
+    --g-focus: #f4f4f6;
+    --g-chart-line: #f4f4f6;
+    --g-chart-fill-top: rgba(244, 244, 246, 0.14);
+    --g-chart-fill-bottom: rgba(244, 244, 246, 0);
+    --g-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+    --g-shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+    --g-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+}
+
+/* ---------------------------------------------------------------- shape, depth, motion, type */
+:root {
+  --g-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --g-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --g-r-xs: 6px;
+  --g-r-sm: 10px;
+  --g-r-md: 14px;
+  --g-r-lg: 20px;
+  --g-r-xl: 24px;
+  --g-r-sheet: 26px;
+  --g-blur: blur(22px) saturate(1.7);
+  --g-blur-strong: blur(30px) saturate(1.8);
+  --g-blur-scrim: blur(3px);
+  --g-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --g-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --g-dur: 380ms;
+  --g-dur-fast: 160ms;
+  --g-dur-slow: 900ms;
+  --g-stagger: 260ms;
+  --g-parallax: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --g-dur: 0ms; --g-dur-fast: 0ms; --g-dur-slow: 0ms; --g-stagger: 0ms; --g-parallax: 0px; }
+}
+[data-motion='off'] { --g-dur: 0ms; --g-dur-fast: 0ms; --g-dur-slow: 0ms; --g-stagger: 0ms; --g-parallax: 0px; }
+
+/* ---------------------------------------------------------------- bridge: @omega/design om-* components follow Glass */
+:root, html[data-theme] {
+  --om-font-sans: var(--g-font);
+  --om-font-mono: var(--g-mono);
+  --om-paper: var(--g-bg);
+  --om-paper-raised: var(--g-glass-strong);
+  --om-paper-sunk: var(--g-fill-2);
+  --om-ink: var(--g-text);
+  --om-ink-muted: var(--g-text-2);
+  --om-rule: var(--g-hair);
+  --om-rule-strong: var(--g-hair-strong);
+  --om-hatch: var(--g-text-3);
+  --om-dotted: var(--g-text-3);
+  --om-signal: var(--g-signal);
+  --om-on-signal: #111113;
+  --om-inverse: var(--g-accent);
+  --om-on-inverse: var(--g-on-accent);
+  --om-focus-ring: var(--g-focus);
+  --om-focus-halo: transparent;
+  --om-scrim: var(--g-scrim);
+  --om-lens: var(--g-glass-strong);
+}

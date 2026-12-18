@@ -1,0 +1,44 @@
+packages:
+  - apps/marketing
+  - apps/web
+  - apps/extension
+  - apps/docs
+  - apps/ops
+  - services/*
+  - packages/*
+allowBuilds:
+  # Reown's postinstall is not needed for the WalletConnect provider; do not run third-party install scripts.
+  '@reown/appkit': false
+minimumReleaseAgeExclude:
+  - '@walletconnect/core@2.26.2'
+  - '@walletconnect/ethereum-provider@2.26.2'
+  - '@walletconnect/sign-client@2.26.2'
+  - '@walletconnect/types@2.26.2'
+  - '@walletconnect/universal-provider@2.26.2'
+  - '@walletconnect/utils@2.26.2'
+
+# Supply chain (redteam-apps-2026-12 SC-01): pnpm 11 already defaults to a 1-day release age, but in "loose" mode it
+# silently adds too-new versions to minimumReleaseAgeExclude and installs them. Setting the age explicitly makes it
+# strict (install fails instead). trustPolicy refuses versions published with weaker provenance than earlier ones
+# (the signature of a hijacked maintainer token). The three exclusions below were checked by hand on 2026-12-15: old
+# releases published manually by their usual maintainers (paulmillr, matteo.collina) without provenance, pulled in
+# only by the optional WalletConnect provider.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  - '@noble/curves@1.8.0'
+  - '@noble/hashes@1.7.0'
+  - 'slow-redact@0.3.2'
+
+# apps/mobile is a standalone Expo project (npm), it consumes packages/* via Metro watchFolders.
+
+# pnpm audit (2026-12-16): patched versions of transitive dependencies. underscore via snarkjs>bfj>jsonpath; zod via
+# @reown/appkit (3.22 → 4.x; appkit-wallet only uses the v3/v4-compatible schema API); css-what via addons-linter >
+# cheerio; minimatch via web-ext > multimatch; semver via @reown/appkit. Ranges keep the patched minimum.
+overrides:
+  'underscore@<1.13.8': '^1.13.8'
+  'zod@<4.6.6': '^4.6.7'
+  'css-what@<8.1.0': '^8.1.0'
+  'minimatch@>=7 <11.0.8': '^11.0.8'
+  'semver@>=7 <7.8.6': '^7.8.6'

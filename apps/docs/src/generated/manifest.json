@@ -1,0 +1,2060 @@
+{
+ "generated": "2026-12-18T22:38:58.518Z",
+ "statuses": [
+  "Live",
+  "Launching soon",
+  "Coming soon"
+ ],
+ "nav": [
+  {
+   "id": "user",
+   "title": "User guide",
+   "groups": [
+    {
+     "title": null,
+     "routes": [
+      "/user/what-is-omega",
+      "/user/supported-networks-and-wallets",
+      "/user/getting-started",
+      "/user/vaults-vs-wallet-balances",
+      "/user/key-custody",
+      "/user/device-pairing",
+      "/user/recovery",
+      "/user/wallet-security-screening",
+      "/user/privacy-visibility",
+      "/user/quantum-resistance-explained",
+      "/user/swaps",
+      "/user/bridges",
+      "/user/liquidity",
+      "/user/fees",
+      "/user/rewards-and-omega-token",
+      "/user/transparency-methodology",
+      "/user/missions",
+      "/user/troubleshooting",
+      "/user/official-support-and-anti-impersonation"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "developers",
+   "title": "Developers",
+   "groups": [
+    {
+     "title": null,
+     "routes": [
+      "/developers/architecture-overview",
+      "/developers/sdk",
+      "/developers/api",
+      "/developers/contracts",
+      "/developers/hoodlock-integration",
+      "/developers/test-environments",
+      "/developers/threat-models",
+      "/developers/known-limitations",
+      "/developers/security-contact-and-disclosure",
+      "/developers/versioning-and-releases"
+     ]
+    },
+    {
+     "title": "Reference",
+     "routes": [
+      "/reference/api",
+      "/reference/architecture",
+      "/reference/chain-support-matrix"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "legal",
+   "title": "Legal",
+   "groups": [
+    {
+     "title": null,
+     "routes": [
+      "/legal/privacy-policy",
+      "/legal/terms-of-use",
+      "/legal/risk-disclosures",
+      "/legal/rewards-disclosure"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "status",
+   "title": "Status",
+   "groups": [
+    {
+     "title": null,
+     "routes": [
+      "/status",
+      "/changelog"
+     ]
+    }
+   ]
+  }
+ ],
+ "pages": {
+  "/user/what-is-omega": {
+   "route": "/user/what-is-omega",
+   "key": "user__what-is-omega",
+   "title": "What is OMEGA",
+   "summary": "What OMEGA protects, what it does not protect, and where each part stands today.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/what-is-omega.md",
+   "raw": "/raw/apps/docs/content/user/what-is-omega.md",
+   "updated": "2026-12-18T22:23:05.202Z",
+   "headings": [
+    {
+     "id": "current-state",
+     "text": "Current state",
+     "depth": 2
+    },
+    {
+     "id": "what-omega-is-meant-to-protect",
+     "text": "What OMEGA is meant to protect",
+     "depth": 2
+    },
+    {
+     "id": "what-omega-does-not-protect",
+     "text": "What OMEGA does not protect",
+     "depth": 2
+    },
+    {
+     "id": "principles",
+     "text": "Principles",
+     "depth": 2
+    },
+    {
+     "id": "where-to-go-next",
+     "text": "Where to go next",
+     "depth": 2
+    }
+   ],
+   "prev": null,
+   "next": "/user/supported-networks-and-wallets"
+  },
+  "/user/supported-networks-and-wallets": {
+   "route": "/user/supported-networks-and-wallets",
+   "key": "user__supported-networks-and-wallets",
+   "title": "Supported networks and wallets",
+   "summary": "Verified network facts for Robinhood Chain, and how wallet support is decided.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/supported-networks-and-wallets.md",
+   "raw": "/raw/apps/docs/content/user/supported-networks-and-wallets.md",
+   "updated": "2026-12-18T22:23:05.201Z",
+   "headings": [
+    {
+     "id": "networks",
+     "text": "Networks",
+     "depth": 2
+    },
+    {
+     "id": "how-fast-is-final",
+     "text": "How fast is \"final\"?",
+     "depth": 3
+    },
+    {
+     "id": "other-networks",
+     "text": "Other networks",
+     "depth": 3
+    },
+    {
+     "id": "wallets",
+     "text": "Wallets",
+     "depth": 2
+    },
+    {
+     "id": "tokens-and-contracts-we-read",
+     "text": "Tokens and contracts we read",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/what-is-omega",
+   "next": "/user/getting-started"
+  },
+  "/user/getting-started": {
+   "route": "/user/getting-started",
+   "key": "user__getting-started",
+   "title": "Getting started",
+   "summary": "Try the demo without a wallet, connect a wallet, and create a vault.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/getting-started.md",
+   "raw": "/raw/apps/docs/content/user/getting-started.md",
+   "updated": "2026-12-18T22:23:05.200Z",
+   "headings": [
+    {
+     "id": "1-look-around-first-no-wallet-needed",
+     "text": "1. Look around first (no wallet needed)",
+     "depth": 2
+    },
+    {
+     "id": "2-connect-a-wallet",
+     "text": "2. Connect a wallet",
+     "depth": 2
+    },
+    {
+     "id": "3-create-a-vault",
+     "text": "3. Create a vault",
+     "depth": 2
+    },
+    {
+     "id": "4-move-assets-into-the-vault",
+     "text": "4. Move assets into the vault",
+     "depth": 2
+    },
+    {
+     "id": "next",
+     "text": "Next",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/supported-networks-and-wallets",
+   "next": "/user/vaults-vs-wallet-balances"
+  },
+  "/user/vaults-vs-wallet-balances": {
+   "route": "/user/vaults-vs-wallet-balances",
+   "key": "user__vaults-vs-wallet-balances",
+   "title": "Vaults vs wallet balances",
+   "summary": "The core distinction. Ordinary wallet balances are not protected. Only assets moved into a vault are.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/vaults-vs-wallet-balances.md",
+   "raw": "/raw/apps/docs/content/user/vaults-vs-wallet-balances.md",
+   "updated": "2026-12-18T22:23:05.202Z",
+   "headings": [
+    {
+     "id": "the-rule",
+     "text": "The rule",
+     "depth": 2
+    },
+    {
+     "id": "side-by-side",
+     "text": "Side by side",
+     "depth": 2
+    },
+    {
+     "id": "what-the-vault-protects",
+     "text": "What the vault protects",
+     "depth": 2
+    },
+    {
+     "id": "what-the-vault-does-not-protect",
+     "text": "What the vault does not protect",
+     "depth": 2
+    },
+    {
+     "id": "other-kinds-of-balance",
+     "text": "Other kinds of balance",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/getting-started",
+   "next": "/user/key-custody"
+  },
+  "/user/key-custody": {
+   "route": "/user/key-custody",
+   "key": "user__key-custody",
+   "title": "Key custody",
+   "summary": "Who holds which key, where it is stored, and what OMEGA never sees.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/key-custody.md",
+   "raw": "/raw/apps/docs/content/user/key-custody.md",
+   "updated": "2026-12-18T22:23:05.200Z",
+   "headings": [
+    {
+     "id": "the-keys-involved",
+     "text": "The keys involved",
+     "depth": 2
+    },
+    {
+     "id": "rules-omega-follows",
+     "text": "Rules OMEGA follows",
+     "depth": 2
+    },
+    {
+     "id": "locking",
+     "text": "Locking",
+     "depth": 2
+    },
+    {
+     "id": "what-this-means-for-you",
+     "text": "What this means for you",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/vaults-vs-wallet-balances",
+   "next": "/user/device-pairing"
+  },
+  "/user/device-pairing": {
+   "route": "/user/device-pairing",
+   "key": "user__device-pairing",
+   "title": "Device pairing",
+   "summary": "Add a second device to a vault with a QR code, without any secret leaving your devices.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/device-pairing.md",
+   "raw": "/raw/apps/docs/content/user/device-pairing.md",
+   "updated": "2026-12-18T22:23:05.200Z",
+   "headings": [
+    {
+     "id": "how-it-works",
+     "text": "How it works",
+     "depth": 2
+    },
+    {
+     "id": "safety-properties",
+     "text": "Safety properties",
+     "depth": 2
+    },
+    {
+     "id": "removing-a-device",
+     "text": "Removing a device",
+     "depth": 2
+    },
+    {
+     "id": "if-you-lose-a-device",
+     "text": "If you lose a device",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/key-custody",
+   "next": "/user/recovery"
+  },
+  "/user/recovery": {
+   "route": "/user/recovery",
+   "key": "user__recovery",
+   "title": "Recovery",
+   "summary": "How vault recovery works, and the real risk of losing access.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/recovery.md",
+   "raw": "/raw/apps/docs/content/user/recovery.md",
+   "updated": "2026-12-18T22:23:05.201Z",
+   "headings": [
+    {
+     "id": "read-this-first-you-can-lose-access",
+     "text": "Read this first: you can lose access",
+     "depth": 2
+    },
+    {
+     "id": "your-options-from-best-to-worst",
+     "text": "Your options, from best to worst",
+     "depth": 2
+    },
+    {
+     "id": "how-recovery-works",
+     "text": "How recovery works",
+     "depth": 2
+    },
+    {
+     "id": "replacing-the-recovery-kit",
+     "text": "Replacing the recovery kit",
+     "depth": 2
+    },
+    {
+     "id": "backing-up-the-recovery-key",
+     "text": "Backing up the recovery key",
+     "depth": 2
+    },
+    {
+     "id": "when-recovery-is-unavailable",
+     "text": "When recovery is unavailable",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/device-pairing",
+   "next": "/user/wallet-security-screening"
+  },
+  "/user/wallet-security-screening": {
+   "route": "/user/wallet-security-screening",
+   "key": "user__wallet-security-screening",
+   "title": "Wallet security screening",
+   "summary": "What transaction screening checks, how to read its findings, and its hard limits.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/wallet-security-screening.md",
+   "raw": "/raw/apps/docs/content/user/wallet-security-screening.md",
+   "updated": "2026-12-18T22:23:05.202Z",
+   "headings": [
+    {
+     "id": "what-it-checks",
+     "text": "What it checks",
+     "depth": 2
+    },
+    {
+     "id": "how-findings-are-shown",
+     "text": "How findings are shown",
+     "depth": 2
+    },
+    {
+     "id": "limits-you-must-know",
+     "text": "Limits you must know",
+     "depth": 2
+    },
+    {
+     "id": "privacy",
+     "text": "Privacy",
+     "depth": 2
+    },
+    {
+     "id": "revoking-an-allowance",
+     "text": "Revoking an allowance",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/recovery",
+   "next": "/user/privacy-visibility"
+  },
+  "/user/privacy-visibility": {
+   "route": "/user/privacy-visibility",
+   "key": "user__privacy-visibility",
+   "title": "Privacy and visibility",
+   "summary": "Exactly what is public for each action, what a privacy pool can hide, and what it cannot.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/privacy-visibility.md",
+   "raw": "/raw/apps/docs/content/user/privacy-visibility.md",
+   "updated": "2026-12-18T22:23:05.201Z",
+   "headings": [
+    {
+     "id": "the-short-version",
+     "text": "The short version",
+     "depth": 2
+    },
+    {
+     "id": "what-is-public-per-action",
+     "text": "What is public, per action",
+     "depth": 2
+    },
+    {
+     "id": "deposit-into-a-privacy-pool",
+     "text": "Deposit into a privacy pool",
+     "depth": 3
+    },
+    {
+     "id": "private-send-from-the-pool",
+     "text": "Private send from the pool",
+     "depth": 3
+    },
+    {
+     "id": "withdraw-from-a-privacy-pool",
+     "text": "Withdraw from a privacy pool",
+     "depth": 3
+    },
+    {
+     "id": "swap",
+     "text": "Swap",
+     "depth": 3
+    },
+    {
+     "id": "bridge",
+     "text": "Bridge",
+     "depth": 3
+    },
+    {
+     "id": "what-weakens-privacy",
+     "text": "What weakens privacy",
+     "depth": 2
+    },
+    {
+     "id": "network-and-service-metadata",
+     "text": "Network and service metadata",
+     "depth": 2
+    },
+    {
+     "id": "viewing-and-disclosure",
+     "text": "Viewing and disclosure",
+     "depth": 2
+    },
+    {
+     "id": "lawful-use",
+     "text": "Lawful use",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/wallet-security-screening",
+   "next": "/user/quantum-resistance-explained"
+  },
+  "/user/quantum-resistance-explained": {
+   "route": "/user/quantum-resistance-explained",
+   "key": "user__quantum-resistance-explained",
+   "title": "Quantum resistance explained",
+   "summary": "What post-quantum authorization protects, what stays classical, and why no system is safe against every future attack.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/quantum-resistance-explained.md",
+   "raw": "/raw/apps/docs/content/user/quantum-resistance-explained.md",
+   "updated": "2026-12-18T22:23:05.201Z",
+   "headings": [
+    {
+     "id": "the-problem",
+     "text": "The problem",
+     "depth": 2
+    },
+    {
+     "id": "what-omega-does",
+     "text": "What OMEGA does",
+     "depth": 2
+    },
+    {
+     "id": "what-pq-authorization-protects",
+     "text": "What PQ authorization protects",
+     "depth": 2
+    },
+    {
+     "id": "what-stays-classical",
+     "text": "What stays classical",
+     "depth": 2
+    },
+    {
+     "id": "about-quantum-privacy-pools",
+     "text": "About \"quantum privacy pools\"",
+     "depth": 2
+    },
+    {
+     "id": "words-we-will-not-use",
+     "text": "Words we will not use",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/privacy-visibility",
+   "next": "/user/swaps"
+  },
+  "/user/swaps": {
+   "route": "/user/swaps",
+   "key": "user__swaps",
+   "title": "Swaps",
+   "summary": "How swaps work in OMEGA, what you review before signing, and what is public.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/swaps.md",
+   "raw": "/raw/apps/docs/content/user/swaps.md",
+   "updated": "2026-12-18T22:23:05.202Z",
+   "headings": [
+    {
+     "id": "what-a-swap-is-in-omega",
+     "text": "What a swap is in OMEGA",
+     "depth": 2
+    },
+    {
+     "id": "any-token-routes",
+     "text": "Any-token routes",
+     "depth": 3
+    },
+    {
+     "id": "token-pictures",
+     "text": "Token pictures",
+     "depth": 2
+    },
+    {
+     "id": "what-you-review-before-signing",
+     "text": "What you review before signing",
+     "depth": 2
+    },
+    {
+     "id": "approvals",
+     "text": "Approvals",
+     "depth": 2
+    },
+    {
+     "id": "visibility",
+     "text": "Visibility",
+     "depth": 2
+    },
+    {
+     "id": "risks",
+     "text": "Risks",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/quantum-resistance-explained",
+   "next": "/user/bridges"
+  },
+  "/user/bridges": {
+   "route": "/user/bridges",
+   "key": "user__bridges",
+   "title": "Bridges",
+   "summary": "Moving assets between Robinhood Chain, Ethereum and 13 more networks, real timings, and each route's trust model.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/bridges.md",
+   "raw": "/raw/apps/docs/content/user/bridges.md",
+   "updated": "2026-12-18T22:23:05.200Z",
+   "headings": [
+    {
+     "id": "the-canonical-bridge",
+     "text": "The canonical bridge",
+     "depth": 2
+    },
+    {
+     "id": "when-a-deposits-second-leg-fails",
+     "text": "When a deposit's second leg fails",
+     "depth": 3
+    },
+    {
+     "id": "bridge-statuses-in-omega",
+     "text": "Bridge statuses in OMEGA",
+     "depth": 2
+    },
+    {
+     "id": "partner-bridges-across-and-relay-live",
+     "text": "Partner bridges: Across and Relay (Live)",
+     "depth": 2
+    },
+    {
+     "id": "where-you-can-go",
+     "text": "Where you can go",
+     "depth": 3
+    },
+    {
+     "id": "omega-bridge-launching-soon",
+     "text": "Omega bridge (Launching soon)",
+     "depth": 2
+    },
+    {
+     "id": "not-integrated",
+     "text": "Not integrated",
+     "depth": 3
+    },
+    {
+     "id": "privacy",
+     "text": "Privacy",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/swaps",
+   "next": "/user/liquidity"
+  },
+  "/user/liquidity": {
+   "route": "/user/liquidity",
+   "key": "user__liquidity",
+   "title": "Liquidity",
+   "summary": "What \"protected liquidity\" means precisely, and the losses it does not prevent.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/liquidity.md",
+   "raw": "/raw/apps/docs/content/user/liquidity.md",
+   "updated": "2026-12-18T22:23:05.200Z",
+   "headings": [
+    {
+     "id": "what-providing-liquidity-means",
+     "text": "What providing liquidity means",
+     "depth": 2
+    },
+    {
+     "id": "what-protected-means-in-omega",
+     "text": "What \"protected\" means in OMEGA",
+     "depth": 2
+    },
+    {
+     "id": "protecting-a-position-step-by-step",
+     "text": "Protecting a position, step by step",
+     "depth": 2
+    },
+    {
+     "id": "what-you-see-before-adding-liquidity",
+     "text": "What you see before adding liquidity",
+     "depth": 2
+    },
+    {
+     "id": "accounting",
+     "text": "Accounting",
+     "depth": 2
+    },
+    {
+     "id": "pool-creation",
+     "text": "Pool creation",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/bridges",
+   "next": "/user/fees"
+  },
+  "/user/fees": {
+   "route": "/user/fees",
+   "key": "user__fees",
+   "title": "Fees",
+   "summary": "Core security is free. Service fees are shown before you confirm. Gas is separate.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/fees.md",
+   "raw": "/raw/apps/docs/content/user/fees.md",
+   "updated": "2026-12-18T22:23:05.200Z",
+   "headings": [
+    {
+     "id": "free",
+     "text": "Free",
+     "depth": 2
+    },
+    {
+     "id": "omega-fees-current",
+     "text": "Omega fees (current)",
+     "depth": 2
+    },
+    {
+     "id": "costs-that-are-not-omega-fees",
+     "text": "Costs that are not OMEGA fees",
+     "depth": 2
+    },
+    {
+     "id": "where-service-fees-go",
+     "text": "Where service fees go",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/liquidity",
+   "next": "/user/rewards-and-omega-token"
+  },
+  "/user/rewards-and-omega-token": {
+   "route": "/user/rewards-and-omega-token",
+   "key": "user__rewards-and-omega-token",
+   "title": "Rewards and the $OMEGA token",
+   "summary": "The 40/50/10 rule, how weekly reward eligibility works, what the reward contract enforces and what is not decided.",
+   "status": "Coming soon",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/rewards-and-omega-token.md",
+   "raw": "/raw/apps/docs/content/user/rewards-and-omega-token.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "what-omega-is-for",
+     "text": "What $OMEGA is for",
+     "depth": 2
+    },
+    {
+     "id": "the-fixed-40-50-10-rule",
+     "text": "The fixed 40 / 50 / 10 rule",
+     "depth": 2
+    },
+    {
+     "id": "eligibility",
+     "text": "Eligibility",
+     "depth": 2
+    },
+    {
+     "id": "what-the-reward-contract-enforces",
+     "text": "What the reward contract enforces",
+     "depth": 2
+    },
+    {
+     "id": "set-before-weekly-rewards-start",
+     "text": "Set before weekly rewards start",
+     "depth": 2
+    },
+    {
+     "id": "no-guaranteed-yield",
+     "text": "No guaranteed yield",
+     "depth": 2
+    },
+    {
+     "id": "how-you-will-be-able-to-check-it",
+     "text": "How you will be able to check it",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/fees",
+   "next": "/user/transparency-methodology"
+  },
+  "/user/transparency-methodology": {
+   "route": "/user/transparency-methodology",
+   "key": "user__transparency-methodology",
+   "title": "Transparency methodology",
+   "summary": "Where Transparency explorer numbers come from, how fresh they are, and how they are reconciled.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/transparency-methodology.md",
+   "raw": "/raw/apps/docs/content/user/transparency-methodology.md",
+   "updated": "2026-12-18T22:23:05.202Z",
+   "headings": [
+    {
+     "id": "data-sources",
+     "text": "Data sources",
+     "depth": 2
+    },
+    {
+     "id": "what-every-chart-and-table-shows",
+     "text": "What every chart and table shows",
+     "depth": 2
+    },
+    {
+     "id": "finality-and-reorgs",
+     "text": "Finality and reorgs",
+     "depth": 2
+    },
+    {
+     "id": "reconciliation",
+     "text": "Reconciliation",
+     "depth": 2
+    },
+    {
+     "id": "what-is-not-shown",
+     "text": "What is not shown",
+     "depth": 2
+    },
+    {
+     "id": "exports",
+     "text": "Exports",
+     "depth": 2
+    },
+    {
+     "id": "reproducing-rewards",
+     "text": "Reproducing rewards",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/rewards-and-omega-token",
+   "next": "/user/missions"
+  },
+  "/user/missions": {
+   "route": "/user/missions",
+   "key": "user__missions",
+   "title": "Missions",
+   "summary": "Optional educational checklists that track factual setup steps, nothing financial.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/missions.md",
+   "raw": "/raw/apps/docs/content/user/missions.md",
+   "updated": "2026-12-18T22:23:05.201Z",
+   "headings": [
+    {
+     "id": "examples",
+     "text": "Examples",
+     "depth": 2
+    },
+    {
+     "id": "what-a-mission-is",
+     "text": "What a mission is",
+     "depth": 2
+    },
+    {
+     "id": "what-a-mission-is-not",
+     "text": "What a mission is not",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/transparency-methodology",
+   "next": "/user/troubleshooting"
+  },
+  "/user/troubleshooting": {
+   "route": "/user/troubleshooting",
+   "key": "user__troubleshooting",
+   "title": "Troubleshooting",
+   "summary": "Every error and status screen in OMEGA, what it means, and how to recover.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/troubleshooting.md",
+   "raw": "/raw/apps/docs/content/user/troubleshooting.md",
+   "updated": "2026-12-18T22:23:05.202Z",
+   "headings": [
+    {
+     "id": "data-and-connection",
+     "text": "Data and connection",
+     "depth": 2
+    },
+    {
+     "id": "quotes-and-prices",
+     "text": "Quotes and prices",
+     "depth": 2
+    },
+    {
+     "id": "signing-and-sending",
+     "text": "Signing and sending",
+     "depth": 2
+    },
+    {
+     "id": "vaults-and-recovery",
+     "text": "Vaults and recovery",
+     "depth": 2
+    },
+    {
+     "id": "bridges",
+     "text": "Bridges",
+     "depth": 2
+    },
+    {
+     "id": "interrupted-flows",
+     "text": "Interrupted flows",
+     "depth": 2
+    },
+    {
+     "id": "motion-and-accessibility",
+     "text": "Motion and accessibility",
+     "depth": 2
+    },
+    {
+     "id": "diagnostic-export",
+     "text": "Diagnostic export",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/missions",
+   "next": "/user/official-support-and-anti-impersonation"
+  },
+  "/user/official-support-and-anti-impersonation": {
+   "route": "/user/official-support-and-anti-impersonation",
+   "key": "user__official-support-and-anti-impersonation",
+   "title": "Official support and anti-impersonation",
+   "summary": "How to reach real OMEGA support, what support will never ask, and how to spot fakes.",
+   "status": "Live",
+   "section": "user",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/user/official-support-and-anti-impersonation.md",
+   "raw": "/raw/apps/docs/content/user/official-support-and-anti-impersonation.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "omega-support-will-never-ask-for",
+     "text": "OMEGA support will never ask for",
+     "depth": 2
+    },
+    {
+     "id": "official-links-registry",
+     "text": "Official links registry",
+     "depth": 2
+    },
+    {
+     "id": "common-scams",
+     "text": "Common scams",
+     "depth": 2
+    },
+    {
+     "id": "if-you-think-you-have-been-targeted",
+     "text": "If you think you have been targeted",
+     "depth": 2
+    },
+    {
+     "id": "contacting-support",
+     "text": "Contacting support",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/troubleshooting",
+   "next": "/developers/architecture-overview"
+  },
+  "/developers/architecture-overview": {
+   "route": "/developers/architecture-overview",
+   "key": "developers__architecture-overview",
+   "title": "Architecture overview",
+   "summary": "How OMEGA is put together, where authority lives, and where the trust boundaries are.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/architecture-overview.md",
+   "raw": "/raw/apps/docs/content/developers/architecture-overview.md",
+   "updated": "2026-12-18T22:23:05.197Z",
+   "headings": [
+    {
+     "id": "four-principles",
+     "text": "Four principles",
+     "depth": 2
+    },
+    {
+     "id": "repository-layout",
+     "text": "Repository layout",
+     "depth": 2
+    },
+    {
+     "id": "trust-boundaries",
+     "text": "Trust boundaries",
+     "depth": 2
+    },
+    {
+     "id": "flows-documented-in-docsarchitecturemd",
+     "text": "Flows documented in docs/architecture.md",
+     "depth": 2
+    },
+    {
+     "id": "decisions-and-status",
+     "text": "Decisions and status",
+     "depth": 2
+    }
+   ],
+   "prev": "/user/official-support-and-anti-impersonation",
+   "next": "/developers/sdk"
+  },
+  "/developers/sdk": {
+   "route": "/developers/sdk",
+   "key": "developers__sdk",
+   "title": "SDK",
+   "summary": "The typed TypeScript SDK. Built in the repository with the live contract addresses; not on npm yet.",
+   "status": "Launching soon",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/sdk.md",
+   "raw": "/raw/apps/docs/content/developers/sdk.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "packages",
+     "text": "Packages",
+     "depth": 2
+    },
+    {
+     "id": "rules-the-sdk-follows",
+     "text": "Rules the SDK follows",
+     "depth": 2
+    },
+    {
+     "id": "omegasdk",
+     "text": "@omega/sdk",
+     "depth": 2
+    },
+    {
+     "id": "omegadomain",
+     "text": "@omega/domain",
+     "depth": 2
+    },
+    {
+     "id": "licensing",
+     "text": "Licensing",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/architecture-overview",
+   "next": "/developers/api"
+  },
+  "/developers/api": {
+   "route": "/developers/api",
+   "key": "developers__api",
+   "title": "Public API",
+   "summary": "Principles for the public aggregate API and where its endpoint reference lives.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/api.md",
+   "raw": "/raw/apps/docs/content/developers/api.md",
+   "updated": "2026-12-18T22:23:05.197Z",
+   "headings": [
+    {
+     "id": "purpose",
+     "text": "Purpose",
+     "depth": 2
+    },
+    {
+     "id": "endpoints",
+     "text": "Endpoints",
+     "depth": 2
+    },
+    {
+     "id": "principles",
+     "text": "Principles",
+     "depth": 2
+    },
+    {
+     "id": "no-wallet-auth-for-public-data",
+     "text": "No wallet auth for public data",
+     "depth": 3
+    },
+    {
+     "id": "no-address-harvesting",
+     "text": "No address harvesting",
+     "depth": 3
+    },
+    {
+     "id": "versioning",
+     "text": "Versioning",
+     "depth": 3
+    },
+    {
+     "id": "rate-limits",
+     "text": "Rate limits",
+     "depth": 3
+    },
+    {
+     "id": "methods-and-cors",
+     "text": "Methods and CORS",
+     "depth": 3
+    },
+    {
+     "id": "pagination",
+     "text": "Pagination",
+     "depth": 3
+    },
+    {
+     "id": "freshness",
+     "text": "Freshness",
+     "depth": 3
+    },
+    {
+     "id": "error-schema",
+     "text": "Error schema",
+     "depth": 3
+    },
+    {
+     "id": "webhooks",
+     "text": "Webhooks",
+     "depth": 3
+    },
+    {
+     "id": "exports",
+     "text": "Exports",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/sdk",
+   "next": "/developers/contracts"
+  },
+  "/developers/contracts": {
+   "route": "/developers/contracts",
+   "key": "developers__contracts",
+   "title": "Contracts",
+   "summary": "OMEGA contract addresses on Robinhood Chain, components, events, roles and upgrade policy.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/contracts.md",
+   "raw": "/raw/apps/docs/content/developers/contracts.md",
+   "updated": "2026-12-18T22:38:44.156Z",
+   "headings": [
+    {
+     "id": "deployment-registry",
+     "text": "Deployment registry",
+     "depth": 2
+    },
+    {
+     "id": "external-dependency-hoodlock",
+     "text": "External dependency: HoodLock",
+     "depth": 2
+    },
+    {
+     "id": "economics-fees-405010-buyback-rewards",
+     "text": "Economics (fees, 40/50/10, buyback, rewards)",
+     "depth": 2
+    },
+    {
+     "id": "fee-table-omegafeeconfig",
+     "text": "Fee table ( OmegaFeeConfig )",
+     "depth": 3
+    },
+    {
+     "id": "vault-and-post-quantum-verifier",
+     "text": "Vault and post-quantum verifier",
+     "depth": 2
+    },
+    {
+     "id": "privacy-pool",
+     "text": "Privacy pool",
+     "depth": 2
+    },
+    {
+     "id": "dex",
+     "text": "DEX",
+     "depth": 2
+    },
+    {
+     "id": "upgradeability-summary",
+     "text": "Upgradeability summary",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/api",
+   "next": "/developers/hoodlock-integration"
+  },
+  "/developers/hoodlock-integration": {
+   "route": "/developers/hoodlock-integration",
+   "key": "developers__hoodlock-integration",
+   "title": "HoodLock integration",
+   "summary": "How OMEGA reads HoodLock, the locksByOwner quirk, and how reward eligibility is reconstructed.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/hoodlock-integration.md",
+   "raw": "/raw/apps/docs/content/developers/hoodlock-integration.md",
+   "updated": "2026-12-18T22:38:44.156Z",
+   "headings": [
+    {
+     "id": "the-contract-in-brief",
+     "text": "The contract in brief",
+     "depth": 2
+    },
+    {
+     "id": "events",
+     "text": "Events",
+     "depth": 3
+    },
+    {
+     "id": "views",
+     "text": "Views",
+     "depth": 3
+    },
+    {
+     "id": "the-locksbyowner-quirk",
+     "text": "The locksByOwner quirk",
+     "depth": 2
+    },
+    {
+     "id": "reward-eligibility",
+     "text": "Reward eligibility",
+     "depth": 2
+    },
+    {
+     "id": "lock-extend-and-withdraw-from-omega-live",
+     "text": "Lock, extend and withdraw from OMEGA (Live)",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/contracts",
+   "next": "/developers/test-environments"
+  },
+  "/developers/test-environments": {
+   "route": "/developers/test-environments",
+   "key": "developers__test-environments",
+   "title": "Test environments",
+   "summary": "Local anvil, Robinhood Chain testnet 46630, and why environment selection is always deliberate.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/test-environments.md",
+   "raw": "/raw/apps/docs/content/developers/test-environments.md",
+   "updated": "2026-12-18T22:23:05.198Z",
+   "headings": [
+    {
+     "id": "environments",
+     "text": "Environments",
+     "depth": 2
+    },
+    {
+     "id": "deliberate-environment-selection",
+     "text": "Deliberate environment selection",
+     "depth": 2
+    },
+    {
+     "id": "local-setup",
+     "text": "Local setup",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/hoodlock-integration",
+   "next": "/developers/threat-models"
+  },
+  "/developers/threat-models": {
+   "route": "/developers/threat-models",
+   "key": "developers__threat-models",
+   "title": "Threat models",
+   "summary": "Where the security design notes for each surface and protocol are kept.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/threat-models.md",
+   "raw": "/raw/apps/docs/content/developers/threat-models.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "cross-cutting-assumptions",
+     "text": "Cross-cutting assumptions",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/test-environments",
+   "next": "/developers/known-limitations"
+  },
+  "/developers/known-limitations": {
+   "route": "/developers/known-limitations",
+   "key": "developers__known-limitations",
+   "title": "Known limitations",
+   "summary": "What OMEGA cannot do today, and what it will never claim to do.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/known-limitations.md",
+   "raw": "/raw/apps/docs/content/developers/known-limitations.md",
+   "updated": "2026-12-18T22:38:44.156Z",
+   "headings": [
+    {
+     "id": "current-state",
+     "text": "Current state",
+     "depth": 2
+    },
+    {
+     "id": "by-design",
+     "text": "By design",
+     "depth": 2
+    },
+    {
+     "id": "cryptography",
+     "text": "Cryptography",
+     "depth": 2
+    },
+    {
+     "id": "data",
+     "text": "Data",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/threat-models",
+   "next": "/developers/security-contact-and-disclosure"
+  },
+  "/developers/security-contact-and-disclosure": {
+   "route": "/developers/security-contact-and-disclosure",
+   "key": "developers__security-contact-and-disclosure",
+   "title": "Security contact and disclosure",
+   "summary": "How to report a vulnerability, what is in scope and what OMEGA commits to.",
+   "status": "Coming soon",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/security-contact-and-disclosure.md",
+   "raw": "/raw/apps/docs/content/developers/security-contact-and-disclosure.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "scope",
+     "text": "Scope",
+     "depth": 2
+    },
+    {
+     "id": "how-to-report",
+     "text": "How to report",
+     "depth": 2
+    },
+    {
+     "id": "what-we-commit-to",
+     "text": "What we commit to",
+     "depth": 2
+    },
+    {
+     "id": "bug-bounty",
+     "text": "Bug bounty",
+     "depth": 2
+    },
+    {
+     "id": "security-never-asks-for-secrets",
+     "text": "Security never asks for secrets",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/known-limitations",
+   "next": "/developers/versioning-and-releases"
+  },
+  "/developers/versioning-and-releases": {
+   "route": "/developers/versioning-and-releases",
+   "key": "developers__versioning-and-releases",
+   "title": "Versioning and releases",
+   "summary": "How OMEGA versions apps, packages, contracts and the API, and how releases are verified.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/versioning-and-releases.md",
+   "raw": "/raw/apps/docs/content/developers/versioning-and-releases.md",
+   "updated": "2026-12-18T22:23:05.199Z",
+   "headings": [
+    {
+     "id": "version-schemes",
+     "text": "Version schemes",
+     "depth": 2
+    },
+    {
+     "id": "release-channels",
+     "text": "Release channels",
+     "depth": 2
+    },
+    {
+     "id": "release-requirements",
+     "text": "Release requirements",
+     "depth": 2
+    },
+    {
+     "id": "rollback",
+     "text": "Rollback",
+     "depth": 2
+    },
+    {
+     "id": "distribution",
+     "text": "Distribution",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/security-contact-and-disclosure",
+   "next": "/reference/api"
+  },
+  "/reference/api": {
+   "route": "/reference/api",
+   "key": "reference__api",
+   "title": "API endpoint reference",
+   "summary": "Read-only public data on Omega platform earnings, the 40/50/10 split, buybacks/burns, reward epochs and HoodLock indexing.",
+   "status": "Live",
+   "section": "developers",
+   "group": "Reference",
+   "kind": "openapi",
+   "source": "services/api/openapi.json",
+   "raw": "/raw/services/api/openapi.json",
+   "updated": "2026-12-18T22:38:44.187Z",
+   "headings": [
+    {
+     "id": "servers",
+     "text": "Servers",
+     "depth": 2
+    },
+    {
+     "id": "endpoints",
+     "text": "Endpoints",
+     "depth": 2
+    },
+    {
+     "id": "endpoint-detail",
+     "text": "Endpoint detail",
+     "depth": 2
+    },
+    {
+     "id": "get-v1health",
+     "text": "GET /v1/health",
+     "depth": 3
+    },
+    {
+     "id": "get-v1status",
+     "text": "GET /v1/status",
+     "depth": 3
+    },
+    {
+     "id": "get-v1meta",
+     "text": "GET /v1/meta",
+     "depth": 3
+    },
+    {
+     "id": "get-v1revenuesummary",
+     "text": "GET /v1/revenue/summary",
+     "depth": 3
+    },
+    {
+     "id": "get-v1revenuereceipts",
+     "text": "GET /v1/revenue/receipts",
+     "depth": 3
+    },
+    {
+     "id": "get-v1allocations",
+     "text": "GET /v1/allocations",
+     "depth": 3
+    },
+    {
+     "id": "get-v1buybacks",
+     "text": "GET /v1/buybacks",
+     "depth": 3
+    },
+    {
+     "id": "get-v1burns",
+     "text": "GET /v1/burns",
+     "depth": 3
+    },
+    {
+     "id": "get-v1team-ledger",
+     "text": "GET /v1/team-ledger",
+     "depth": 3
+    },
+    {
+     "id": "get-v1epochs",
+     "text": "GET /v1/epochs",
+     "depth": 3
+    },
+    {
+     "id": "get-v1rewardsepochs",
+     "text": "GET /v1/rewards/epochs",
+     "depth": 3
+    },
+    {
+     "id": "get-v1epochsid",
+     "text": "GET /v1/epochs/{id}",
+     "depth": 3
+    },
+    {
+     "id": "get-v1epochsidproofaddress",
+     "text": "GET /v1/epochs/{id}/proof/{address}",
+     "depth": 3
+    },
+    {
+     "id": "get-v1contracts",
+     "text": "GET /v1/contracts",
+     "depth": 3
+    },
+    {
+     "id": "get-v1fees",
+     "text": "GET /v1/fees",
+     "depth": 3
+    },
+    {
+     "id": "get-v1activity",
+     "text": "GET /v1/activity",
+     "depth": 3
+    },
+    {
+     "id": "get-v1hoodlockstats",
+     "text": "GET /v1/hoodlock/stats",
+     "depth": 3
+    },
+    {
+     "id": "get-v1exportdataset",
+     "text": "GET /v1/export/{dataset}",
+     "depth": 3
+    },
+    {
+     "id": "get-v1token-logochainaddress",
+     "text": "GET /v1/token-logo/{chain}/{address}",
+     "depth": 3
+    },
+    {
+     "id": "get-v1tokenssearch",
+     "text": "GET /v1/tokens/search",
+     "depth": 3
+    },
+    {
+     "id": "get-v1openapijson",
+     "text": "GET /v1/openapi.json",
+     "depth": 3
+    },
+    {
+     "id": "schemas",
+     "text": "Schemas",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/versioning-and-releases",
+   "next": "/reference/architecture"
+  },
+  "/reference/architecture": {
+   "route": "/reference/architecture",
+   "key": "reference__architecture",
+   "title": "OMEGA architecture",
+   "summary": "Repository document docs/architecture.md, imported read-only at build time.",
+   "status": null,
+   "section": "developers",
+   "group": "Reference",
+   "kind": "repo",
+   "source": "docs/architecture.md",
+   "raw": "/raw/docs/architecture.md",
+   "updated": "2026-12-18T22:23:05.756Z",
+   "headings": [
+    {
+     "id": "principles",
+     "text": "Principles",
+     "depth": 2
+    },
+    {
+     "id": "layout",
+     "text": "Layout",
+     "depth": 2
+    },
+    {
+     "id": "trust-boundaries",
+     "text": "Trust boundaries",
+     "depth": 2
+    },
+    {
+     "id": "sequences",
+     "text": "Sequences",
+     "depth": 2
+    },
+    {
+     "id": "connect-wallet",
+     "text": "Connect wallet",
+     "depth": 3
+    },
+    {
+     "id": "vault-authorization-pq",
+     "text": "Vault authorization (PQ)",
+     "depth": 3
+    },
+    {
+     "id": "recovery",
+     "text": "Recovery",
+     "depth": 3
+    },
+    {
+     "id": "device-pairing-qr",
+     "text": "Device pairing (QR)",
+     "depth": 3
+    },
+    {
+     "id": "privacy-transfer",
+     "text": "Privacy transfer",
+     "depth": 3
+    },
+    {
+     "id": "swap",
+     "text": "Swap",
+     "depth": 3
+    },
+    {
+     "id": "bridge-canonical",
+     "text": "Bridge (canonical)",
+     "depth": 3
+    },
+    {
+     "id": "fee-collection-split",
+     "text": "Fee collection → split",
+     "depth": 3
+    },
+    {
+     "id": "weekly-distribution",
+     "text": "Weekly distribution",
+     "depth": 3
+    }
+   ],
+   "prev": "/reference/api",
+   "next": "/reference/chain-support-matrix"
+  },
+  "/reference/chain-support-matrix": {
+   "route": "/reference/chain-support-matrix",
+   "key": "reference__chain-support-matrix",
+   "title": "Chain & provider support matrix — v1 (2026-12-14, updated 2026-12-18)",
+   "summary": "Every entry has two kinds of evidence: D = listed in official docs, C = bytecode/call verified by us read-only against the public RPC.",
+   "status": null,
+   "section": "developers",
+   "group": "Reference",
+   "kind": "repo",
+   "source": "docs/chain-support-matrix.md",
+   "raw": "/raw/docs/chain-support-matrix.md",
+   "updated": "2026-12-18T22:38:44.180Z",
+   "headings": [
+    {
+     "id": "networks",
+     "text": "Networks",
+     "depth": 2
+    },
+    {
+     "id": "ecosystem-contracts-on-4663",
+     "text": "Ecosystem contracts on 4663",
+     "depth": 2
+    },
+    {
+     "id": "bridges",
+     "text": "Bridges",
+     "depth": 2
+    },
+    {
+     "id": "privacy-protocols-on-4663",
+     "text": "Privacy protocols on 4663",
+     "depth": 2
+    }
+   ],
+   "prev": "/reference/architecture",
+   "next": "/legal/privacy-policy"
+  },
+  "/legal/privacy-policy": {
+   "route": "/legal/privacy-policy",
+   "key": "legal__privacy-policy",
+   "title": "Privacy policy",
+   "summary": "Privacy policy describing what OMEGA software and services collect and who can observe what.",
+   "status": "Coming soon",
+   "section": "legal",
+   "group": null,
+   "kind": "legal",
+   "source": "apps/docs/content/legal/privacy-policy.md",
+   "raw": "/raw/apps/docs/content/legal/privacy-policy.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "1-summary",
+     "text": "1. Summary",
+     "depth": 2
+    },
+    {
+     "id": "2-data-that-stays-on-your-device",
+     "text": "2. Data that stays on your device",
+     "depth": 2
+    },
+    {
+     "id": "3-data-we-may-process",
+     "text": "3. Data we may process",
+     "depth": 2
+    },
+    {
+     "id": "4-third-parties-that-can-observe-you",
+     "text": "4. Third parties that can observe you",
+     "depth": 2
+    },
+    {
+     "id": "5-public-blockchain-data",
+     "text": "5. Public blockchain data",
+     "depth": 2
+    },
+    {
+     "id": "6-analytics",
+     "text": "6. Analytics",
+     "depth": 2
+    },
+    {
+     "id": "7-your-rights",
+     "text": "7. Your rights",
+     "depth": 2
+    },
+    {
+     "id": "8-security",
+     "text": "8. Security",
+     "depth": 2
+    },
+    {
+     "id": "9-changes",
+     "text": "9. Changes",
+     "depth": 2
+    }
+   ],
+   "prev": "/reference/chain-support-matrix",
+   "next": "/legal/terms-of-use"
+  },
+  "/legal/terms-of-use": {
+   "route": "/legal/terms-of-use",
+   "key": "legal__terms-of-use",
+   "title": "Terms of use",
+   "summary": "Terms of use for OMEGA software and services.",
+   "status": "Coming soon",
+   "section": "legal",
+   "group": null,
+   "kind": "legal",
+   "source": "apps/docs/content/legal/terms-of-use.md",
+   "raw": "/raw/apps/docs/content/legal/terms-of-use.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "1-what-omega-is",
+     "text": "1. What OMEGA is",
+     "depth": 2
+    },
+    {
+     "id": "2-status-of-the-software",
+     "text": "2. Status of the software",
+     "depth": 2
+    },
+    {
+     "id": "3-your-responsibilities",
+     "text": "3. Your responsibilities",
+     "depth": 2
+    },
+    {
+     "id": "4-no-custody-no-advice",
+     "text": "4. No custody, no advice",
+     "depth": 2
+    },
+    {
+     "id": "5-fees",
+     "text": "5. Fees",
+     "depth": 2
+    },
+    {
+     "id": "6-third-party-protocols",
+     "text": "6. Third-party protocols",
+     "depth": 2
+    },
+    {
+     "id": "7-the-omega-token-and-rewards",
+     "text": "7. The $OMEGA token and rewards",
+     "depth": 2
+    },
+    {
+     "id": "8-intellectual-property-and-open-source",
+     "text": "8. Intellectual property and open source",
+     "depth": 2
+    },
+    {
+     "id": "9-disclaimers",
+     "text": "9. Disclaimers",
+     "depth": 2
+    },
+    {
+     "id": "10-changes",
+     "text": "10. Changes",
+     "depth": 2
+    }
+   ],
+   "prev": "/legal/privacy-policy",
+   "next": "/legal/risk-disclosures"
+  },
+  "/legal/risk-disclosures": {
+   "route": "/legal/risk-disclosures",
+   "key": "legal__risk-disclosures",
+   "title": "Risk disclosures",
+   "summary": "Plain-English list of the risks of using OMEGA and the systems it connects to.",
+   "status": "Coming soon",
+   "section": "legal",
+   "group": null,
+   "kind": "legal",
+   "source": "apps/docs/content/legal/risk-disclosures.md",
+   "raw": "/raw/apps/docs/content/legal/risk-disclosures.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "product-status",
+     "text": "Product status",
+     "depth": 2
+    },
+    {
+     "id": "key-loss",
+     "text": "Key loss",
+     "depth": 2
+    },
+    {
+     "id": "smart-contract-and-cryptography-risk",
+     "text": "Smart contract and cryptography risk",
+     "depth": 2
+    },
+    {
+     "id": "privacy-limits",
+     "text": "Privacy limits",
+     "depth": 2
+    },
+    {
+     "id": "screening-limits",
+     "text": "Screening limits",
+     "depth": 2
+    },
+    {
+     "id": "market-and-protocol-risk",
+     "text": "Market and protocol risk",
+     "depth": 2
+    },
+    {
+     "id": "network-risk",
+     "text": "Network risk",
+     "depth": 2
+    },
+    {
+     "id": "token-and-reward-risk",
+     "text": "Token and reward risk",
+     "depth": 2
+    },
+    {
+     "id": "regulatory-risk",
+     "text": "Regulatory risk",
+     "depth": 2
+    },
+    {
+     "id": "impersonation",
+     "text": "Impersonation",
+     "depth": 2
+    }
+   ],
+   "prev": "/legal/terms-of-use",
+   "next": "/legal/rewards-disclosure"
+  },
+  "/legal/rewards-disclosure": {
+   "route": "/legal/rewards-disclosure",
+   "key": "legal__rewards-disclosure",
+   "title": "Rewards disclosure",
+   "summary": "Disclosure for $OMEGA locker rewards. The official address is published only on omegavault.tech/token.",
+   "status": "Coming soon",
+   "section": "legal",
+   "group": null,
+   "kind": "legal",
+   "source": "apps/docs/content/legal/rewards-disclosure.md",
+   "raw": "/raw/apps/docs/content/legal/rewards-disclosure.md",
+   "updated": "2026-12-18T22:38:44.157Z",
+   "headings": [
+    {
+     "id": "1-the-token",
+     "text": "1. The token",
+     "depth": 2
+    },
+    {
+     "id": "2-the-allocation-rule",
+     "text": "2. The allocation rule",
+     "depth": 2
+    },
+    {
+     "id": "3-eligibility",
+     "text": "3. Eligibility",
+     "depth": 2
+    },
+    {
+     "id": "4-nothing-is-guaranteed",
+     "text": "4. Nothing is guaranteed",
+     "depth": 2
+    },
+    {
+     "id": "5-parameters",
+     "text": "5. Parameters",
+     "depth": 2
+    },
+    {
+     "id": "6-how-rewards-are-computed",
+     "text": "6. How rewards are computed",
+     "depth": 2
+    },
+    {
+     "id": "7-taxes",
+     "text": "7. Taxes",
+     "depth": 2
+    },
+    {
+     "id": "8-regulatory-status",
+     "text": "8. Regulatory status",
+     "depth": 2
+    }
+   ],
+   "prev": "/legal/risk-disclosures",
+   "next": "/status"
+  },
+  "/status": {
+   "route": "/status",
+   "key": "status",
+   "title": "Status",
+   "summary": "Service status and incident history. The live status page is omegavault.tech/status.",
+   "status": "Live",
+   "section": "status",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/status/index.md",
+   "raw": "/raw/apps/docs/content/status/index.md",
+   "updated": "2026-12-18T22:23:05.199Z",
+   "headings": [
+    {
+     "id": "current-state",
+     "text": "Current state",
+     "depth": 2
+    },
+    {
+     "id": "components",
+     "text": "Components",
+     "depth": 2
+    },
+    {
+     "id": "external-dependencies-shown-for-context-not-monitored-by-omega-yet",
+     "text": "External dependencies (shown for context, not monitored by OMEGA yet)",
+     "depth": 3
+    },
+    {
+     "id": "how-this-page-will-work",
+     "text": "How this page will work",
+     "depth": 2
+    },
+    {
+     "id": "incident-history",
+     "text": "Incident history",
+     "depth": 2
+    }
+   ],
+   "prev": "/legal/rewards-disclosure",
+   "next": "/changelog"
+  },
+  "/changelog": {
+   "route": "/changelog",
+   "key": "changelog",
+   "title": "Changelog",
+   "summary": "Notable changes to OMEGA software, contracts and documentation.",
+   "status": "Live",
+   "section": "status",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/changelog.md",
+   "raw": "/raw/apps/docs/content/changelog.md",
+   "updated": "2026-12-18T22:38:44.156Z",
+   "headings": [
+    {
+     "id": "unreleased",
+     "text": "Unreleased",
+     "depth": 2
+    },
+    {
+     "id": "2026-12-18-omega-fees-on-ethereum-deposits",
+     "text": "2026-12-18: Omega fees on Ethereum deposits",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-18-omega-fee-on-relay",
+     "text": "2026-12-18: Omega fee on Relay",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-18-vault-recovery-delay-none",
+     "text": "2026-12-18: vault recovery delay \"None\"",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-18-shielded-swaps-walletconnect-across-to-14-networks",
+     "text": "2026-12-18: shielded swaps, WalletConnect, Across to 14 networks",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-17-privacy-pools-are-live",
+     "text": "2026-12-17: privacy pools are live",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-16-omega-swaps-are-live",
+     "text": "2026-12-16: Omega swaps are live",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-16-the-wallet-moves-into-the-web-app",
+     "text": "2026-12-16: the wallet moves into the web app",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-16-remove-a-device-replace-the-recovery-kit",
+     "text": "2026-12-16: remove a device, replace the recovery kit",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-15-later-core-contracts-live-on-robinhood-chain",
+     "text": "2026-12-15 (later): core contracts live on Robinhood Chain",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-15",
+     "text": "2026-12-15",
+     "depth": 3
+    },
+    {
+     "id": "2026-12-14",
+     "text": "2026-12-14",
+     "depth": 3
+    },
+    {
+     "id": "format",
+     "text": "Format",
+     "depth": 2
+    }
+   ],
+   "prev": "/status",
+   "next": null
+  }
+ }
+}

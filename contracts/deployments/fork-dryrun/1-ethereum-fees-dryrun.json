@@ -1,0 +1,8 @@
+{
+  "chainId": 1,
+  "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "l1AcrossFeeWrapper": "0x1964f5A7d583130075098Fb2BcD0a6f8597d8db5",
+  "l1BridgeFeeWrapper": "0x52693783C3ACd3DBbf4810e6B02bF666A869651D",
+  "l1FeeConfig": "0xf337011eD92ddf4653f9E919A522520cF5D0d101",
+  "l1FeeForwarder": "0x0e5E46590D1Cd16e5A38E92c511198097acDa11B"
+}

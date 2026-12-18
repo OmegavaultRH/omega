@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+/**
+ * Extension build (no crxjs). Three Vite builds + manifest + deterministic zip:
+ *   1. pages (popup, sidepanel, dashboard, onboarding) + background.js (ES module service worker)
+ *   2. content.js  — ISOLATED-world relay, IIFE (content scripts cannot be modules)
+ *   3. inpage.js   — MAIN-world EIP-6963 "review only" announcer, IIFE
+ * Verified token logos are emitted into token-logos/ by @omega/tokens' tokenLogosPlugin (pages build).
+ * Flags: --dev (allows the localhost handoff origin; OMEGA_WEB_APP_URL overrides it; OMEGA_API_URL = local Omega API), --no-zip,
+ *        --browser chromium|firefox (default chromium; OMEGA_BROWSER works too).
+ *
+ * Firefox flavour (`--browser firefox`, output dist-firefox/ and omega-extension-firefox-<version>.zip):
+ *  - background.scripts (event page, ES module) instead of background.service_worker;
+ *  - sidebar_action instead of side_panel (no `sidePanel` permission);
+ *  - browser_specific_settings.gecko (fixed add-on id, strict_min_version, data_collection_permissions: none);
+ *  - no externally_connectable (Firefox does not support it): the web-app handoff ("sign with my other wallet") is
+ *    hidden with a plain message; the built-in wallet, WalletConnect and site approvals are unchanged.
+ * The Chromium output is not affected by any of this: its manifest, define and targets are exactly as before.
+ */
+import { build, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, statSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { zipDir } from './zip.mjs';
+import { assertReleaseManifest } from './manifest-check.mjs';
+import { extensionPagesCsp } from '../src/shared/csp.ts';
+import { tokenLogosPlugin } from '@omega/tokens/vite';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const dev = process.argv.includes('--dev');
+const browserArg = process.argv.includes('--browser') ? process.argv[process.argv.indexOf('--browser') + 1] : (process.env.OMEGA_BROWSER ?? 'chromium');
+if (browserArg !== 'chromium' && browserArg !== 'firefox') throw new Error(`--browser must be chromium or firefox (got ${browserArg})`);
+const firefox = browserArg === 'firefox';
+/** Firefox add-on id: permanent once signed on addons.mozilla.org (updates and storage are keyed on it). */
+const GECKO_ID = 'omega@omegavault.tech';
+/** Firefox 140 (ESR): MAIN-world registerContentScripts, storage.session, optional_host_permissions, data_collection_permissions. */
+const GECKO_MIN = '140.0';
+const dist = process.env.OMEGA_EXT_DIST ? resolve(root, process.env.OMEGA_EXT_DIST) : join(root, firefox ? 'dist-firefox' : 'dist');
+// E2E flavour (dev only): Playwright cannot click the browser's own permission bubble, so the test build pre-grants
+// host access to http://127.0.0.1 and `scripting`. Release builds never contain this (asserted in e2e/manifest check).
+const e2e = dev && process.env.OMEGA_E2E === '1';
+// Production web app: https://app.omegavault.tech (infra/domains.md). OMEGA_WEB_APP_URL overrides either flavour.
+const webAppUrl = process.env.OMEGA_WEB_APP_URL ?? (dev ? 'http://localhost:5173' : 'https://app.omegavault.tech');
+// Firefox has no externally_connectable, so the web app cannot reach the extension: no handoff origins (the UI then
+// hides "sign on the website"). webAppUrl stays, for plain links that open the website (swap, privacy).
+const handoffOrigins = webAppUrl && !firefox ? [new URL(webAppUrl).origin] : [];
+// Dev only: a local anvil (chain 31337) the built-in wallet may sign for. Release builds never carry it.
+const devRpcUrl = dev ? (process.env.OMEGA_DEV_RPC ?? 'http://127.0.0.1:8545') : undefined;
+// Dev only: a local Omega API for creator token pictures (the e2e harness serves one). Release builds always use
+// https://api.omegavault.tech (src/ui/lib/tokenCall.ts OMEGA_API_BASE, in connect-src through src/shared/csp.ts).
+const apiUrl = dev && process.env.OMEGA_API_URL ? new URL(process.env.OMEGA_API_URL).origin : undefined;
+// WalletConnect v2 (wallet side, src/background/wc.ts) is built in only when a project id (cloud.reown.com, 32 hex) is
+// supplied: VITE_WALLETCONNECT_PROJECT_ID or OMEGA_WC_PROJECT_ID, from the environment or apps/extension/.env*. Without
+// one the SDK is swapped for a stub (no WalletConnect code, no relay in the CSP) and the UI shows "Coming soon".
+const fileEnv = loadEnv(dev ? 'development' : 'production', root, ['VITE_WALLETCONNECT_', 'OMEGA_WC_']);
+const wcRaw = (process.env.VITE_WALLETCONNECT_PROJECT_ID ?? process.env.OMEGA_WC_PROJECT_ID ?? fileEnv.VITE_WALLETCONNECT_PROJECT_ID ?? fileEnv.OMEGA_WC_PROJECT_ID ?? '').trim();
+if (wcRaw && !/^[0-9a-f]{32}$/.test(wcRaw)) console.warn('[omega/extension] WalletConnect project id ignored: expected 32 lower-case hex characters');
+const wcProjectId = /^[0-9a-f]{32}$/.test(wcRaw) ? wcRaw : undefined;
+// Dev only: a local relay (the e2e harness runs one). Release builds always use the SDK's default relay.
+const wcRelayUrl = dev && wcProjectId && process.env.OMEGA_WC_RELAY_URL ? process.env.OMEGA_WC_RELAY_URL : undefined;
+const BUILD = { flavour: dev ? 'dev' : 'prod', handoffOrigins, ...(wcProjectId ? { wcProjectId } : {}), ...(wcRelayUrl ? { wcRelayUrl } : {}), ...(webAppUrl ? { webAppUrl } : {}), ...(devRpcUrl ? { devRpcUrl } : {}), ...(apiUrl ? { apiUrl } : {}), builtAt: process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString() : 'unset', commit: process.env.OMEGA_COMMIT ?? 'local' };
+// __OMEGA_BROWSER__ is a plain string so the minifier drops the other browser's branches (src/ui/lib/compat.ts).
+const define = { __OMEGA_BUILD__: JSON.stringify(BUILD), __OMEGA_BROWSER__: JSON.stringify(firefox ? 'firefox' : 'chromium'), 'process.env.NODE_ENV': JSON.stringify('production'), ...(wcProjectId ? { global: 'globalThis' } : {}) };
+/** Without a project id, the WalletConnect SDK module is replaced by a stub (nothing of it is bundled). */
+const wcSwap = {
+  name: 'omega-wc-swap',
+  enforce: 'pre',
+  async resolveId(source, importer) {
+    if (wcProjectId || !importer || !/(^|\/)wcClient\.ts$/.test(source)) return null;
+    return join(root, 'src/background/wcClient.off.ts');
+  },
+};
+
+const t0 = performance.now();
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(dist, { recursive: true });
+
+const target = firefox ? 'firefox140' : 'chrome116';
+const common = { root, configFile: false, logLevel: 'warn', define, resolve: { conditions: ['browser', 'module', 'import', 'default'] } };
+
+// Verified token logos (packages/tokens/logos) are emitted as token-logos/<sha-prefix>.png: same origin, no remote images.
+await build({
+  ...common,
+  plugins: [wcSwap, react(), tokenLogosPlugin()],
+  base: '',
+  build: {
+    outDir: dist,
+    emptyOutDir: false,
+    target,
+    modulePreload: { polyfill: false },
+    sourcemap: false,
+    minify: true,
+    cssCodeSplit: true,
+    assetsInlineLimit: 0,
+    rolldownOptions: {
+      input: {
+        popup: join(root, 'popup.html'),
+        sidepanel: join(root, 'sidepanel.html'),
+        dashboard: join(root, 'dashboard.html'),
+        onboarding: join(root, 'onboarding.html'),
+        background: join(root, 'src/background/index.ts'),
+      },
+      output: {
+        entryFileNames: (c) => (c.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js'),
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash][extname]',
+      },
+    },
+  },
+});
+
+for (const [name, entry] of [['content', 'src/content/content.ts'], ['inpage', 'src/content/inpage.ts']]) {
+  await build({
+    ...common,
+    build: {
+      outDir: dist,
+      emptyOutDir: false,
+      target,
+      minify: true,
+      lib: { entry: join(root, entry), formats: ['iife'], name: `omega_${name}`, fileName: () => `${name}.js` },
+    },
+  });
+}
+
+if (existsSync(join(root, 'public'))) cpSync(join(root, 'public'), dist, { recursive: true });
+
+// connect-src hosts (RPCs and keyless partner bridge APIs) are listed in src/shared/csp.ts, which has a unit test.
+const csp = extensionPagesCsp([...(devRpcUrl ? [new URL(devRpcUrl).origin] : []), ...(apiUrl && !(devRpcUrl && new URL(devRpcUrl).origin === apiUrl) ? [apiUrl] : []), ...(wcRelayUrl ? [new URL(wcRelayUrl).origin.replace(/^http/, 'ws')] : [])], { walletConnect: !!wcProjectId });
+const icons = { 16: 'icons/omega-16.png', 32: 'icons/omega-32.png', 48: 'icons/omega-48.png', 128: 'icons/omega-128.png' };
+const description = 'Omega: checked wallet, transaction review and proof for Robinhood Chain.';
+const manifest = firefox
+  ? {
+      manifest_version: 3,
+      name: 'OMEGA',
+      short_name: 'OMEGA',
+      version: pkg.version,
+      description,
+      browser_specific_settings: { gecko: { id: GECKO_ID, strict_min_version: GECKO_MIN, data_collection_permissions: { required: ['none'] } } },
+      icons,
+      action: { default_title: 'OMEGA', default_popup: 'popup.html', default_icon: { 16: 'icons/omega-16.png', 32: 'icons/omega-32.png' } },
+      sidebar_action: { default_title: 'OMEGA', default_panel: 'sidepanel.html', default_icon: { 16: 'icons/omega-16.png', 32: 'icons/omega-32.png' }, open_at_install: false },
+      // Event page (Firefox MV3 has no extension service workers). Same bundle: an ES module that keeps nothing in memory.
+      background: { scripts: ['background.js'], type: 'module' },
+      // No pre-granted e2e permissions here: Firefox refuses permissions.request for a permission that is not optional,
+      // and does not grant MV3 host_permissions to a temporary add-on. The Firefox e2e clicks Allow in Firefox's own
+      // prompt instead, so it runs the release permission flow.
+      permissions: ['storage', 'alarms'],
+      optional_permissions: ['scripting'],
+      optional_host_permissions: ['https://*/*', ...(dev ? ['http://localhost/*', 'http://127.0.0.1/*'] : [])],
+      content_security_policy: { extension_pages: csp },
+      commands: { _execute_action: { suggested_key: { default: 'Alt+Shift+O' }, description: 'Open OMEGA' } },
+    }
+  : {
+      manifest_version: 3,
+      name: 'OMEGA',
+      short_name: 'OMEGA',
+      version: pkg.version,
+      version_name: dev ? `${pkg.version} dev` : pkg.version,
+      description,
+      minimum_chrome_version: '116',
+      icons,
+      action: { default_title: 'OMEGA', default_popup: 'popup.html', default_icon: { 16: 'icons/omega-16.png', 32: 'icons/omega-32.png' } },
+      side_panel: { default_path: 'sidepanel.html' },
+      background: { service_worker: 'background.js', type: 'module' },
+      permissions: ['storage', 'sidePanel', 'alarms', ...(e2e ? ['scripting'] : [])],
+      ...(e2e ? { host_permissions: ['http://127.0.0.1/*'] } : { optional_permissions: ['scripting'] }),
+      optional_host_permissions: ['https://*/*', ...(dev ? ['http://localhost/*', 'http://127.0.0.1/*'] : [])],
+      content_security_policy: { extension_pages: csp },
+      ...(handoffOrigins.length ? { externally_connectable: { matches: handoffOrigins.map((o) => `${o}/*`), ids: [] } } : {}),
+      commands: { _execute_action: { suggested_key: { default: 'Alt+Shift+O' }, description: 'Open OMEGA' } },
+    };
+writeFileSync(join(dist, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+
+// Report + integrity list.
+function walk(d) {
+  return readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
+}
+const files = walk(dist).sort();
+const sums = files.map((f) => `${createHash('sha256').update(readFileSync(f)).digest('hex')}  ${f.slice(dist.length + 1)}`);
+const total = files.reduce((a, f) => a + statSync(f).size, 0);
+let zipInfo = null;
+if (!process.argv.includes('--no-zip')) {
+  const zipName = `omega-extension-${firefox ? 'firefox-' : ''}${pkg.version}${e2e ? '-e2e' : dev ? '-dev' : ''}.zip`;
+  // A release-named zip must never carry a dev manifest (dev version_name, localhost / 127.0.0.1 access).
+  if (!e2e && !dev) assertReleaseManifest(manifest, `write ${zipName}`);
+  zipInfo = { name: zipName, ...zipDir(dist, join(root, zipName)) };
+  writeFileSync(join(root, `${zipName}.sha256`), `${createHash('sha256').update(readFileSync(join(root, zipName))).digest('hex')}  ${zipName}\n`);
+}
+writeFileSync(`${dist}.SHA256SUMS`, sums.join('\n') + '\n');
+console.log(`[omega/extension] ${firefox ? 'firefox ' : ''}${e2e ? 'e2e' : BUILD.flavour} build${wcProjectId ? ' + WalletConnect' : ''}: ${files.length} files, ${(total / 1024).toFixed(1)} KiB in ${Math.round(performance.now() - t0)} ms${zipInfo ? `; ${zipInfo.name} ${(zipInfo.bytes / 1024).toFixed(1)} KiB` : ''}`);

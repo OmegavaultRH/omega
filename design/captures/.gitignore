@@ -1,0 +1,4 @@
+# Third-party captures and review aids derived from them: never commit.
+*.png
+*.jpg
+*.webm

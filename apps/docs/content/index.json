@@ -1,0 +1,322 @@
+{
+  "version": 1,
+  "generated": "2026-12-14",
+  "statusVocabulary": [
+    "Live",
+    "Launching soon",
+    "Coming soon"
+  ],
+  "statusNote": "`status` describes the feature or document a page covers, using the availability labels from packages/domain/src/maturity.ts: Live (works today on mainnet with your own wallet), Launching soon (built, opens after a last step: a contract deployment, a public waiting period or an app update), Coming soon (ships with a later step). Legal pages are 'Coming soon' until they take effect.",
+  "sections": [
+    {
+      "id": "user",
+      "title": "User guide",
+      "pages": [
+        {
+          "slug": "user/what-is-omega",
+          "file": "user/what-is-omega.md",
+          "title": "What is OMEGA",
+          "order": 1,
+          "summary": "What OMEGA protects, what it does not protect, and where each part stands today.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/supported-networks-and-wallets",
+          "file": "user/supported-networks-and-wallets.md",
+          "title": "Supported networks and wallets",
+          "order": 2,
+          "summary": "Verified network facts for Robinhood Chain, and how wallet support is decided.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/getting-started",
+          "file": "user/getting-started.md",
+          "title": "Getting started",
+          "order": 3,
+          "summary": "Try the demo without a wallet, connect a wallet, and create a vault.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/vaults-vs-wallet-balances",
+          "file": "user/vaults-vs-wallet-balances.md",
+          "title": "Vaults vs wallet balances",
+          "order": 4,
+          "summary": "The core distinction. Ordinary wallet balances are not protected. Only assets moved into a vault are.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/key-custody",
+          "file": "user/key-custody.md",
+          "title": "Key custody",
+          "order": 5,
+          "summary": "Who holds which key, where it is stored, and what OMEGA never sees.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/device-pairing",
+          "file": "user/device-pairing.md",
+          "title": "Device pairing",
+          "order": 6,
+          "summary": "Add a second device to a vault with a QR code, without any secret leaving your devices.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/recovery",
+          "file": "user/recovery.md",
+          "title": "Recovery",
+          "order": 7,
+          "summary": "How vault recovery works, and the real risk of losing access.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/wallet-security-screening",
+          "file": "user/wallet-security-screening.md",
+          "title": "Wallet security screening",
+          "order": 8,
+          "summary": "What transaction screening checks, how to read its findings, and its hard limits.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/privacy-visibility",
+          "file": "user/privacy-visibility.md",
+          "title": "Privacy and visibility",
+          "order": 9,
+          "summary": "Exactly what is public for each action, what a privacy pool can hide, and what it cannot.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/quantum-resistance-explained",
+          "file": "user/quantum-resistance-explained.md",
+          "title": "Quantum resistance explained",
+          "order": 10,
+          "summary": "What post-quantum authorization protects, what stays classical, and why no system is safe against every future attack.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/swaps",
+          "file": "user/swaps.md",
+          "title": "Swaps",
+          "order": 11,
+          "summary": "How swaps work in OMEGA, what you review before signing, and what is public.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/bridges",
+          "file": "user/bridges.md",
+          "title": "Bridges",
+          "order": 12,
+          "summary": "Moving assets between Ethereum and Robinhood Chain, real timings, and each route's trust model.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/liquidity",
+          "file": "user/liquidity.md",
+          "title": "Liquidity",
+          "order": 13,
+          "summary": "What \"protected liquidity\" means precisely, and the losses it does not prevent.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/fees",
+          "file": "user/fees.md",
+          "title": "Fees",
+          "order": 14,
+          "summary": "Core security is free. Service fees are shown before you confirm. Gas is separate.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/rewards-and-omega-token",
+          "file": "user/rewards-and-omega-token.md",
+          "title": "Rewards and the $OMEGA token",
+          "order": 15,
+          "summary": "The 40/50/10 rule, how weekly reward eligibility works, what the reward contract enforces and what is not decided.",
+          "status": "Coming soon"
+        },
+        {
+          "slug": "user/transparency-methodology",
+          "file": "user/transparency-methodology.md",
+          "title": "Transparency methodology",
+          "order": 16,
+          "summary": "Where Transparency explorer numbers come from, how fresh they are, and how they are reconciled.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/missions",
+          "file": "user/missions.md",
+          "title": "Missions",
+          "order": 17,
+          "summary": "Optional educational checklists that track factual setup steps, nothing financial.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/troubleshooting",
+          "file": "user/troubleshooting.md",
+          "title": "Troubleshooting",
+          "order": 18,
+          "summary": "Every error and status screen in OMEGA, what it means, and how to recover.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/official-support-and-anti-impersonation",
+          "file": "user/official-support-and-anti-impersonation.md",
+          "title": "Official support and anti-impersonation",
+          "order": 19,
+          "summary": "How to reach real OMEGA support, what support will never ask, and how to spot fakes.",
+          "status": "Live"
+        }
+      ]
+    },
+    {
+      "id": "developers",
+      "title": "Developers",
+      "pages": [
+        {
+          "slug": "developers/architecture-overview",
+          "file": "developers/architecture-overview.md",
+          "title": "Architecture overview",
+          "order": 1,
+          "summary": "How OMEGA is put together, where authority lives, and where the trust boundaries are.",
+          "status": "Live"
+        },
+        {
+          "slug": "developers/sdk",
+          "file": "developers/sdk.md",
+          "title": "SDK",
+          "order": 2,
+          "summary": "The typed TypeScript SDK. Built in the repository with the live contract addresses; not on npm yet.",
+          "status": "Launching soon"
+        },
+        {
+          "slug": "developers/api",
+          "file": "developers/api.md",
+          "title": "Public API",
+          "order": 3,
+          "summary": "Principles for the public aggregate API and where its endpoint reference lives.",
+          "status": "Live"
+        },
+        {
+          "slug": "developers/contracts",
+          "file": "developers/contracts.md",
+          "title": "Contracts",
+          "order": 4,
+          "summary": "OMEGA contract addresses on Robinhood Chain, components, events, roles and upgrade policy.",
+          "status": "Live"
+        },
+        {
+          "slug": "developers/hoodlock-integration",
+          "file": "developers/hoodlock-integration.md",
+          "title": "HoodLock integration",
+          "order": 5,
+          "summary": "How OMEGA reads HoodLock, the locksByOwner quirk, and how reward eligibility is reconstructed.",
+          "status": "Live"
+        },
+        {
+          "slug": "developers/test-environments",
+          "file": "developers/test-environments.md",
+          "title": "Test environments",
+          "order": 6,
+          "summary": "Local anvil, Robinhood Chain testnet 46630, and why environment selection is always deliberate.",
+          "status": "Live"
+        },
+        {
+          "slug": "developers/threat-models",
+          "file": "developers/threat-models.md",
+          "title": "Threat models",
+          "order": 7,
+          "summary": "Where the security design notes for each surface and protocol are kept.",
+          "status": "Live"
+        },
+        {
+          "slug": "developers/known-limitations",
+          "file": "developers/known-limitations.md",
+          "title": "Known limitations",
+          "order": 8,
+          "summary": "What OMEGA cannot do today, and what it will never claim to do.",
+          "status": "Live"
+        },
+        {
+          "slug": "developers/security-contact-and-disclosure",
+          "file": "developers/security-contact-and-disclosure.md",
+          "title": "Security contact and disclosure",
+          "order": 9,
+          "summary": "How to report a vulnerability, what is in scope and what OMEGA commits to.",
+          "status": "Coming soon"
+        },
+        {
+          "slug": "developers/versioning-and-releases",
+          "file": "developers/versioning-and-releases.md",
+          "title": "Versioning and releases",
+          "order": 10,
+          "summary": "How OMEGA versions apps, packages, contracts and the API, and how releases are verified.",
+          "status": "Live"
+        }
+      ]
+    },
+    {
+      "id": "legal",
+      "title": "Legal",
+      "pages": [
+        {
+          "slug": "legal/privacy-policy",
+          "file": "legal/privacy-policy.md",
+          "title": "Privacy policy",
+          "order": 1,
+          "summary": "Privacy policy describing what OMEGA software and services collect and who can observe what.",
+          "status": "Coming soon"
+        },
+        {
+          "slug": "legal/terms-of-use",
+          "file": "legal/terms-of-use.md",
+          "title": "Terms of use",
+          "order": 2,
+          "summary": "Terms of use for OMEGA software and services.",
+          "status": "Coming soon"
+        },
+        {
+          "slug": "legal/risk-disclosures",
+          "file": "legal/risk-disclosures.md",
+          "title": "Risk disclosures",
+          "order": 3,
+          "summary": "Plain-English list of the risks of using OMEGA and the systems it connects to.",
+          "status": "Coming soon"
+        },
+        {
+          "slug": "legal/rewards-disclosure",
+          "file": "legal/rewards-disclosure.md",
+          "title": "Rewards disclosure",
+          "order": 4,
+          "summary": "Disclosure for $OMEGA locker rewards. The official address is published only on omegavault.tech/token.",
+          "status": "Coming soon"
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "title": "Status",
+      "pages": [
+        {
+          "slug": "status/index",
+          "file": "status/index.md",
+          "title": "Status",
+          "order": 1,
+          "summary": "Service status and incident history. The live status page is omegavault.tech/status.",
+          "status": "Live"
+        }
+      ]
+    },
+    {
+      "id": "changelog",
+      "title": "Changelog",
+      "pages": [
+        {
+          "slug": "changelog",
+          "file": "changelog.md",
+          "title": "Changelog",
+          "order": 1,
+          "summary": "Notable changes to OMEGA software, contracts and documentation.",
+          "status": "Live"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1910 @@
+[
+  {
+    "slug": "lusion",
+    "name": "Lusion",
+    "kind": "live",
+    "url": "https://lusion.co/",
+    "mode": "headless",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/lusion/desktop-hero.png",
+        "mean": 120,
+        "sd": 94.1
+      },
+      {
+        "file": "design/captures/lusion/mobile-hero.png",
+        "mean": 97.3,
+        "sd": 99
+      }
+    ],
+    "errors": [
+      "desktop: page.screenshot: Timeout 15000ms exceeded.",
+      "mobile: page.screenshot: Timeout 15000ms exceeded."
+    ],
+    "notes": [],
+    "at": "2026-12-14T00:49:46.532Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 3,
+      "title": "Lusion - Award Winning 3D and Interactive Web Studio",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/lusion/desktop-motion.webm",
+      "mb": 17.3
+    },
+    "mobileStatus": 200,
+    "seconds": 211
+  },
+  {
+    "slug": "igloo-inc",
+    "name": "Igloo Inc",
+    "kind": "live",
+    "url": "https://www.igloo.inc/",
+    "mode": "headless",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/igloo-inc/desktop-hero.png",
+        "mean": 164.8,
+        "sd": 0.6,
+        "flag": "near-uniform frame (blank/black/loader?)"
+      },
+      {
+        "file": "design/captures/igloo-inc/desktop-pointer.png",
+        "mean": 141.8,
+        "sd": 41.9
+      },
+      {
+        "file": "design/captures/igloo-inc/desktop-scroll-1.png",
+        "mean": 141.9,
+        "sd": 41.4
+      },
+      {
+        "file": "design/captures/igloo-inc/desktop-scroll-2.png",
+        "mean": 155.1,
+        "sd": 24.8
+      },
+      {
+        "file": "design/captures/igloo-inc/desktop-scroll-3.png",
+        "mean": 168.5,
+        "sd": 24.7
+      },
+      {
+        "file": "design/captures/igloo-inc/mobile-hero.png",
+        "mean": 164.9,
+        "sd": 1.9,
+        "flag": "near-uniform frame (blank/black/loader?)"
+      },
+      {
+        "file": "design/captures/igloo-inc/mobile-scroll.png",
+        "mean": 167.5,
+        "sd": 17.1
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:49:46.532Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Igloo Inc.",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/igloo-inc/desktop-motion.webm",
+      "mb": 31.3
+    },
+    "mobileStatus": 200,
+    "seconds": 235
+  },
+  {
+    "slug": "active-theory",
+    "name": "Active Theory",
+    "kind": "live",
+    "url": "https://activetheory.net/",
+    "mode": "headless",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/active-theory/desktop-hero.png",
+        "mean": 20.9,
+        "sd": 13.1
+      },
+      {
+        "file": "design/captures/active-theory/desktop-pointer.png",
+        "mean": 20.9,
+        "sd": 13.1
+      },
+      {
+        "file": "design/captures/active-theory/desktop-scroll-1.png",
+        "mean": 20.9,
+        "sd": 13.1
+      },
+      {
+        "file": "design/captures/active-theory/desktop-scroll-2.png",
+        "mean": 20.9,
+        "sd": 13.1
+      },
+      {
+        "file": "design/captures/active-theory/desktop-scroll-3.png",
+        "mean": 20.9,
+        "sd": 13.1
+      },
+      {
+        "file": "design/captures/active-theory/mobile-hero.png",
+        "mean": 23.9,
+        "sd": 26
+      },
+      {
+        "file": "design/captures/active-theory/mobile-scroll.png",
+        "mean": 23.9,
+        "sd": 26
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:53:17.703Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Not Supported",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/active-theory/desktop-motion.webm",
+      "mb": 3.6
+    },
+    "mobileStatus": 200,
+    "seconds": 36
+  },
+  {
+    "slug": "immersive-garden",
+    "name": "Immersive Garden",
+    "kind": "live",
+    "url": "https://immersive-g.com/",
+    "mode": "headless",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/immersive-garden/desktop-hero.png",
+        "mean": 231.7,
+        "sd": 3.5,
+        "flag": "near-uniform frame (blank/black/loader?)"
+      },
+      {
+        "file": "design/captures/immersive-garden/desktop-pointer.png",
+        "mean": 187.6,
+        "sd": 9.2
+      },
+      {
+        "file": "design/captures/immersive-garden/desktop-scroll-1.png",
+        "mean": 168.1,
+        "sd": 42.4
+      },
+      {
+        "file": "design/captures/immersive-garden/desktop-scroll-2.png",
+        "mean": 181.7,
+        "sd": 27.8
+      },
+      {
+        "file": "design/captures/immersive-garden/desktop-scroll-3.png",
+        "mean": 191.5,
+        "sd": 17.9
+      }
+    ],
+    "errors": [
+      "mobile: page.screenshot: Timeout 15000ms exceeded."
+    ],
+    "notes": [],
+    "at": "2026-12-14T00:49:46.532Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 12,
+      "title": "Immersive Garden",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/immersive-garden/desktop-motion.webm",
+      "mb": 16.6
+    },
+    "mobileStatus": 200,
+    "seconds": 260
+  },
+  {
+    "slug": "bruno-simon",
+    "name": "Bruno Simon",
+    "kind": "live",
+    "url": "https://bruno-simon.com/",
+    "mode": "headless",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/bruno-simon/mobile-hero.png",
+        "mean": 26.8,
+        "sd": 1.9,
+        "flag": "near-uniform frame (blank/black/loader?)"
+      }
+    ],
+    "errors": [
+      "desktop: page.screenshot: Timeout 15000ms exceeded.",
+      "mobile: page.screenshot: Timeout 15000ms exceeded."
+    ],
+    "notes": [],
+    "at": "2026-12-14T00:53:41.671Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 1,
+      "title": "Bruno's",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/bruno-simon/desktop-motion.webm",
+      "mb": 1.6
+    },
+    "mobileStatus": 200,
+    "seconds": 73
+  },
+  {
+    "slug": "terminal-industries",
+    "name": "Terminal Industries",
+    "kind": "case",
+    "url": "https://www.rejouice.com/work/terminal-industries",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/terminal-industries/desktop-hero.png",
+        "mean": 73.7,
+        "sd": 54.8
+      },
+      {
+        "file": "design/captures/terminal-industries/desktop-pointer.png",
+        "mean": 73.7,
+        "sd": 54.8
+      },
+      {
+        "file": "design/captures/terminal-industries/desktop-scroll-1.png",
+        "mean": 251.5,
+        "sd": 11.8
+      },
+      {
+        "file": "design/captures/terminal-industries/desktop-scroll-2.png",
+        "mean": 159.4,
+        "sd": 92.5
+      },
+      {
+        "file": "design/captures/terminal-industries/desktop-scroll-3.png",
+        "mean": 173.1,
+        "sd": 92
+      },
+      {
+        "file": "design/captures/terminal-industries/mobile-hero.png",
+        "mean": 62.8,
+        "sd": 53.6
+      },
+      {
+        "file": "design/captures/terminal-industries/mobile-scroll.png",
+        "mean": 155,
+        "sd": 98.6
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:54:54.515Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "REJOUICE® | The Growth Accelerator",
+      "docHeight": 10440
+    },
+    "video": {
+      "file": "design/captures/terminal-industries/desktop-motion.webm",
+      "mb": 2.9
+    },
+    "mobileStatus": 200,
+    "seconds": 33
+  },
+  {
+    "slug": "apple",
+    "name": "Apple",
+    "kind": "live",
+    "url": "https://www.apple.com/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/apple/desktop-hero.png",
+        "mean": 223.6,
+        "sd": 49.8
+      },
+      {
+        "file": "design/captures/apple/desktop-pointer.png",
+        "mean": 223.6,
+        "sd": 49.8
+      },
+      {
+        "file": "design/captures/apple/desktop-scroll-1.png",
+        "mean": 184.6,
+        "sd": 72.3
+      },
+      {
+        "file": "design/captures/apple/desktop-scroll-2.png",
+        "mean": 186.5,
+        "sd": 92
+      },
+      {
+        "file": "design/captures/apple/desktop-scroll-3.png",
+        "mean": 157.1,
+        "sd": 73
+      },
+      {
+        "file": "design/captures/apple/mobile-hero.png",
+        "mean": 197.2,
+        "sd": 69
+      },
+      {
+        "file": "design/captures/apple/mobile-scroll.png",
+        "mean": 232.5,
+        "sd": 36
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:55:13.343Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Apple",
+      "docHeight": 5955
+    },
+    "video": {
+      "file": "design/captures/apple/desktop-motion.webm",
+      "mb": 2.7
+    },
+    "mobileStatus": 200,
+    "seconds": 32
+  },
+  {
+    "slug": "linear",
+    "name": "Linear",
+    "kind": "live",
+    "url": "https://linear.app/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/linear/desktop-hero.png",
+        "mean": 36.8,
+        "sd": 66.8
+      },
+      {
+        "file": "design/captures/linear/desktop-pointer.png",
+        "mean": 36.8,
+        "sd": 66.8
+      },
+      {
+        "file": "design/captures/linear/desktop-scroll-1.png",
+        "mean": 12.5,
+        "sd": 16.2
+      },
+      {
+        "file": "design/captures/linear/desktop-scroll-2.png",
+        "mean": 13.2,
+        "sd": 13.6
+      },
+      {
+        "file": "design/captures/linear/desktop-scroll-3.png",
+        "mean": 35.6,
+        "sd": 65.3
+      },
+      {
+        "file": "design/captures/linear/mobile-hero.png",
+        "mean": 41.9,
+        "sd": 73.9
+      },
+      {
+        "file": "design/captures/linear/mobile-scroll.png",
+        "mean": 14.5,
+        "sd": 22.4
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:55:15.374Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Linear – Plan, build, and review software",
+      "docHeight": 8819
+    },
+    "video": {
+      "file": "design/captures/linear/desktop-motion.webm",
+      "mb": 1.8
+    },
+    "mobileStatus": 200,
+    "seconds": 35
+  },
+  {
+    "slug": "aztec",
+    "name": "Aztec",
+    "kind": "live",
+    "url": "https://aztec.network/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/aztec/desktop-hero.png",
+        "mean": 133.3,
+        "sd": 31.3
+      },
+      {
+        "file": "design/captures/aztec/desktop-pointer.png",
+        "mean": 133.3,
+        "sd": 31.3
+      },
+      {
+        "file": "design/captures/aztec/desktop-scroll-1.png",
+        "mean": 233.9,
+        "sd": 21
+      },
+      {
+        "file": "design/captures/aztec/desktop-scroll-2.png",
+        "mean": 237.4,
+        "sd": 16.7
+      },
+      {
+        "file": "design/captures/aztec/desktop-scroll-3.png",
+        "mean": 179.9,
+        "sd": 93.3
+      },
+      {
+        "file": "design/captures/aztec/mobile-hero.png",
+        "mean": 126.5,
+        "sd": 42.2
+      },
+      {
+        "file": "design/captures/aztec/mobile-scroll.png",
+        "mean": 217,
+        "sd": 58.1
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:55:27.757Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 6,
+      "title": "Aztec | The platform for unstoppable private apps",
+      "docHeight": 9617
+    },
+    "video": {
+      "file": "design/captures/aztec/desktop-motion.webm",
+      "mb": 5
+    },
+    "mobileStatus": 200,
+    "seconds": 47
+  },
+  {
+    "slug": "hyperliquid",
+    "name": "Hyperliquid",
+    "kind": "live",
+    "url": "https://hyperliquid.xyz/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/hyperliquid/desktop-hero.png",
+        "mean": 166,
+        "sd": 103.3
+      },
+      {
+        "file": "design/captures/hyperliquid/desktop-pointer.png",
+        "mean": 166.5,
+        "sd": 103
+      },
+      {
+        "file": "design/captures/hyperliquid/desktop-scroll-1.png",
+        "mean": 197.9,
+        "sd": 89.9
+      },
+      {
+        "file": "design/captures/hyperliquid/desktop-scroll-2.png",
+        "mean": 226.7,
+        "sd": 62.6
+      },
+      {
+        "file": "design/captures/hyperliquid/desktop-scroll-3.png",
+        "mean": 91.4,
+        "sd": 30.3
+      },
+      {
+        "file": "design/captures/hyperliquid/mobile-hero.png",
+        "mean": 169.3,
+        "sd": 101.9
+      },
+      {
+        "file": "design/captures/hyperliquid/mobile-scroll.png",
+        "mean": 162.7,
+        "sd": 99.7
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:55:50.678Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Hyperliquid – Infrastructure to House All Finance",
+      "docHeight": 8454
+    },
+    "video": {
+      "file": "design/captures/hyperliquid/desktop-motion.webm",
+      "mb": 9.4
+    },
+    "mobileStatus": 200,
+    "seconds": 79
+  },
+  {
+    "slug": "aave",
+    "name": "Aave",
+    "kind": "live",
+    "url": "https://aave.com/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/aave/desktop-hero.png",
+        "mean": 222.8,
+        "sd": 60.1
+      },
+      {
+        "file": "design/captures/aave/desktop-pointer.png",
+        "mean": 222.4,
+        "sd": 60.1
+      },
+      {
+        "file": "design/captures/aave/desktop-scroll-1.png",
+        "mean": 194.4,
+        "sd": 97.4
+      },
+      {
+        "file": "design/captures/aave/desktop-scroll-2.png",
+        "mean": 52.4,
+        "sd": 62
+      },
+      {
+        "file": "design/captures/aave/desktop-scroll-3.png",
+        "mean": 234.7,
+        "sd": 25.5
+      },
+      {
+        "file": "design/captures/aave/mobile-hero.png",
+        "mean": 229.9,
+        "sd": 44.5
+      },
+      {
+        "file": "design/captures/aave/mobile-scroll.png",
+        "mean": 192.4,
+        "sd": 98.8
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"Accept All\")",
+      "mobile cookie banner dismissed (\"Accept All\")"
+    ],
+    "at": "2026-12-14T00:55:45.474Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 5,
+      "title": "Aave — Onchain Savings, Lending and Borrowing",
+      "docHeight": 8193
+    },
+    "video": {
+      "file": "design/captures/aave/desktop-motion.webm",
+      "mb": 6.2
+    },
+    "mobileStatus": 200,
+    "seconds": 104
+  },
+  {
+    "slug": "stripe",
+    "name": "Stripe",
+    "kind": "live",
+    "url": "https://stripe.com/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/stripe/desktop-hero.png",
+        "mean": 224.1,
+        "sd": 43
+      },
+      {
+        "file": "design/captures/stripe/desktop-pointer.png",
+        "mean": 223.9,
+        "sd": 44.1
+      },
+      {
+        "file": "design/captures/stripe/desktop-scroll-1.png",
+        "mean": 232.7,
+        "sd": 39.7
+      },
+      {
+        "file": "design/captures/stripe/desktop-scroll-2.png",
+        "mean": 203.9,
+        "sd": 86.3
+      },
+      {
+        "file": "design/captures/stripe/desktop-scroll-3.png",
+        "mean": 191.7,
+        "sd": 76.3
+      },
+      {
+        "file": "design/captures/stripe/mobile-hero.png",
+        "mean": 213.4,
+        "sd": 53.7
+      },
+      {
+        "file": "design/captures/stripe/mobile-scroll.png",
+        "mean": 230.7,
+        "sd": 44
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop: load event >15s",
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"Accept all\")"
+    ],
+    "at": "2026-12-14T00:57:29.161Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 2,
+      "title": "Stripe | Financial Infrastructure to Grow Your Revenue",
+      "docHeight": 14810
+    },
+    "video": {
+      "file": "design/captures/stripe/desktop-motion.webm",
+      "mb": 19.7
+    },
+    "mobileStatus": 200,
+    "seconds": 171
+  },
+  {
+    "slug": "messenger",
+    "name": "Messenger",
+    "kind": "live",
+    "url": "https://messenger.abeto.co/",
+    "mode": "headless",
+    "webglHeavy": true,
+    "files": [
+      {
+        "file": "design/captures/messenger/desktop-hero.png",
+        "mean": 254.9,
+        "sd": 3,
+        "flag": "near-uniform frame (blank/black/loader?)"
+      },
+      {
+        "file": "design/captures/messenger/desktop-pointer.png",
+        "mean": 173.4,
+        "sd": 21.2
+      },
+      {
+        "file": "design/captures/messenger/desktop-scroll-1.png",
+        "mean": 172.8,
+        "sd": 21.6
+      },
+      {
+        "file": "design/captures/messenger/desktop-scroll-2.png",
+        "mean": 172.7,
+        "sd": 22.4
+      },
+      {
+        "file": "design/captures/messenger/desktop-scroll-3.png",
+        "mean": 171.8,
+        "sd": 23.1
+      },
+      {
+        "file": "design/captures/messenger/mobile-hero.png",
+        "mean": 254.5,
+        "sd": 5.9,
+        "flag": "near-uniform frame (blank/black/loader?)"
+      },
+      {
+        "file": "design/captures/messenger/mobile-scroll.png",
+        "mean": 181.7,
+        "sd": 39.7
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:57:09.723Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Messenger",
+      "docHeight": 900
+    },
+    "video": {
+      "file": "design/captures/messenger/desktop-motion.webm",
+      "mb": 22.4
+    },
+    "mobileStatus": 200,
+    "seconds": 202
+  },
+  {
+    "slug": "lando-norris",
+    "name": "Lando Norris",
+    "kind": "live",
+    "url": "https://landonorris.com/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/lando-norris/desktop-hero.png",
+        "mean": 249.4,
+        "sd": 9.7
+      },
+      {
+        "file": "design/captures/lando-norris/desktop-pointer.png",
+        "mean": 248.9,
+        "sd": 9.7
+      },
+      {
+        "file": "design/captures/lando-norris/desktop-scroll-1.png",
+        "mean": 53.2,
+        "sd": 33.1
+      },
+      {
+        "file": "design/captures/lando-norris/desktop-scroll-2.png",
+        "mean": 62,
+        "sd": 43.9
+      },
+      {
+        "file": "design/captures/lando-norris/desktop-scroll-3.png",
+        "mean": 176.5,
+        "sd": 62.5
+      },
+      {
+        "file": "design/captures/lando-norris/mobile-hero.png",
+        "mean": 248.4,
+        "sd": 16
+      },
+      {
+        "file": "design/captures/lando-norris/mobile-scroll.png",
+        "mean": 120.3,
+        "sd": 69.7
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T00:57:07.722Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 21,
+      "title": "McLaren Formula 1 Driver — Lando Norris",
+      "docHeight": 13583
+    },
+    "video": {
+      "file": "design/captures/lando-norris/desktop-motion.webm",
+      "mb": 13.9
+    },
+    "mobileStatus": 200,
+    "seconds": 209
+  },
+  {
+    "slug": "teenage-engineering-op-1-field",
+    "name": "Teenage Engineering — OP-1 field",
+    "kind": "live",
+    "url": "https://teenage.engineering/products/op-1",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/teenage-engineering-op-1-field/desktop-hero.png",
+        "mean": 182.6,
+        "sd": 47.1
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field/desktop-pointer.png",
+        "mean": 182.6,
+        "sd": 47.1
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field/desktop-scroll-1.png",
+        "mean": 162.2,
+        "sd": 59.3
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field/desktop-scroll-2.png",
+        "mean": 232.3,
+        "sd": 17.5
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field/desktop-scroll-3.png",
+        "mean": 234.6,
+        "sd": 11.5
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field/mobile-hero.png",
+        "mean": 182.9,
+        "sd": 57.7
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field/mobile-scroll.png",
+        "mean": 227.9,
+        "sd": 26.4
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:00:20.276Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "OP–1 field - teenage engineering",
+      "docHeight": 20285
+    },
+    "video": {
+      "file": "design/captures/teenage-engineering-op-1-field/desktop-motion.webm",
+      "mb": 2.6
+    },
+    "mobileStatus": 200,
+    "seconds": 41
+  },
+  {
+    "slug": "teenage-engineering-op-1-field--case",
+    "name": "Teenage Engineering — OP-1 field",
+    "kind": "case",
+    "url": "https://jdsimcoe.com/writing/inside-design-at-teenage-engineering",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/teenage-engineering-op-1-field--case/desktop-hero.png",
+        "mean": 21.2,
+        "sd": 46
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field--case/desktop-pointer.png",
+        "mean": 21.2,
+        "sd": 46
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field--case/desktop-scroll-1.png",
+        "mean": 33,
+        "sd": 55.6
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field--case/desktop-scroll-2.png",
+        "mean": 8.6,
+        "sd": 24.3
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field--case/desktop-scroll-3.png",
+        "mean": 8.5,
+        "sd": 24.9
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field--case/mobile-hero.png",
+        "mean": 13.1,
+        "sd": 34
+      },
+      {
+        "file": "design/captures/teenage-engineering-op-1-field--case/mobile-scroll.png",
+        "mean": 33,
+        "sd": 56.8
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:00:31.287Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "inside design at teenage engineering › Jonathan Simcoe",
+      "docHeight": 6448
+    },
+    "video": {
+      "file": "design/captures/teenage-engineering-op-1-field--case/desktop-motion.webm",
+      "mb": 2.6
+    },
+    "mobileStatus": 200,
+    "seconds": 37
+  },
+  {
+    "slug": "apple-watchos-design",
+    "name": "Apple — watchOS design",
+    "kind": "live",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/designing-for-watchos",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/apple-watchos-design/desktop-hero.png",
+        "mean": 228.1,
+        "sd": 38.5
+      },
+      {
+        "file": "design/captures/apple-watchos-design/desktop-pointer.png",
+        "mean": 228.1,
+        "sd": 38.5
+      },
+      {
+        "file": "design/captures/apple-watchos-design/desktop-scroll-1.png",
+        "mean": 245.6,
+        "sd": 18.4
+      },
+      {
+        "file": "design/captures/apple-watchos-design/desktop-scroll-2.png",
+        "mean": 248.6,
+        "sd": 18.1
+      },
+      {
+        "file": "design/captures/apple-watchos-design/desktop-scroll-3.png",
+        "mean": 244.2,
+        "sd": 10.2
+      },
+      {
+        "file": "design/captures/apple-watchos-design/mobile-hero.png",
+        "mean": 222.7,
+        "sd": 47
+      },
+      {
+        "file": "design/captures/apple-watchos-design/mobile-scroll.png",
+        "mean": 236.8,
+        "sd": 36.2
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:00:37.005Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Designing for watchOS | Apple Developer Documentation",
+      "docHeight": 3767
+    },
+    "video": {
+      "file": "design/captures/apple-watchos-design/desktop-motion.webm",
+      "mb": 2.3
+    },
+    "mobileStatus": 200,
+    "seconds": 32
+  },
+  {
+    "slug": "apple-watchos-design--case",
+    "name": "Apple — watchOS design",
+    "kind": "case",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/complications",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/apple-watchos-design--case/desktop-hero.png",
+        "mean": 219.3,
+        "sd": 54.2
+      },
+      {
+        "file": "design/captures/apple-watchos-design--case/desktop-pointer.png",
+        "mean": 219.3,
+        "sd": 54.2
+      },
+      {
+        "file": "design/captures/apple-watchos-design--case/desktop-scroll-1.png",
+        "mean": 241.7,
+        "sd": 20.6
+      },
+      {
+        "file": "design/captures/apple-watchos-design--case/desktop-scroll-2.png",
+        "mean": 241.8,
+        "sd": 20.6
+      },
+      {
+        "file": "design/captures/apple-watchos-design--case/desktop-scroll-3.png",
+        "mean": 239.5,
+        "sd": 43.6
+      },
+      {
+        "file": "design/captures/apple-watchos-design--case/mobile-hero.png",
+        "mean": 217,
+        "sd": 57.1
+      },
+      {
+        "file": "design/captures/apple-watchos-design--case/mobile-scroll.png",
+        "mean": 232.5,
+        "sd": 39.5
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:01:01.294Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Complications | Apple Developer Documentation",
+      "docHeight": 14147
+    },
+    "video": {
+      "file": "design/captures/apple-watchos-design--case/desktop-motion.webm",
+      "mb": 3.1
+    },
+    "mobileStatus": 200,
+    "seconds": 31
+  },
+  {
+    "slug": "apple-activity-rings",
+    "name": "Apple — Activity rings",
+    "kind": "live",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/activity-rings",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/apple-activity-rings/desktop-hero.png",
+        "mean": 219.5,
+        "sd": 56
+      },
+      {
+        "file": "design/captures/apple-activity-rings/desktop-pointer.png",
+        "mean": 219.5,
+        "sd": 56
+      },
+      {
+        "file": "design/captures/apple-activity-rings/desktop-scroll-1.png",
+        "mean": 237.2,
+        "sd": 45.9
+      },
+      {
+        "file": "design/captures/apple-activity-rings/desktop-scroll-2.png",
+        "mean": 236.8,
+        "sd": 47.7
+      },
+      {
+        "file": "design/captures/apple-activity-rings/desktop-scroll-3.png",
+        "mean": 245.5,
+        "sd": 11
+      },
+      {
+        "file": "design/captures/apple-activity-rings/mobile-hero.png",
+        "mean": 216.4,
+        "sd": 58.9
+      },
+      {
+        "file": "design/captures/apple-activity-rings/mobile-scroll.png",
+        "mean": 206.9,
+        "sd": 84.1
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:01:08.043Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Activity rings | Apple Developer Documentation",
+      "docHeight": 5188
+    },
+    "video": {
+      "file": "design/captures/apple-activity-rings/desktop-motion.webm",
+      "mb": 2.4
+    },
+    "mobileStatus": 200,
+    "seconds": 30
+  },
+  {
+    "slug": "phantom-extension-onboarding",
+    "name": "Phantom — extension onboarding",
+    "kind": "live",
+    "url": "https://help.phantom.com/articles/4412436271635",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/phantom-extension-onboarding/desktop-hero.png",
+        "mean": 238.2,
+        "sd": 34.1
+      },
+      {
+        "file": "design/captures/phantom-extension-onboarding/desktop-pointer.png",
+        "mean": 238.2,
+        "sd": 34.1
+      },
+      {
+        "file": "design/captures/phantom-extension-onboarding/desktop-scroll-1.png",
+        "mean": 246.3,
+        "sd": 17.4
+      },
+      {
+        "file": "design/captures/phantom-extension-onboarding/desktop-scroll-2.png",
+        "mean": 225,
+        "sd": 55.9
+      },
+      {
+        "file": "design/captures/phantom-extension-onboarding/desktop-scroll-3.png",
+        "mean": 245.6,
+        "sd": 17.9
+      },
+      {
+        "file": "design/captures/phantom-extension-onboarding/mobile-hero.png",
+        "mean": 226.6,
+        "sd": 46.8
+      },
+      {
+        "file": "design/captures/phantom-extension-onboarding/mobile-scroll.png",
+        "mean": 229.9,
+        "sd": 51.5
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"Accept\")",
+      "mobile cookie banner dismissed (\"Accept\")"
+    ],
+    "at": "2026-12-14T01:01:08.631Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 1,
+      "title": "Set up the Phantom browser extension",
+      "docHeight": 8815
+    },
+    "video": {
+      "file": "design/captures/phantom-extension-onboarding/desktop-motion.webm",
+      "mb": 1.9
+    },
+    "mobileStatus": 200,
+    "seconds": 32
+  },
+  {
+    "slug": "raycast",
+    "name": "Raycast (supplementary: compact tool)",
+    "kind": "live",
+    "url": "https://www.raycast.com/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/raycast/desktop-hero.png",
+        "mean": 23.9,
+        "sd": 36.2
+      },
+      {
+        "file": "design/captures/raycast/desktop-pointer.png",
+        "mean": 28.9,
+        "sd": 42.6
+      },
+      {
+        "file": "design/captures/raycast/desktop-scroll-1.png",
+        "mean": 12.9,
+        "sd": 19.5
+      },
+      {
+        "file": "design/captures/raycast/desktop-scroll-2.png",
+        "mean": 10.9,
+        "sd": 16.8
+      },
+      {
+        "file": "design/captures/raycast/desktop-scroll-3.png",
+        "mean": 11.8,
+        "sd": 15.7
+      },
+      {
+        "file": "design/captures/raycast/mobile-hero.png",
+        "mean": 30.7,
+        "sd": 39.2
+      },
+      {
+        "file": "design/captures/raycast/mobile-scroll.png",
+        "mean": 16.3,
+        "sd": 18.8
+      }
+    ],
+    "errors": [],
+    "notes": [],
+    "at": "2026-12-14T01:01:31.808Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 1,
+      "title": "Raycast - Your shortcut to everything",
+      "docHeight": 16065
+    },
+    "video": {
+      "file": "design/captures/raycast/desktop-motion.webm",
+      "mb": 10.6
+    },
+    "mobileStatus": 200,
+    "seconds": 91
+  },
+  {
+    "slug": "opal-tadpole",
+    "name": "Opal Tadpole",
+    "kind": "case",
+    "url": "https://www.awwwards.com/inspiration/smooth-criminal-opal-tadpole",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/opal-tadpole/desktop-hero.png",
+        "mean": 120,
+        "sd": 111.8
+      },
+      {
+        "file": "design/captures/opal-tadpole/desktop-pointer.png",
+        "mean": 204.6,
+        "sd": 38.6
+      },
+      {
+        "file": "design/captures/opal-tadpole/desktop-scroll-1.png",
+        "mean": 234.8,
+        "sd": 46.9
+      },
+      {
+        "file": "design/captures/opal-tadpole/desktop-scroll-2.png",
+        "mean": 201.3,
+        "sd": 83.9
+      },
+      {
+        "file": "design/captures/opal-tadpole/desktop-scroll-3.png",
+        "mean": 228.1,
+        "sd": 56.4
+      },
+      {
+        "file": "design/captures/opal-tadpole/mobile-hero.png",
+        "mean": 171.3,
+        "sd": 105.5
+      },
+      {
+        "file": "design/captures/opal-tadpole/mobile-scroll.png",
+        "mean": 91.1,
+        "sd": 97.5
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:03:31.321Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Smooth Criminal - Awwwards",
+      "docHeight": 4525
+    },
+    "video": {
+      "file": "design/captures/opal-tadpole/desktop-motion.webm",
+      "mb": 6.4
+    },
+    "mobileStatus": 200,
+    "seconds": 94
+  },
+  {
+    "slug": "cartier-watches-wonders",
+    "name": "Cartier Watches & Wonders",
+    "kind": "case",
+    "url": "https://www.awwwards.com/sites/cartier-watches-wonders-2025",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/cartier-watches-wonders/desktop-hero.png",
+        "mean": 192.5,
+        "sd": 65
+      },
+      {
+        "file": "design/captures/cartier-watches-wonders/desktop-pointer.png",
+        "mean": 192.5,
+        "sd": 65
+      },
+      {
+        "file": "design/captures/cartier-watches-wonders/desktop-scroll-1.png",
+        "mean": 182,
+        "sd": 56.7
+      },
+      {
+        "file": "design/captures/cartier-watches-wonders/desktop-scroll-2.png",
+        "mean": 145.2,
+        "sd": 66
+      },
+      {
+        "file": "design/captures/cartier-watches-wonders/desktop-scroll-3.png",
+        "mean": 232.6,
+        "sd": 40
+      },
+      {
+        "file": "design/captures/cartier-watches-wonders/mobile-hero.png",
+        "mean": 198.1,
+        "sd": 58.9
+      },
+      {
+        "file": "design/captures/cartier-watches-wonders/mobile-scroll.png",
+        "mean": 177.5,
+        "sd": 66
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:03:31.322Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Cartier Watches & Wonders 2025 - Awwwards SOTD",
+      "docHeight": 8841
+    },
+    "video": {
+      "file": "design/captures/cartier-watches-wonders/desktop-motion.webm",
+      "mb": 6.5
+    },
+    "mobileStatus": 200,
+    "seconds": 94
+  },
+  {
+    "slug": "kpr-by-resn",
+    "name": "KPR by Resn",
+    "kind": "case",
+    "url": "https://www.awwwards.com/kpr-by-resn-wins-sotm.html",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/kpr-by-resn/desktop-hero.png",
+        "mean": 200.8,
+        "sd": 71
+      },
+      {
+        "file": "design/captures/kpr-by-resn/desktop-pointer.png",
+        "mean": 200.8,
+        "sd": 71
+      },
+      {
+        "file": "design/captures/kpr-by-resn/desktop-scroll-1.png",
+        "mean": 192.5,
+        "sd": 85.4
+      },
+      {
+        "file": "design/captures/kpr-by-resn/desktop-scroll-2.png",
+        "mean": 186.4,
+        "sd": 84.6
+      },
+      {
+        "file": "design/captures/kpr-by-resn/desktop-scroll-3.png",
+        "mean": 131.2,
+        "sd": 104.4
+      },
+      {
+        "file": "design/captures/kpr-by-resn/mobile-hero.png",
+        "mean": 203.3,
+        "sd": 73.7
+      },
+      {
+        "file": "design/captures/kpr-by-resn/mobile-scroll.png",
+        "mean": 197.1,
+        "sd": 68.8
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:03:31.322Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "KPR by Resn wins SOTM December",
+      "docHeight": 14476
+    },
+    "video": {
+      "file": "design/captures/kpr-by-resn/desktop-motion.webm",
+      "mb": 7.8
+    },
+    "mobileStatus": 200,
+    "seconds": 95
+  },
+  {
+    "slug": "lusion--case",
+    "name": "Lusion",
+    "kind": "case",
+    "url": "https://tympanus.net/codrops/2026/04/13/lusion-where-digital-craft-meets-ambitious-experimentation/",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/lusion--case/mobile-hero.png",
+        "mean": 211.6,
+        "sd": 71.6
+      },
+      {
+        "file": "design/captures/lusion--case/mobile-scroll.png",
+        "mean": 230.2,
+        "sd": 35.4
+      }
+    ],
+    "errors": [
+      "desktop: HTTP 403"
+    ],
+    "notes": [],
+    "at": "2026-12-14T01:15:31.037Z",
+    "desktopStatus": 403,
+    "video": {
+      "file": "design/captures/lusion--case/desktop-motion.webm",
+      "mb": 0
+    },
+    "mobileStatus": 200,
+    "seconds": 11
+  },
+  {
+    "slug": "igloo-inc--case",
+    "name": "Igloo Inc",
+    "kind": "case",
+    "url": "https://www.awwwards.com/sites/igloo-inc",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/igloo-inc--case/desktop-hero.png",
+        "mean": 172.2,
+        "sd": 50.8
+      },
+      {
+        "file": "design/captures/igloo-inc--case/desktop-pointer.png",
+        "mean": 172.2,
+        "sd": 50.8
+      },
+      {
+        "file": "design/captures/igloo-inc--case/desktop-scroll-1.png",
+        "mean": 132.2,
+        "sd": 54.6
+      },
+      {
+        "file": "design/captures/igloo-inc--case/desktop-scroll-2.png",
+        "mean": 210.6,
+        "sd": 59.2
+      },
+      {
+        "file": "design/captures/igloo-inc--case/desktop-scroll-3.png",
+        "mean": 199,
+        "sd": 54.8
+      },
+      {
+        "file": "design/captures/igloo-inc--case/mobile-hero.png",
+        "mean": 162,
+        "sd": 56.8
+      },
+      {
+        "file": "design/captures/igloo-inc--case/mobile-scroll.png",
+        "mean": 202.4,
+        "sd": 62.5
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:15:31.038Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Igloo Inc - Awwwards SOTD",
+      "docHeight": 9553
+    },
+    "video": {
+      "file": "design/captures/igloo-inc--case/desktop-motion.webm",
+      "mb": 6.6
+    },
+    "mobileStatus": 200,
+    "seconds": 95
+  },
+  {
+    "slug": "immersive-garden--case",
+    "name": "Immersive Garden",
+    "kind": "case",
+    "url": "https://www.awwwards.com/sites/immersive-garden-website",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/immersive-garden--case/desktop-hero.png",
+        "mean": 178.6,
+        "sd": 85.8
+      },
+      {
+        "file": "design/captures/immersive-garden--case/desktop-pointer.png",
+        "mean": 178.6,
+        "sd": 85.8
+      },
+      {
+        "file": "design/captures/immersive-garden--case/desktop-scroll-1.png",
+        "mean": 58.2,
+        "sd": 88.4
+      },
+      {
+        "file": "design/captures/immersive-garden--case/desktop-scroll-2.png",
+        "mean": 113.5,
+        "sd": 91.6
+      },
+      {
+        "file": "design/captures/immersive-garden--case/desktop-scroll-3.png",
+        "mean": 222.1,
+        "sd": 55
+      },
+      {
+        "file": "design/captures/immersive-garden--case/mobile-hero.png",
+        "mean": 156.8,
+        "sd": 99.9
+      },
+      {
+        "file": "design/captures/immersive-garden--case/mobile-scroll.png",
+        "mean": 96.3,
+        "sd": 102.1
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:15:42.083Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Immersive Garden website - Awwwards SOTD",
+      "docHeight": 10847
+    },
+    "video": {
+      "file": "design/captures/immersive-garden--case/desktop-motion.webm",
+      "mb": 5.7
+    },
+    "mobileStatus": 200,
+    "seconds": 94
+  },
+  {
+    "slug": "active-theory--case",
+    "name": "Active Theory",
+    "kind": "case",
+    "url": "https://www.awwwards.com/sites/active-theory-v2",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/active-theory--case/desktop-hero.png",
+        "mean": 200.8,
+        "sd": 63.1
+      },
+      {
+        "file": "design/captures/active-theory--case/desktop-pointer.png",
+        "mean": 200.8,
+        "sd": 63.1
+      },
+      {
+        "file": "design/captures/active-theory--case/desktop-scroll-1.png",
+        "mean": 198.1,
+        "sd": 61.6
+      },
+      {
+        "file": "design/captures/active-theory--case/desktop-scroll-2.png",
+        "mean": 103,
+        "sd": 67.6
+      },
+      {
+        "file": "design/captures/active-theory--case/desktop-scroll-3.png",
+        "mean": 195.1,
+        "sd": 85.9
+      },
+      {
+        "file": "design/captures/active-theory--case/mobile-hero.png",
+        "mean": 197,
+        "sd": 65.3
+      },
+      {
+        "file": "design/captures/active-theory--case/mobile-scroll.png",
+        "mean": 197.7,
+        "sd": 84.4
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:17:05.869Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Active Theory v2 - Awwwards SOTD",
+      "docHeight": 8897
+    },
+    "video": {
+      "file": "design/captures/active-theory--case/desktop-motion.webm",
+      "mb": 6.7
+    },
+    "mobileStatus": 200,
+    "seconds": 93
+  },
+  {
+    "slug": "bruno-simon--case",
+    "name": "Bruno Simon",
+    "kind": "case",
+    "url": "https://www.awwwards.com/bruno-simon-portfolio-wins-site-of-the-month-november.html",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/bruno-simon--case/desktop-hero.png",
+        "mean": 210.7,
+        "sd": 47.9
+      },
+      {
+        "file": "design/captures/bruno-simon--case/desktop-pointer.png",
+        "mean": 210.7,
+        "sd": 47.9
+      },
+      {
+        "file": "design/captures/bruno-simon--case/desktop-scroll-1.png",
+        "mean": 195,
+        "sd": 84.8
+      },
+      {
+        "file": "design/captures/bruno-simon--case/desktop-scroll-2.png",
+        "mean": 147.4,
+        "sd": 115.6
+      },
+      {
+        "file": "design/captures/bruno-simon--case/desktop-scroll-3.png",
+        "mean": 200.2,
+        "sd": 48.4
+      },
+      {
+        "file": "design/captures/bruno-simon--case/mobile-hero.png",
+        "mean": 217.2,
+        "sd": 48.3
+      },
+      {
+        "file": "design/captures/bruno-simon--case/mobile-scroll.png",
+        "mean": 218.2,
+        "sd": 60.6
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:17:16.287Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Bruno Simon - Portfolio Wins Site of the Month November",
+      "docHeight": 14597
+    },
+    "video": {
+      "file": "design/captures/bruno-simon--case/desktop-motion.webm",
+      "mb": 7.6
+    },
+    "mobileStatus": 200,
+    "seconds": 95
+  },
+  {
+    "slug": "lando-norris--case",
+    "name": "Lando Norris",
+    "kind": "case",
+    "url": "https://www.awwwards.com/sites/lando-norris",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/lando-norris--case/desktop-hero.png",
+        "mean": 158.7,
+        "sd": 95
+      },
+      {
+        "file": "design/captures/lando-norris--case/desktop-pointer.png",
+        "mean": 158.7,
+        "sd": 95
+      },
+      {
+        "file": "design/captures/lando-norris--case/desktop-scroll-1.png",
+        "mean": 92.6,
+        "sd": 95.7
+      },
+      {
+        "file": "design/captures/lando-norris--case/desktop-scroll-2.png",
+        "mean": 231.1,
+        "sd": 47.4
+      },
+      {
+        "file": "design/captures/lando-norris--case/desktop-scroll-3.png",
+        "mean": 230.8,
+        "sd": 44.7
+      },
+      {
+        "file": "design/captures/lando-norris--case/mobile-hero.png",
+        "mean": 167.7,
+        "sd": 96.5
+      },
+      {
+        "file": "design/captures/lando-norris--case/mobile-scroll.png",
+        "mean": 218.3,
+        "sd": 60.8
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:18:39.338Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Lando Norris - Awwwards SOTD",
+      "docHeight": 8707
+    },
+    "video": {
+      "file": "design/captures/lando-norris--case/desktop-motion.webm",
+      "mb": 5.9
+    },
+    "mobileStatus": 200,
+    "seconds": 93
+  },
+  {
+    "slug": "messenger--case",
+    "name": "Messenger",
+    "kind": "case",
+    "url": "https://www.awwwards.com/sites/messenger",
+    "mode": "headless",
+    "webglHeavy": false,
+    "files": [
+      {
+        "file": "design/captures/messenger--case/desktop-hero.png",
+        "mean": 192,
+        "sd": 61
+      },
+      {
+        "file": "design/captures/messenger--case/desktop-pointer.png",
+        "mean": 192,
+        "sd": 61
+      },
+      {
+        "file": "design/captures/messenger--case/desktop-scroll-1.png",
+        "mean": 171,
+        "sd": 58.1
+      },
+      {
+        "file": "design/captures/messenger--case/desktop-scroll-2.png",
+        "mean": 144.4,
+        "sd": 61.7
+      },
+      {
+        "file": "design/captures/messenger--case/desktop-scroll-3.png",
+        "mean": 234.1,
+        "sd": 32.9
+      },
+      {
+        "file": "design/captures/messenger--case/mobile-hero.png",
+        "mean": 190.6,
+        "sd": 63.7
+      },
+      {
+        "file": "design/captures/messenger--case/mobile-scroll.png",
+        "mean": 167.9,
+        "sd": 72.5
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "desktop cookie banner dismissed (\"clicked\")",
+      "mobile cookie banner dismissed (\"clicked\")"
+    ],
+    "at": "2026-12-14T01:18:51.783Z",
+    "desktopStatus": 200,
+    "probe": {
+      "webgl": true,
+      "webgl2": true,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "canvases": 0,
+      "title": "Messenger - Awwwards SOTD",
+      "docHeight": 11140
+    },
+    "video": {
+      "file": "design/captures/messenger--case/desktop-motion.webm",
+      "mb": 6.2
+    },
+    "mobileStatus": 200,
+    "seconds": 93
+  }
+]

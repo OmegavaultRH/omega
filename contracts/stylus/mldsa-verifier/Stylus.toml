@@ -1,0 +1,7 @@
+# Single-contract Stylus project: this file is both the workspace and the contract manifest.
+# No deployments are configured. OMEGA rule: never deploy without explicit approval + funded key.
+[workspace]
+
+[workspace.networks]
+
+[contract]

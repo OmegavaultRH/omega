@@ -1,0 +1,23 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 4663,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "planHash": "0x69f402b4dadadd92a8c09ad36a743a892f3e8772273775d05bad7cd42b420807",
+  "configSha256": "0x233de389a161a9867ecdf4966b8a590766bf1933ced4c5fa5348edf8b2db277c",
+  "deployedAt": "2026-12-16T21:30:23.000Z",
+  "contracts": {
+    "swapRouter": "0x87fAC6d157bbBfA79ff2Eaa1e09122e4cbB1058b",
+    "swapRouterFeeSink": "0xb5f35AA91708c4F545b3510ADAeb8b334f443A69",
+    "swapRouterPonsV2Venue": "0x97D011787039e203b92545da7418c44fD26641E7"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 80,
+      "hash": "0x99e8684be08616c79af019fd4d9de4724fe351355527543ae219a28b62b9b5eb",
+      "block": 139810991,
+      "label": "Create the Omega Swap Router contract (OmegaSwapRouter)",
+      "contractAddress": "0x87fAC6d157bbBfA79ff2Eaa1e09122e4cbB1058b"
+    }
+  ]
+}

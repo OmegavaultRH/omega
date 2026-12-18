@@ -1,0 +1,33 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "lib": ["DOM", "ESNext"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@omega/domain": ["../../packages/domain/src/index.ts"],
+      "@omega/domain/*": ["../../packages/domain/src/*.ts"],
+      "@omega/chain": ["../../packages/chain/src/index.ts"],
+      "@omega/crypto": ["../../packages/crypto/src/index.ts"],
+      "@omega/security": ["../../packages/security/src/index.ts"],
+      "@omega/sdk/stealth": ["../../packages/sdk/src/stealth.ts"],
+      "@omega/sdk/shielded": ["../../packages/sdk/src/shielded.ts"],
+      "@omega/tokens": ["../../packages/tokens/src/index.ts"],
+      "@omega/tokens/list": ["../../packages/tokens/src/list.ts"],
+      "@omega/tokens/policy": ["../../packages/tokens/src/policy.ts"],
+      "@omega/tokens/client": ["../../packages/tokens/src/client.ts"],
+      "@omega/tokens/identicon": ["../../packages/tokens/src/identicon.ts"],
+      "@omega/design/tokens": ["../../packages/design/src/tokens/index.ts"],
+      "@omega/design/geometry": ["../../packages/design/src/core/geometry.ts"],
+      "@omega/design/core": ["../../packages/design/src/core/index.ts"],
+      "@omega/design/brand-svg": ["../../packages/design/src/brand/mark.ts"],
+      "@omega/design/glass/tokens": ["../../packages/design/src/glass/tokens.ts"],
+      "@omega/design/glass/mark": ["../../packages/design/src/glass/mark.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  "exclude": ["node_modules", "dist-*", "shots"]
+}

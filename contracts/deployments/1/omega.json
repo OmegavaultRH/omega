@@ -1,0 +1,48 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 1,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "planHash": "0x732ffb0dabf31db97a1eb3ca0dd177dc8a0a0b8c36445c05d4bc4d19e26b1b06",
+  "configSha256": "0x2a653cc53e85777c34d02d1e395e0186b8b4636c8b2c42911ffe7ed39bd8c8b6",
+  "deployedAt": "2026-12-18T20:14:59.000Z",
+  "contracts": {
+    "l1AcrossFeeWrapper": "0x34205fC63e418e7a1C1E0561a3b048678e07bCBB",
+    "l1BridgeFeeWrapper": "0x4B0DDB35Fd1C1b4c9Aca3F2892bDbFCa886078EB",
+    "l1FeeConfig": "0x94A4c869f80da278305D91D6D46985E10A89CD82",
+    "l1FeeForwarder": "0xb1e0523d4Df8d48D58F9a3D6AA8D94ab9F135294"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 0,
+      "hash": "0x0affe2e5e68f8aa3dd0b2029dd6ba22f7f15d138082d11fadae539d1e79c2c51",
+      "block": 26659553,
+      "label": "Create the Omega L1 Fee Forwarder contract (OmegaL1FeeForwarder)",
+      "contractAddress": "0xb1e0523d4Df8d48D58F9a3D6AA8D94ab9F135294"
+    },
+    {
+      "step": 2,
+      "nonce": 1,
+      "hash": "0x6a806a6dbb71c821bdb10f276a9d822a4d9b57f1d23794dd5b4b18c702d91181",
+      "block": 26659555,
+      "label": "Create the fee settings contract (OmegaFeeConfig)",
+      "contractAddress": "0x94A4c869f80da278305D91D6D46985E10A89CD82"
+    },
+    {
+      "step": 3,
+      "nonce": 2,
+      "hash": "0xe7e7b31764c557b3072b20c9e2940964e01327bd22fa684dc4c5e2a0c547f059",
+      "block": 26659556,
+      "label": "Create the Omega L1 Bridge Fee Wrapper contract (OmegaL1BridgeFeeWrapper)",
+      "contractAddress": "0x4B0DDB35Fd1C1b4c9Aca3F2892bDbFCa886078EB"
+    },
+    {
+      "step": 4,
+      "nonce": 3,
+      "hash": "0x09e832f407f0ae9f13eb0896fb0829aed2377fdbcbfdbefa54dccef2dd31a8de",
+      "block": 26659558,
+      "label": "Create the Omega Across Fee Wrapper contract (OmegaAcrossFeeWrapper)",
+      "contractAddress": "0x34205fC63e418e7a1C1E0561a3b048678e07bCBB"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "_comment": "OMEGA production deploy config TEMPLATE for Robinhood Chain mainnet (4663). Copy to deploy/mainnet.config.json and fill every 0x000...000 role address with a Safe multisig you control. The deploy script refuses a zero, a deployer-owned or (with requireContractRoles) a non-contract role address. Leave tokens.lock / tokens.omega at zero until they are set: the dependent parts are then SKIPPED, never deployed with a placeholder. See docs/deployment/mainnet-runbook.md.",
+  "chainId": 4663,
+  "deployer": "0x0000000000000000000000000000000000000000",
+  "output": "deployments/4663-mainnet.json",
+  "requireContractRoles": true,
+  "deploy": {
+    "economics": true,
+    "vaults": true,
+    "dex": true,
+    "privacy": false
+  },
+  "roles": {
+    "_comment": "Every address below must be a Safe (or other contract wallet) on 4663. None may equal the deployer. Guardians are vetoes over the managers: use a DIFFERENT signer set for them. feeOwner owns OmegaFeeConfig (the Omega multisig that changes fees; two-step ownership); feeGuardian may only zero every fee in an emergency or cancel a queued increase — use a different signer set.",
+    "admin": "0x0000000000000000000000000000000000000000",
+    "assetManager": "0x0000000000000000000000000000000000000000",
+    "productManager": "0x0000000000000000000000000000000000000000",
+    "pauser": "0x0000000000000000000000000000000000000000",
+    "rootPublisher": "0x0000000000000000000000000000000000000000",
+    "rootGuardian": "0x0000000000000000000000000000000000000000",
+    "policyAdmin": "0x0000000000000000000000000000000000000000",
+    "teamOperator": "0x0000000000000000000000000000000000000000",
+    "marketManager": "0x0000000000000000000000000000000000000000",
+    "buybackGuardian": "0x0000000000000000000000000000000000000000",
+    "routerManager": "0x0000000000000000000000000000000000000000",
+    "routerGuardian": "0x0000000000000000000000000000000000000000",
+    "poolVerifier": "0x0000000000000000000000000000000000000000",
+    "listingGuardian": "0x0000000000000000000000000000000000000000",
+    "privacyAdmin": "0x0000000000000000000000000000000000000000",
+    "privacyGuardian": "0x0000000000000000000000000000000000000000",
+    "feeOwner": "0x0000000000000000000000000000000000000000",
+    "feeGuardian": "0x0000000000000000000000000000000000000000"
+  },
+  "external": {
+    "_comment": "Robinhood Chain 4663 addresses from packages/chain/src/chains.ts (evidence D+C / C). The script checks code and interface responses for each.",
+    "uniswapV3Factory": "0x1f7d7550b1b028f7571e69a784071f0205fd2efa",
+    "swapRouter02": "0xcaf681a66d020601342297493863e78c959e5cb2",
+    "uniswapV3QuoterV2": "0x33e885ed0ec9bf04ecfb19341582aadcb4c8a9e7",
+    "weth": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+    "hoodlockLocker": "0xd0f7d8c6e9f6d80c297bebe4f7fd1b9c8125c32f",
+    "v4StateView": "0x0000000000000000000000000000000000000000"
+  },
+  "tokens": {
+    "_comment": "tokens.lock + tokens.lockBurnMethod ('SupplyReducingBurn' or 'IrrecoverableTransfer') enable the buyback part. tokens.omega is THE $OMEGA address field: $OMEGA launches on Pons (Robinhood Chain); after launch paste the token address here, the same value as OMEGA_TOKEN[4663] in packages/domain/src/omegaToken.ts. HoodLockEligibilityAdapter (DeployOmegaMainnet / DeployOmegaDeferred) reads it and checks it is an ERC-20; the RewardDistributor needs no token address. Zero / empty = skip BurnVerifier + BuybackExecutor / HoodLockEligibilityAdapter.",
+    "lock": "0x0000000000000000000000000000000000000000",
+    "lockBurnMethod": "",
+    "omega": "0x0000000000000000000000000000000000000000"
+  },
+  "economics": {
+    "_comment": "Reward-policy values are the proposed defaults of docs/reward-policy.md. They are immutable once deployed.",
+    "epochOrigin": 345600,
+    "epochLength": 604800,
+    "challengeWindow": 172800,
+    "unclaimedExpiry": 0,
+    "settlementDelay": 3600,
+    "teamTimelock": 604800,
+    "maxSlippageBps": 100,
+    "buybackConfigDelay": 172800,
+    "listNative": true,
+    "erc20FeeAssets": [
+      "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+      "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+    ],
+    "feeAssetFlags": 7,
+    "teamDestination": "0x0000000000000000000000000000000000000000",
+    "teamDisclosureHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "dex": {
+    "_comment": "feeBps 30 = the founder-approved standard swap fee (SWAP_STANDARD). OmegaSwapFeeAdapter is LEGACY and immutable: its FEE_BPS can never change; governed swap fees live in OmegaFeeConfig (fees.starting). It must stay <= fees.starting.SWAP_SHIELDED (the shielded swap adds the difference). Hard ceiling in code: 100.",
+    "productName": "omega.product.dex.swap.v3",
+    "productMetadataHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "feeBps": 30,
+    "routerDelay": 172800,
+    "maxCreatorFeeBps": 0,
+    "verifyDelay": 172800,
+    "listingCooldown": 3600,
+    "universal": {
+      "_comment": "OmegaUniversalSwapAdapter: swap ANY token (Uniswap v2/v3/v4, Pons) with the Omega fee always taken in a fee asset (WETH/USDG) and sent to the FeeCollector 40/50/10 path. Fee rate is read live from OmegaFeeConfig (SWAP_STANDARD / SWAP_STABLE, stable set = fees.stableTokens); needs deploy.dex and fees.deploy in the same run. Every venue below is only PROPOSED here: each waits venueDelay (>= 2 days) and then anyone may call enableVenue. Venue manager/guardian = roles.routerManager / roles.routerGuardian. v4 pools: hookless or an approvedHooks entry only; LP fee above 10% always refused. poolManager / v2Factory / ponsV2Factory zero = that venue is not proposed. Addresses: docs/research/tokens-and-launchpads-4663.md (Pons v2/v3 hooks, Pons v2 factory; Pons publishes no audit). ponsV2Factory deploys OmegaPonsV2Venue (no owner, no roles).",
+      "deploy": true,
+      "productName": "omega.product.dex.swap.universal.v1",
+      "productMetadataHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "venueDelay": 172800,
+      "poolManager": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+      "v2Factory": "0x8bceaa40b9acdfaedf85adf4ff01f5ad6517937f",
+      "approvedHooks": [
+        "0xb496109611aafb4f4b3792fff19f7bc80e5d65cc",
+        "0xe5e702641ea86f4ae6cc3cdaed2b886f976be044"
+      ],
+      "ponsV2Factory": "0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e"
+    }
+  },
+  "privacy": {
+    "_comment": "Verifiers: PLONK over the public Hermez ptau, deterministic keys, no setup secret. deploy.privacy needs fees.deploy (every privacy pool is governed by OmegaFeeConfig) and privacy.setup equal to the pinned hashes.",
+    "setup": {
+      "_comment": "PLONK universal setup: the public Hermez powersOfTau28_hez_final_15.ptau (blake2b as published in the snarkjs README) and the deterministic zkeys circuits/scripts/build.sh rebuilds from it. No setup secret exists. The deploy script refuses privacy unless these equal the pinned values and the committed verifiers record them.",
+      "ptauBlake2b": "982372c867d229c236091f767e703253249a9b432c1710b4f326306bfa2428a17b06240359606cfe4d580b10a5a1f63fbed499527069c18ae17060472969ae6e",
+      "zkeySha256": {
+        "withdraw": "75260778450f9bbd73941e2e6dc21f200466f205df1cd80584f01407f9b7ebd5",
+        "withdrawPQ": "45a0b47375a79ae944f469c7ef17591ecc7c43b62a69e1fc4f43a7efd14448e8",
+        "ragequit": "180dd8ca07a7efb01b5bd09ae40f54e59da1d83e2d461f1f55515c8e19ce0f1c"
+      }
+    },
+    "shieldedActions": {
+      "_comment": "Shielded actions (ShieldedSwapAdapter, ShieldedSendAdapter, ShieldedBridgeAdapter, ShieldedBatchSwap). They spend notes of the privacy pools, so they rely on the same PLONK verifiers. deploy needs deploy.privacy and deploy.dex. No owner, no roles, nothing to hand off. requireArbSys must stay true on the real chain (ArbSys 0x64 arbChainID() == 4663). batchSwap holds escrowed intents between epochs (by design).",
+      "deploy": false,
+      "_addresses": "Robinhood Chain 4663, from packages/chain: erc5564Announcer = src/stealth.ts STEALTH_DEPLOYMENTS[4663].announcer; l2GatewayRouter / l1GatewayRouter / l1Weth = src/canonicalBridge.ts CANONICAL_BRIDGE_DEPLOYMENTS[4663] (l2.gatewayRouter, l1.gatewayRouter, l1.weth). The scripts probe each before deploying: the announcer by a simulated announce() call (never sent) that must emit the standard Announcement event; the gateway router by calculateL2TokenAddress(l1Weth) == external.weth, getGateway / defaultGateway with code, counterpartGateway() == l1GatewayRouter. erc5564Announcer zero = the send adapter emits Announcement itself; l2GatewayRouter zero = ERC-20 bridge-out disabled.",
+      "erc5564Announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "l2GatewayRouter": "0x1E324B9316138CA9a73F960213621AD1aaf01B89",
+      "l1GatewayRouter": "0x6a2E3a1e16FC29f27Ce61429746D558d656975bB",
+      "l1Weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "requireArbSys": true,
+      "batchSwap": true,
+      "batchEpochLength": 600,
+      "batchRefundDelay": 86400
+    }
+  },
+  "fees": {
+    "_comment": "Governed fee table (docs/economics/fees.md). Founder-approved starting values in bps (100 = 1%); the fee-wrapper products (BRIDGE_OFFICIAL, BRIDGE_ACROSS, STEALTH_SEND, PUBLIC_SEND, HOODLOCK_LOCK, VAULT_CREATE, VAULT_WITHDRAW) are PROPOSED starting values, changeable on /fees. Hard ceiling 100 bps per product, fixed in code. Decreases apply at once; increases and new products wait the timelock (48 h default, 24 h..14 d). Security checks have no fee and no product. All fee income reaches the FeeCollector (directly or via an OmegaFeeSink) and the 40/50/10 RevenueRouter split. stableTokens: tokens whose pairs pay SWAP_STABLE (USDG on 4663; a pair needs two stables). bridgeFeeRecipient: where partner bridges pay the fast-bridge fee; zero = the bridge OmegaFeeSink. Relay pays into an off-chain balance that only the recipient wallet can claim, so set this to the fee multisig before enabling Relay app fees; it claims and deposits into the bridge sink. paymentsProductName: FeeCollector product of the payments OmegaFeeSink (stealth / public sends, HoodLock and vault fees). wrappers: the fee wrappers on 4663 (no owner, no roles): OmegaAcrossFeeWrapper (acrossSpokePool), OmegaCanonicalWithdrawFeeWrapper (ArbSys + l2GatewayRouter; zero router = ETH only), OmegaTransferFeeRouter (erc5564Announcer). Bridge wrappers pay the bridge OmegaFeeSink, the transfer router the payments sink. Ethereum-side wrappers: deploy/ethereum.config.template.json.",
+    "deploy": true,
+    "starting": {
+      "SWAP_STANDARD": 30,
+      "SWAP_STABLE": 10,
+      "SWAP_SHIELDED": 50,
+      "POOL_DEPOSIT": 25,
+      "RELAY_MARGIN": 10,
+      "BRIDGE_FAST": 10,
+      "BRIDGE_OFFICIAL": 10,
+      "BRIDGE_ACROSS": 10,
+      "STEALTH_SEND": 10,
+      "PUBLIC_SEND": 0,
+      "HOODLOCK_LOCK": 10,
+      "VAULT_CREATE": 0,
+      "VAULT_WITHDRAW": 10
+    },
+    "stableTokens": [
+      "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+    ],
+    "privacyProductName": "omega.product.privacy.fees.v1",
+    "bridgeProductName": "omega.product.bridge.fast.v1",
+    "paymentsProductName": "omega.product.payments.fees.v1",
+    "bridgeFeeRecipient": "0x0000000000000000000000000000000000000000",
+    "productMetadataHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "wrappers": {
+      "_comment": "Addresses verified read-only on 4663: Across SpokePool (packages/chain/src/across.ts ACROSS_SPOKE_POOLS[4663]), L2GatewayRouter (canonicalBridge.ts), ERC-5564 announcer (stealth.ts). Probed again by the deploy script before the first transaction.",
+      "deploy": true,
+      "acrossSpokePool": "0xD29C85F15DF544bA632C9E25829fd29d767d7978",
+      "l2GatewayRouter": "0x1E324B9316138CA9a73F960213621AD1aaf01B89",
+      "l1GatewayRouter": "0x6a2E3a1e16FC29f27Ce61429746D558d656975bB",
+      "l1Weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "erc5564Announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "requireArbSys": true
+    }
+  }
+}

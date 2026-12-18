@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-direction="C">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — C · Proof Machine · Mobile home (prototype)</title>
+<!--@css shared/toolbar.css-->
+<!--@css C/theme.css-->
+<!--@css C/app.css-->
+<!--@css C/tape.css-->
+<style>
+.host-page{background:#cdcac1}
+.sbar{display:flex;justify-content:space-between;align-items:center;height:50px;padding:6px 30px 0 34px;font:600 15px var(--sans);flex:none}
+.sbar i{display:inline-block;width:24px;height:11px;border:1.2px solid var(--ink);border-radius:3px;position:relative}
+.sbar i::after{content:"";position:absolute;inset:1.5px 6px 1.5px 1.5px;background:var(--ink);border-radius:1px}
+.app-h{height:56px;padding:0 16px;border-top:2px solid var(--ink)}
+.acct b{font-size:24px}
+.statusl{padding:10px 16px;font-size:11px}
+.press{padding:14px 16px 0}
+.ledger{display:grid;grid-template-columns:1fr 1fr;margin:10px 16px 0;border:2px solid var(--ink)}
+.ledger div{padding:8px 10px}
+.ledger div+div{border-left:1px dashed var(--ink)}
+.ledger .k{display:block;font:600 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.ledger .n{font:400 30px/1 var(--display);padding-top:4px;display:inline-block}
+.ledger .u{font:600 10px var(--mono);margin-left:4px}
+.ledger .v{background:var(--ink);color:var(--paper)}
+.ledger .v .k{color:#cfccc3}
+.primary{margin:10px 16px 0;min-height:56px}
+.strip{margin-top:auto}
+.mtape{margin:14px 16px 0}
+.mtape ol{font-size:11px}
+.mtape li{padding:6px 0;grid-template-columns:3.6em 1fr auto;gap:8px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:2px solid var(--ink);padding:9px 4px 30px;flex:none}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--mute);font:600 9.5px var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.tabs a::before{content:"";width:12px;height:12px;border:1.5px solid currentColor}
+.tabs a[aria-current]{color:var(--ink)}
+.tabs a[aria-current]::before{background:var(--ink)}
+.home-ind{position:absolute;bottom:8px;left:50%;width:134px;height:5px;border-radius:3px;background:var(--ink);transform:translateX(-50%)}
+.sheet{padding-bottom:44px}
+html[data-state="demo"] .ledger .w .u,html[data-state="connected"] .ledger .v .u{display:none}
+</style>
+</head>
+<body class="host-page host-phone">
+<div>
+<p class="frame-cap">Mobile home · 390 × 844</p>
+<div class="phone-frame">
+  <div class="app">
+    <div class="sbar" aria-hidden="true"><span>9:41</span><i></i></div>
+    <header class="app-h">
+      <!--@raw C/symbol.svg-->
+      <button class="acct" type="button" aria-label="Switch vault or account"><b data-bind="account"></b><span data-bind="state-label"></span></button>
+      <span class="chainp" data-bind="chain"></span>
+    </header>
+    <p class="statusl" role="status"><span class="sk">Now</span><span data-bind="status"></span></p>
+    <div class="press"><div class="ccore" id="core"></div><div class="core-text"><dl class="om-dl"></dl></div></div>
+    <div class="ledger" aria-label="Balances (demo data)"><div class="v"><span class="k">Protected · vault</span><span class="n" data-bind="vault-eth"></span><span class="u">ETH</span></div><div class="w"><span class="k">Ordinary · wallet · demo</span><span class="n" data-bind="wallet-eth"></span><span class="u">ETH</span></div></div>
+    <button class="primary" type="button" data-bind="primary"><span><b data-bind="primary-label"></b><small data-bind="primary-sub"></small></span><span class="arr" aria-hidden="true">→</span></button>
+    <div class="tape mtape" aria-label="Proof tape (demo events)"><ol id="tape"></ol></div>
+    <!--@raw C/strip.html-->
+    <nav class="tabs" aria-label="Sections"><a href="#" aria-current="page">Core</a><a href="#">Explore</a><a href="#">Security</a><a href="#">Activity</a><a href="#">Profile</a></nav>
+    <span class="home-ind" aria-hidden="true"></span>
+    <!--@raw C/sheet.html-->
+  </div>
+</div>
+</div>
+<!--@js shared/engine.js-->
+<!--@js C/core.js-->
+<!--@js C/tape.js-->
+<!--@js shared/app.js-->
+<script>
+OMEGA.boot(function (O) {
+  var c = document.getElementById('core'); c.classList.add('is-compact');
+  OmegaCoreC.mount(c, { compact: true, ratio: 0.72 });
+  O.bootApp();
+  OmegaTapeC(document.getElementById('tape'), 2);
+  var map = { s: 'send', r: 'receive', w: 'swap', x: 'security' };
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var q = map[e.key.toLowerCase()]; if (q) document.querySelector('[data-quick="' + q + '"]').click();
+  });
+});
+</script>
+</body>
+</html>

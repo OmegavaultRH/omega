@@ -1,0 +1,25 @@
+{
+  "_comment": "Fork dry run only (script/deploy/fork-dryrun.sh step 8): Ethereum-side fee contracts on a LOCAL anvil fork of Ethereum. deployer = anvil dev account #0; roles are synthetic placeholders given code by the script; fees.l2FeeSink is filled from the 4663 dry-run deployment. Never use for a real network.",
+  "chainId": 1,
+  "deployer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+  "output": "deployments/fork-dryrun/1-ethereum-fees-dryrun.json",
+  "requireContractRoles": true,
+  "roles": {
+    "_comment": "Safes on ETHEREUM (not 4663). feeOwner changes the Ethereum fee table on /fees (chain 1); feeGuardian may only zero fees / cancel increases. Use different signer sets.",
+    "feeOwner": "0x5afe00000000000000000000000000000000e0f1",
+    "feeGuardian": "0x5afe00000000000000000000000000000000e0f2"
+  },
+  "fees": {
+    "_comment": "Addresses verified read-only on Ethereum (packages/chain/src/canonicalBridge.ts CANONICAL_BRIDGE_DEPLOYMENTS[4663].l1, across.ts ACROSS_SPOKE_POOLS[1]): Robinhood Chain delayed Inbox, L1GatewayRouter and its standard ERC-20 gateway, WETH, Across SpokePool. The script probes each before the first transaction. l2FeeSink: the bridge OmegaFeeSink on 4663 (an L2 address; it must hold code there).",
+    "starting": {
+      "BRIDGE_OFFICIAL": 10,
+      "BRIDGE_ACROSS": 10
+    },
+    "l2FeeSink": "0x5afe00000000000000000000000000000000e0f3",
+    "inbox": "0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D",
+    "l1GatewayRouter": "0x6a2E3a1e16FC29f27Ce61429746D558d656975bB",
+    "standardGateway": "0x85001CC4867C5e1C22dA4B79BB8852B9e2a06da0",
+    "weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+    "acrossSpokePool": "0x5c7BCd6E7De5423a257D81B442095A1a6ced35C5"
+  }
+}

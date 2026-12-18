@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-direction="B">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — B · Private World · Extension popup (prototype)</title>
+<!--@css shared/toolbar.css-->
+<!--@css B/theme.css-->
+<!--@css B/app.css-->
+<style>
+.plan .bcore{width:364px;margin:0 auto}
+.bcore.is-compact .c-k{font-size:10.5px}
+</style>
+</head>
+<body class="host-page">
+<div>
+<p class="frame-cap">Extension popup · 380 × 600</p>
+<div class="popup-frame">
+  <div class="app">
+    <header class="app-h">
+      <!--@raw B/symbol.svg-->
+      <button class="acct" type="button" aria-label="Switch vault or account"><b data-bind="account"></b><span data-bind="state-label"></span></button>
+      <span class="chainp" data-bind="chain"></span>
+      <span class="demo-tag">DEMO</span>
+    </header>
+    <p class="statusl" role="status"><span class="sk">Now</span><span data-bind="status"></span></p>
+    <div class="plan"><div class="bcore" id="core"></div><div class="core-text"><dl class="om-dl"></dl></div></div>
+    <button class="primary" type="button" data-bind="primary"><span><b data-bind="primary-label"></b><small data-bind="primary-sub"></small></span><span class="arr" aria-hidden="true">→</span></button>
+    <!--@raw B/quick.html-->
+    <!--@raw B/sheet.html-->
+  </div>
+</div>
+</div>
+<!--@js shared/engine.js-->
+<!--@js B/core.js-->
+<!--@js shared/app.js-->
+<script>
+OMEGA.boot(function (O) {
+  var c = document.getElementById('core'); c.classList.add('is-compact');
+  OmegaCoreB.mount(c, { compact: true });
+  O.bootApp();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "_comment": "OMEGA Ethereum-side fee contracts TEMPLATE (chain 1). A SEPARATE phase after the Robinhood Chain deployment: copy to deploy/ethereum.config.json, fill the roles with Safes on Ethereum and fees.l2FeeSink with bridgeFeeSink from deployments/4663-mainnet.json. Deploys OmegaL1FeeForwarder (ownerless; bridges collected fees to the 4663 bridge OmegaFeeSink), an Ethereum OmegaFeeConfig (same code, same 1% ceiling and timelock rules; owner = roles.feeOwner) with products BRIDGE_OFFICIAL and BRIDGE_ACROSS, OmegaL1BridgeFeeWrapper (official-bridge deposits) and, when fees.acrossSpokePool is non-zero, an OmegaAcrossFeeWrapper. See docs/economics/fees.md \u00a78 and docs/deployment/mainnet-runbook.md.",
+  "chainId": 1,
+  "deployer": "0x0000000000000000000000000000000000000000",
+  "output": "deployments/1-ethereum-fees.json",
+  "requireContractRoles": true,
+  "roles": {
+    "_comment": "Safes on ETHEREUM (not 4663). feeOwner changes the Ethereum fee table on /fees (chain 1); feeGuardian may only zero fees / cancel increases. Use different signer sets.",
+    "feeOwner": "0x0000000000000000000000000000000000000000",
+    "feeGuardian": "0x0000000000000000000000000000000000000000"
+  },
+  "fees": {
+    "_comment": "Addresses verified read-only on Ethereum (packages/chain/src/canonicalBridge.ts CANONICAL_BRIDGE_DEPLOYMENTS[4663].l1, across.ts ACROSS_SPOKE_POOLS[1]): Robinhood Chain delayed Inbox, L1GatewayRouter and its standard ERC-20 gateway, WETH, Across SpokePool. The script probes each before the first transaction. l2FeeSink: the bridge OmegaFeeSink on 4663 (an L2 address; it must hold code there).",
+    "starting": {
+      "BRIDGE_OFFICIAL": 10,
+      "BRIDGE_ACROSS": 10
+    },
+    "l2FeeSink": "0x0000000000000000000000000000000000000000",
+    "inbox": "0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D",
+    "l1GatewayRouter": "0x6a2E3a1e16FC29f27Ce61429746D558d656975bB",
+    "standardGateway": "0x85001CC4867C5e1C22dA4B79BB8852B9e2a06da0",
+    "weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+    "acrossSpokePool": "0x5c7BCd6E7De5423a257D81B442095A1a6ced35C5"
+  }
+}

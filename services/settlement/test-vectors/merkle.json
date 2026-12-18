@@ -1,0 +1,85 @@
+{
+  "description": "RewardDistributor Merkle vectors. leaf = keccak256(bytes.concat(keccak256(abi.encode(chainid, distributor, epoch, account, asset, amount)))); node = keccak256(sorted pair). Leaf hashes and roots cross-checked with Foundry cast at generation time.",
+  "generatedBy": "services/settlement/scripts/vectors.ts",
+  "castVersion": "cast Version: 1.10.1",
+  "cases": [
+    {
+      "name": "anvil-5-leaves-2-assets",
+      "chainId": "31337",
+      "distributor": "0x0000000000000000000000000000000000000d15",
+      "epoch": "2900",
+      "root": "0x5c2b5b490f8d27a0bf1c9d6c7c6c7aa922b778e2ffcad4cc233799c2e27e6167",
+      "leaves": [
+        {
+          "account": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+          "asset": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+          "amount": "250",
+          "leaf": "0xc65eee58270216a6d33c38f31aa2fee97ea68d3f9007aca3d029eb3e9da9f7d5",
+          "proof": [
+            "0xae365d2e3ae8e01eb92181897796ab301572c3e1903737c577085393df280969",
+            "0x306e5d0bdbb85af973c66b8d0a592527d3024ecdc264e740b6a783ddb3d88150",
+            "0xe1ed2547b5c316538c93943fd5c6747748159d3fad5b9d6e89825633b21cc742"
+          ]
+        },
+        {
+          "account": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc",
+          "asset": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+          "amount": "750",
+          "leaf": "0xae365d2e3ae8e01eb92181897796ab301572c3e1903737c577085393df280969",
+          "proof": [
+            "0xc65eee58270216a6d33c38f31aa2fee97ea68d3f9007aca3d029eb3e9da9f7d5",
+            "0x306e5d0bdbb85af973c66b8d0a592527d3024ecdc264e740b6a783ddb3d88150",
+            "0xe1ed2547b5c316538c93943fd5c6747748159d3fad5b9d6e89825633b21cc742"
+          ]
+        },
+        {
+          "account": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
+          "asset": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+          "amount": "1",
+          "leaf": "0xe1ed2547b5c316538c93943fd5c6747748159d3fad5b9d6e89825633b21cc742",
+          "proof": [
+            "0x9f4215df29d4b893af33906a95a3c59cccdebbd2a7886ff96068c9deb5891f7f"
+          ]
+        },
+        {
+          "account": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+          "asset": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "amount": "1000000000000000000",
+          "leaf": "0x045e1eff7c10fe18f98291ee1ba55c2d8186c8633d1e5efd1c71c3dd907062a9",
+          "proof": [
+            "0x6dc8ef489128f1a51ec9fc63545f605088301d8cac2c736da590d8a5cb859595",
+            "0xbe94bcdf0df83f296404288e9536d6933593b6f0b949bb6dd8d34a1e48e7ae4b",
+            "0xe1ed2547b5c316538c93943fd5c6747748159d3fad5b9d6e89825633b21cc742"
+          ]
+        },
+        {
+          "account": "0x15d34aaf54267db7d7c367839aaf71a00a2c6a65",
+          "asset": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "amount": "123456789012345678901234567890",
+          "leaf": "0x6dc8ef489128f1a51ec9fc63545f605088301d8cac2c736da590d8a5cb859595",
+          "proof": [
+            "0x045e1eff7c10fe18f98291ee1ba55c2d8186c8633d1e5efd1c71c3dd907062a9",
+            "0xbe94bcdf0df83f296404288e9536d6933593b6f0b949bb6dd8d34a1e48e7ae4b",
+            "0xe1ed2547b5c316538c93943fd5c6747748159d3fad5b9d6e89825633b21cc742"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "single-leaf-4663",
+      "chainId": "4663",
+      "distributor": "0x00000000000000000000000000000000000000d1",
+      "epoch": "2914",
+      "root": "0x06885c2762fbf8bae5c9bdbd171354c61c2d0e9c7238a2b3a82c2ea95939dca6",
+      "leaves": [
+        {
+          "account": "0x000000000000000000000000000000000000000a",
+          "asset": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+          "amount": "1",
+          "leaf": "0x06885c2762fbf8bae5c9bdbd171354c61c2d0e9c7238a2b3a82c2ea95939dca6",
+          "proof": []
+        }
+      ]
+    }
+  ]
+}

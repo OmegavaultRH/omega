@@ -1,0 +1,6 @@
+# Stack size: ML-DSA-65 verify (fips204 0.5.0) needs between 120 KiB and 128 KiB of wasm stack
+# (measured by bench/ink-estimate.mjs: 122880 traps, 131072 works). 192 KiB gives a 1.5x margin while
+# keeping the initial footprint at 4 pages (default rustc stack of 1 MiB => 17 pages, each one
+# priced by Stylus' memory model). Stack overflow traps (out-of-bounds), which reverts the call.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "link-arg=-zstack-size=196608"]

@@ -1,0 +1,14 @@
+# Red team round 4 (2026-12): symbolic tests run with halmos 0.3.3 (pip install halmos==0.3.3).
+# Separate Foundry root so the main `forge build` / `forge test` in contracts/ never compile these, and halmos only
+# compiles what the symbolic tests import. Run:  cd contracts/halmos && halmos --solver-timeout-assertion 0
+[profile.default]
+src = "test"
+test = "test"
+out = "out"
+libs = ["../lib"]
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+allow_paths = [".."]
+remappings = ["forge-std/=../lib/forge-std/src/", "omega/=../src/"]

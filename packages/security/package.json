@@ -1,0 +1,20 @@
+{
+  "name": "@omega/security",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.0",
+    "@omega/chain": "workspace:*",
+    "@omega/crypto": "workspace:*",
+    "@omega/domain": "workspace:*",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "$comment": "Input of scripts/build-logos.mjs. Every entry is checked on chain by ADDRESS (code, symbol, decimals) before its logo is stored. logo \"launchpad\": the logo the creator set on chain at launch (Pons token logo()), only when the launch record and its deployer match the pinned values, the on-chain logo URI equals the pinned ipfs:// CID and the downloaded bytes hash to that CID. Logos are used only to identify the token; trademarks belong to their owners.",
+  "ipfsGateway": "https://gateway.pinata.cloud/ipfs/",
+  "lists": {
+    "uniswap": "https://tokens.uniswap.org",
+    "robinhood": "https://api.robinhood.com/rhj/assets"
+  },
+  "tokens": [
+    { "chainId": 4663, "address": "native", "symbol": "ETH", "name": "Ether", "decimals": 18, "kind": "native", "logo": "eth" },
+    { "chainId": 4663, "address": "0x0bd7d308f8e1639fab988df18a8011f41eacad73", "symbol": "WETH", "name": "Wrapped Ether", "decimals": 18, "kind": "crypto", "logo": "weth" },
+    { "chainId": 4663, "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168", "symbol": "USDG", "name": "Global Dollar", "decimals": 6, "kind": "crypto", "logo": "usdg", "list": "uniswap" },
+    { "chainId": 4663, "address": "0xcec185eb182c47d1ba1efc84e6959e18cd620be4", "symbol": "cbBTC", "name": "Coinbase Wrapped BTC", "decimals": 8, "kind": "crypto", "logo": "uniswap", "list": "uniswap" },
+    { "chainId": 4663, "address": "0x39dbed3a2bd333467115de45665cc57f813c4571", "symbol": "PONS", "name": "Pons", "decimals": 18, "kind": "crypto", "logo": "uniswap", "list": "uniswap" },
+    { "chainId": 4663, "address": "0x32003cc8357938bcf615c1222a349c58f2b30698", "symbol": "W0G", "name": "Wrapped 0G", "decimals": 18, "kind": "crypto", "logo": "uniswap", "list": "uniswap" },
+    { "chainId": 4663, "address": "0xe77d354898a44808ff3999947002785cd727bed5", "symbol": "SFI", "name": "Spice", "decimals": 18, "kind": "crypto", "logo": "uniswap", "list": "uniswap" },
+    { "chainId": 4663, "address": "0x020bfc650a365f8bb26819deaabf3e21291018b4", "symbol": "CASHCAT", "name": "Cash Cat", "decimals": 18, "kind": "crypto", "logo": "uniswap", "list": "uniswap" },
+    { "chainId": 4663, "address": "0xd5bf43f29bf7aa5bb42ae9e217b84b86eb7a4b94", "symbol": "LOCK", "name": "HoodLock", "decimals": 18, "kind": "crypto", "logo": "launchpad", "launchpad": { "id": "pons-v1", "factory": "0xa5aab3f0c6eeadf30ef1d3eb997108e976351feb", "deployer": "0x79c1230cab12d53d040f5fe1f5279e1a481ccea2", "logoUri": "ipfs://bafkreid2bcixtpbszemr5fpsmirgzyfie34svprz7iwqeibzilky5lrmme", "issuerCheck": { "contract": "0xd0f7d8c6e9f6d80c297bebe4f7fd1b9c8125c32f", "function": "admin", "note": "HoodLock RobinhoodLocker admin() is the LOCK deployer" } } },
+    { "chainId": 4663, "address": "0xaf3d76f1834a1d425780943c99ea8a608f8a93f9", "symbol": "AAPL", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x12f190a9f9d7d37a250758b26824b97ce941bf54", "symbol": "AMZN", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x86923f96303d656e4aa86d9d42d1e57ad2023fdc", "symbol": "AMD", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x156e175dd063a8ce274c50654ef40e0032b3fbcf", "symbol": "AVGO", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x6330d8c3178a418788df01a47479c0ce7ccf450b", "symbol": "COIN", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xdf0992e440dd0be65bd8439b609d6d4366bf1cb5", "symbol": "CRCL", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x1b0e319c6a659f002271b69db8a7df2f911c153e", "symbol": "GME", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x2e0847e8910a9732eb3fb1bb4b70a580adad4fe3", "symbol": "GOOGL", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xc0d6457c16cc70d6790dd43521c899c87ce02f35", "symbol": "META", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xe93237c50d904957cf27e7b1133b510c669c2e74", "symbol": "MSFT", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xec262a75e413fafd0df80480274532c79d42da09", "symbol": "MSTR", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xe0444ef8bf4ed74f74fd73686e2ddf4c1c5591e8", "symbol": "NFLX", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec", "symbol": "NVDA", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xb0992820e760d836549ba69bc7598b4af75dee03", "symbol": "ORCL", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x894e1ec2d74ffe5aef8dc8a9e84686accb964f2a", "symbol": "PLTR", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xd5f3879160bc7c32ebb4dc785f8a4f505888de68", "symbol": "QQQ", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x117cc2133c37b721f49de2a7a74833232b3b4c0c", "symbol": "SPY", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x322f0929c4625ed5bad873c95208d54e1c003b2d", "symbol": "TSLA", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0x58ffe4a942d3885baa22d7520691f611ef09e7aa", "symbol": "TSM", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 4663, "address": "0xc9a981fee1f9dec688bb123ccdecc63d0debfc4e", "symbol": "GLD", "kind": "stock", "logo": "robinhood", "list": "robinhood" },
+    { "chainId": 1, "address": "native", "symbol": "ETH", "name": "Ether", "decimals": 18, "kind": "native", "logo": "eth" },
+    { "chainId": 1, "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", "symbol": "WETH", "name": "Wrapped Ether", "decimals": 18, "kind": "crypto", "logo": "uniswap", "list": "uniswap" },
+    { "chainId": 1, "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "symbol": "USDC", "name": "USD Coin", "decimals": 6, "kind": "crypto", "logo": "uniswap", "list": "uniswap" },
+    { "chainId": 1, "address": "0xe343167631d89b6ffc58b88d6b7fb0228795491d", "symbol": "USDG", "name": "Global Dollar", "decimals": 6, "kind": "crypto", "logo": "usdg", "list": "uniswap" },
+    { "chainId": 1, "address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf", "symbol": "cbBTC", "name": "Coinbase Wrapped BTC", "decimals": 8, "kind": "crypto", "logo": "uniswap", "list": "uniswap" }
+  ],
+  "sharedLogos": {
+    "eth": { "url": "https://ethereum.org/images/assets/eth-diamond-purple.png", "publisher": "ethereum.org (Ethereum Foundation) brand assets page, https://ethereum.org/assets/", "license": "Ethereum brand asset offered for download on ethereum.org/assets; used unmodified (resized) to identify ETH only." },
+    "weth": { "chainId": 1, "address": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", "list": "uniswap", "note": "WETH on Robinhood Chain uses the Ethereum WETH logo from the Uniswap default token list." },
+    "usdg": { "chainId": 4663, "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168", "list": "uniswap" }
+  }
+}

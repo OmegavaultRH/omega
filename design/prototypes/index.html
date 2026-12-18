@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — visual directions · comparison board (internal)</title>
+<style>
+:root{--bg:#e4e3df;--ink:#161616;--mute:#55554f;--line:#c4c3bd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 system-ui,-apple-system,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{font:600 15px/1 system-ui;margin:0;letter-spacing:.02em}
+header p{margin:0;color:var(--mute);font-size:12.5px}
+.ctl{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.ctl button{font:500 12px system-ui;border:1px solid var(--line);background:#f4f3f0;padding:6px 10px;border-radius:6px;cursor:pointer}
+.ctl button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:20px 28px 60px}
+section.dir{margin-bottom:34px}
+.dir h2{font:600 18px/1.2 system-ui;margin:0 0 2px}
+.dir .sub{color:var(--mute);margin:0 0 12px;max-width:110ch}
+.row{display:flex;gap:18px;align-items:flex-start;overflow-x:auto;padding-bottom:6px}
+figure{margin:0;flex:none}
+figcaption{display:flex;justify-content:space-between;gap:12px;font:500 11.5px system-ui;color:var(--mute);margin-top:6px}
+figcaption a{color:var(--ink)}
+.frame{position:relative;overflow:hidden;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.12)}
+.frame iframe{border:0;display:block;transform-origin:0 0;position:absolute;left:0;top:0}
+.f-hero{width:720px;height:450px}.f-hero iframe{width:1440px;height:900px;transform:scale(.5)}
+.f-ext{width:285px;height:450px;border-radius:8px}.f-ext iframe{width:380px;height:600px;transform:scale(.75)}
+.f-mob{width:208px;height:450px;border-radius:24px}.f-mob iframe{width:390px;height:844px;transform:scale(.5333)}
+table{border-collapse:collapse;width:100%;max-width:1260px;background:#f4f3f0;margin-top:8px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{font:600 12px system-ui;background:#ebeae6}
+td.s{font:600 18px system-ui;text-align:center;width:46px}
+td small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4}
+.tot td{font-weight:600}
+.note{max-width:1260px;color:var(--mute);font-size:13px}
+h3{font:600 16px system-ui;margin:34px 0 4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>OMEGA · three directions × three surfaces</h1>
+  <p>Internal design board. All figures are DEMO data. Open any prototype for its own state toolbar, keyboard orbit and motion toggle.</p>
+  <div class="ctl" role="group" aria-label="State for all prototypes">
+    <button data-s="demo" aria-pressed="true">No wallet · demo</button><button data-s="connected">Connected · no vault</button><button data-s="pending">Deposit pending</button><button data-s="final">Deposit final</button><button data-s="risk">Risk detected</button>
+    <button id="mo" aria-pressed="false">Reduced motion</button>
+  </div>
+</header>
+<main>
+  <section class="dir" id="A">
+    <h2>A — The Invisible Architecture</h2>
+    <p class="sub">Graphite optical instrument. Core = layered disc: opaque vault lens inside a translucent wallet layer, a transit track for pending/settled value and a machined bezel that turns to the focused destination. Signal: cool green, only for focus and the one-time settlement closure. Risk = an inverted notch, not a colour.</p>
+    <div class="row" data-dir="A-invisible-architecture"></div>
+  </section>
+  <section class="dir" id="B">
+    <h2>B — The Private World</h2>
+    <p class="sub">Paper and ink, drawn as an architectural plan. Core = the only room with solid walls (vault); destinations are rooms around a corridor; the ordinary wallet is the open, unwalled courtyard. Deposits wait in the doorway; the door closes after finality. Signal: vermilion, for routes and the risk footnote.</p>
+    <div class="row" data-dir="B-private-world"></div>
+  </section>
+  <section class="dir" id="C">
+    <h2>C — The Proof Machine</h2>
+    <p class="sub">Ink on paper, a printing press. Core = a unit lattice: one cell = 0.1 ETH. Wallet cells are outlined, vault cells are inked, transit cells are hatched and are never inked before finality. Index tabs are the orbit; a proof tape prints events. Signal: amber, only for findings.</p>
+    <div class="row" data-dir="C-proof-machine"></div>
+  </section>
+
+  <h3>Scoring (1–5, honest, after two improvement passes)</h3>
+  <table>
+    <thead><tr><th>Direction</th><th>Originality</th><th></th><th>Clarity</th><th></th><th>Accessibility</th><th></th><th>Performance</th><th></th><th>Feasibility</th><th></th><th>Σ</th></tr></thead>
+    <tbody>
+      <tr><td><b>A</b> Invisible Architecture</td>
+        <td class="s">3</td><td><small>Layered lens + turning bezel is refined, but a dark radial dial is the most familiar idiom of the three (watch faces, crypto dashboards).</small></td>
+        <td class="s">4</td><td><small>Protected number is unmistakable at the centre; wallet layer reads as “outside”. Curved labels are small on desktop.</small></td>
+        <td class="s">4</td><td><small>HTML text ≥ 8:1. Risk is shape + text, not colour. SVG curved labels (9.5 units) are decorative duplicates of the readout.</small></td>
+        <td class="s">5</td><td><small>SVG only, ~50 KB inline. 0 fps idle; pending dashes throttled to ~14 fps; 0 frames when hidden.</small></td>
+        <td class="s">5</td><td><small>One SVG component; ports directly to React and react-native-svg. Scales to any balance.</small></td>
+        <td class="s">21</td></tr>
+      <tr><td><b>B</b> Private World</td>
+        <td class="s">5</td><td><small>An architectural plan as the wallet home is unusual and memorable; walls = protection, courtyard = exposure is a true metaphor, not decoration.</small></td>
+        <td class="s">3</td><td><small>Needs one beat of learning (legend). Vault number is small in the popup; five fixed rooms crowd at 380 px.</small></td>
+        <td class="s">4</td><td><small>Text ≥ 5.1:1, rooms are large touch targets, keyboard route + zoom. Italic serif hints at 12–13 px are the weakest reading.</small></td>
+        <td class="s">5</td><td><small>SVG only, no ambient loop at all; motion only on input or state change.</small></td>
+        <td class="s">3</td><td><small>Plan geometry is hand-fitted to 5 destinations; more vaults, localisation and long labels need a layout engine.</small></td>
+        <td class="s">20</td></tr>
+      <tr><td><b>C</b> Proof Machine</td>
+        <td class="s">4</td><td><small>Unit lattice + press + proof tape is specific to Omega's “proof” story. Print/brutalist styling itself is common on the web now.</small></td>
+        <td class="s">5</td><td><small>Amounts are countable (1 cell = 0.1 ETH), and hatched vs inked makes pending vs final impossible to confuse. Tape gives history.</small></td>
+        <td class="s">4</td><td><small>Text ≥ 6:1, amber never carries text. Canvas needs the aria-label + text view (both provided). 9.5 px mono captions are small.</small></td>
+        <td class="s">4</td><td><small>Canvas 2D full redraw per frame; 0 fps idle and hidden, but 60 fps while the pointer is over the press.</small></td>
+        <td class="s">4</td><td><small>Canvas → needs Skia/SVG on mobile. Fixed 0.1 ETH cells do not scale to large balances; needs an adaptive unit (×10ⁿ, labelled).</small></td>
+        <td class="s">21</td></tr>
+    </tbody>
+  </table>
+  <p class="note"><b>Recommendation:</b> hybrid A + C. Use A's layered disc as the Core object in the extension and mobile app (compact, radial orbit, calm, cheap), and C's printing grammar everywhere state and proof are shown: hatched = in transit, inked = final, unit lattice in Activity/Proof and on the website's Proof Machine chapter, proof tape, receipt. One accent: amber for attention/risk only. Final states close in ink or silver, never green, so the product never paints a “false green guarantee”. Borrow B's room-zoom portal for the website exploration map and its walls-vs-courtyard metaphor for the Privacy Lab. Details in NOTES.md.</p>
+</main>
+<script>
+(function () {
+  var surf = [['hero', 'f-hero', 'Hero · 1440×900 (50%)'], ['extension', 'f-ext', 'Extension · 380×600 (75%)'], ['mobile', 'f-mob', 'Mobile · 390×844 (53%)']];
+  var state = 'demo', reduced = false;
+  document.querySelectorAll('.row').forEach(function (row) {
+    surf.forEach(function (s) {
+      var f = document.createElement('figure');
+      f.innerHTML = '<div class="frame ' + s[1] + '"><iframe title="' + row.dataset.dir + ' ' + s[0] + '" data-src="' + row.dataset.dir + '/' + s[0] + '.html"></iframe></div><figcaption><span>' + s[2] + '</span><a href="' + row.dataset.dir + '/' + s[0] + '.html" target="_blank" rel="noopener">open ↗</a></figcaption>';
+      row.appendChild(f);
+    });
+  });
+  function load() {
+    document.querySelectorAll('iframe').forEach(function (i) { i.src = i.dataset.src + '?bar=0&state=' + state + (reduced ? '&motion=off' : ''); });
+  }
+  document.querySelectorAll('[data-s]').forEach(function (b) {
+    b.onclick = function () { state = b.dataset.s; document.querySelectorAll('[data-s]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); load(); };
+  });
+  document.getElementById('mo').onclick = function () { reduced = !reduced; this.setAttribute('aria-pressed', reduced); load(); };
+  load();
+})();
+</script>
+</body>
+</html>

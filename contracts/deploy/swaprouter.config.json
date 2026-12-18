@@ -1,0 +1,29 @@
+{
+  "_comment": "OMEGA swap router ADD-ON for Robinhood Chain (4663): one OmegaSwapRouter (src/dex/OmegaSwapRouter.sol) next to the EXISTING core deployment. It makes Omega-fee swaps live without waiting for the universal adapter's venue timelock: its initial venues are enabled in the constructor (public in the deployment transaction), later additions wait 2 days. The fee rate is the deployed OmegaFeeConfig's SWAP_STANDARD / SWAP_STABLE (30 / 10 bps, governed); every fee goes to the deployed, ownerless PAYMENTS OmegaFeeSink, which anyone flushes into the FeeCollector -> 40/50/10. No core contract changes and no founder action are needed. The constructor also creates an OmegaPonsV2Venue bound to the router (the deployed one answers only the universal adapter). deployer: any funded account that holds no role (the synthetic 0x..de91 value is for the preview plan only). Plan: node script/deploy/plan.mjs --swaprouter --config deploy/swaprouter.config.json --deployer <addr> --core-deployment deployments/4663/omega.json.",
+  "chainId": 4663,
+  "deployer": "0x0000000000000000000000000000000000000000",
+  "coreDeployment": "deployments/4663/omega.json",
+  "output": "deployments/4663-swaprouter.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "admin: DEFAULT_ADMIN of the router (may grant VENUE_MANAGER_ROLE to propose a venue, which then waits venueDelay, and VENUE_GUARDIAN_ROLE to remove one at once). No role can move user funds or change the fee. feeOwner: owner of the deployed OmegaFeeConfig, listed so the script refuses a deployer equal to it.",
+    "admin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeOwner": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c"
+  },
+  "swapRouter": {
+    "feeDestination": "paymentsFeeSink",
+    "weth": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+    "stableAssets": ["0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"],
+    "venueDelay": 172800,
+    "_venues": "kind 0 = Uniswap v3 SwapRouter02, 1 = Uniswap v4 PoolManager, 3 = v4 hook, 4 = Uniswap v2 factory. codehash = extcodehash read on the live RPC 2026-12-16; the plan refuses to run if one changed.",
+    "venues": [
+      { "name": "Uniswap v3 SwapRouter02", "address": "0xCaf681a66D020601342297493863E78C959E5cb2", "kind": 0, "codehash": "0x6f36c378e272c6324c48f045182bcb54bd8ad654cf9ebd42e8893d52c4cb25dc" },
+      { "name": "Uniswap v4 PoolManager", "address": "0x8366a39CC670B4001A1121B8F6A443A643e40951", "kind": 1, "codehash": "0xbd3881180b547f5fe817545743cfb4343e96b1bc6640dcd70c106b0066e95626" },
+      { "name": "Uniswap v2 factory", "address": "0x8bcEaA40B9AcdfAedF85AdF4FF01F5Ad6517937f", "kind": 4, "codehash": "0xbab145d02e7005f0d84c6c1639d39b799b0ea16df99ebbdaf5a14d9da820b4e0" },
+      { "name": "Pons v3 hook", "address": "0xB496109611aAFb4F4B3792fff19F7bc80e5D65Cc", "kind": 3, "codehash": "0x61fa145e6ac398e39a3c741639470756621a86df93a333b59f7ab2a73d24bb45" },
+      { "name": "Pons v2 hook (graduated)", "address": "0xE5e702641Ea86F4ae6cC3cDaeD2B886f976Be044", "kind": 3, "codehash": "0xc21b1e6c1b45403e81a581f22ed6d9c747997af1cfdac1b1dc9f4b1d346a10db" }
+    ],
+    "ponsV2Factory": "0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e",
+    "ponsV2FactoryCodehash": "0x89a27da6f703e0a7cdd4f233e7cb57604ff75b164530962d3ff7cf8483a67d84"
+  }
+}

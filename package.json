@@ -1,0 +1,34 @@
+{
+  "name": "omega",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.17.0",
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run",
+    "test:contracts": "cd contracts && ~/.foundry/bin/forge test",
+    "build": "pnpm -r --if-present build",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "dev:marketing": "pnpm --filter @omega/marketing dev",
+    "dev:web": "pnpm --filter @omega/web dev",
+    "dev:docs": "pnpm --filter @omega/docs dev",
+    "dev:ops": "pnpm --filter @omega/ops dev",
+    "build:extension": "pnpm --filter @omega/extension build",
+    "package:extension:firefox": "pnpm --filter @omega/extension package:firefox",
+    "dev:api": "pnpm --filter @omega/api start",
+    "dev:monitoring": "pnpm --filter @omega/monitoring serve",
+    "dev:relayer": "pnpm --filter @omega/relayer start",
+    "index:hoodlock": "pnpm --filter @omega/indexer index",
+    "settlement:run": "pnpm --filter @omega/settlement epochs",
+    "e2e:economics": "node tests/e2e/economics.e2e.mjs",
+    "e2e:launch": "vitest run services/api/src/launch.anvil.test.ts services/api/src/launch.test.ts",
+    "a11y": "node tests/a11y/audit.mjs",
+    "test:mobile": "cd apps/mobile && npx tsc --noEmit -p . && npx vitest run"
+  },
+  "devDependencies": {
+    "@noble/post-quantum": "0.8.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}

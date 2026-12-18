@@ -1,0 +1,165 @@
+# Native builds of the mobile app (apps/mobile). Manual only: Actions → "Mobile build" → Run workflow.
+#
+# Without any secrets it produces:
+#   - Android: a release APK and AAB signed with the debug key (installable for testing; Google Play needs the upload
+#     key below), plus the JS tests and the Hermes bundles.
+#   - iOS: a Release build for the iOS Simulator (.app, unsigned) and an unsigned device build that proves the app
+#     compiles for iPhone. App Store upload needs Apple signing.
+#
+# Optional repository secrets (Settings → Secrets and variables → Actions). None are required for the workflow to run:
+#   ANDROID_UPLOAD_KEYSTORE_BASE64   base64 of the Play upload keystore (.jks)
+#   ANDROID_UPLOAD_KEYSTORE_PASSWORD
+#   ANDROID_UPLOAD_KEY_ALIAS
+#   ANDROID_UPLOAD_KEY_PASSWORD
+# With all four set, the AAB and APK are signed with the upload key and the AAB can be uploaded to Google Play.
+name: Mobile build
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which platform to build
+        type: choice
+        options: [both, android, ios]
+        default: both
+permissions:
+  contents: read
+concurrency:
+  group: mobile-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  js:
+    name: JS tests and bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx expo export --platform ios --output-dir dist-ios
+      - run: npx expo export --platform android --output-dir dist-android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omega-mobile-js-bundles
+          path: |
+            apps/mobile/dist-ios
+            apps/mobile/dist-android
+          retention-days: 14
+
+  android:
+    name: Android APK + AAB
+    needs: js
+    if: inputs.platform == 'both' || inputs.platform == 'android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - run: npm ci --no-audit --no-fund
+      - name: Generate the native Android project
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: Use the Play upload key (only when the secrets are set)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "No upload key secrets: release builds are signed with the debug key (testing only, not for Google Play)."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          {
+            echo ""
+            echo "android {"
+            echo "  signingConfigs {"
+            echo "    upload {"
+            echo "      storeFile file(System.getenv('OMEGA_UPLOAD_KEYSTORE'))"
+            echo "      storePassword System.getenv('OMEGA_UPLOAD_KEYSTORE_PASSWORD')"
+            echo "      keyAlias System.getenv('OMEGA_UPLOAD_KEY_ALIAS')"
+            echo "      keyPassword System.getenv('OMEGA_UPLOAD_KEY_PASSWORD')"
+            echo "    }"
+            echo "  }"
+            echo "  buildTypes { release { signingConfig signingConfigs.upload } }"
+            echo "}"
+          } >> android/app/build.gradle
+          {
+            echo "OMEGA_UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks"
+            echo "OMEGA_UPLOAD_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "OMEGA_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
+            echo "OMEGA_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build release APK and AAB
+        working-directory: apps/mobile/android
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omega-mobile-android
+          path: |
+            apps/mobile/android/app/build/outputs/apk/release/*.apk
+            apps/mobile/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14
+
+  ios:
+    name: iOS (simulator .app + unsigned device build)
+    needs: js
+    if: inputs.platform == 'both' || inputs.platform == 'ios'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Generate the native iOS project and install pods
+        run: npx expo prebuild --platform ios --clean
+      - name: Find the workspace and scheme
+        id: ws
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "workspace=$WS" >> "$GITHUB_OUTPUT"
+          echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
+      - name: Release build for the iOS Simulator (no signing)
+        run: |
+          xcodebuild -workspace "${{ steps.ws.outputs.workspace }}" -scheme "${{ steps.ws.outputs.scheme }}" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build
+          cd build/sim/Build/Products/Release-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/omega-ios-simulator.zip" *.app
+      - name: Unsigned Release build for iPhone (proves it compiles for devices; not installable)
+        run: |
+          xcodebuild -workspace "${{ steps.ws.outputs.workspace }}" -scheme "${{ steps.ws.outputs.scheme }}" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omega-mobile-ios-simulator
+          path: omega-ios-simulator.zip
+          retention-days: 14

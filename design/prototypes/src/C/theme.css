@@ -1,0 +1,58 @@
+/* Direction C — THE PROOF MACHINE · ink on paper, unit lattice press, amber signal */
+:root{
+  --paper:#f1efe8; --paper2:#e6e3d9; --ink:#0f0f0e; --mute:#55524b; --line:rgba(15,15,14,.18); --line2:rgba(15,15,14,.5);
+  --amber:#e9a23b; --amber-ink:#7a4a00;
+  --display:"DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif;
+  --sans:"Helvetica Neue",system-ui,-apple-system,sans-serif;
+  --mono:Menlo,"SF Mono",ui-monospace,"PT Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 5px var(--amber)}
+.mono{font:600 10.5px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.demo-tag{font:700 9.5px/1 var(--mono);letter-spacing:.12em;padding:3px 5px;background:var(--ink);color:var(--paper)}
+.sym{display:inline-block}
+.sym .s-cells rect{fill:var(--ink)}
+.sym .s-cells .s-core{fill:var(--amber)}
+
+/* ---------- Core: press ---------- */
+.ccore{position:relative;width:100%;user-select:none;-webkit-user-select:none}
+.ctabs{display:flex;gap:3px;position:relative;z-index:1;margin-bottom:-1px}
+.ctab{flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 9px 6px;background:var(--paper2);border:1px solid var(--ink);border-bottom:1px solid var(--ink);cursor:pointer;text-align:left;min-width:0;transition:background .15s,transform .15s}
+.ctab-n{font:700 9.5px var(--mono);letter-spacing:.08em;color:var(--mute)}
+.ctab-l{font:400 18px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ctab:hover{background:var(--paper)}
+.ctab.is-focus{background:var(--paper);border-bottom-color:var(--paper)}
+.ctab.is-open{background:var(--ink);color:var(--paper);border-bottom-color:var(--ink)}
+.ctab.is-open .ctab-n{color:var(--paper2)}
+.ctab.is-risk{background:var(--amber)}
+.ctab.is-risk .ctab-n{color:var(--ink)}
+.ctab.is-risk .ctab-l::after{content:" ●";font-size:.6em;vertical-align:middle}
+.ctab:focus-visible{outline-offset:-4px;box-shadow:none}
+.cbed{position:relative;border:1px solid var(--ink);background:var(--paper)}
+.ccanvas{display:block}
+.cvault-hit{position:absolute;background:none;border:0;cursor:zoom-in;padding:0}
+.cvault-hit:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.ccap{display:flex;gap:14px;align-items:center;margin:8px 0 0;font:600 10px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ccap-k{color:var(--ink);white-space:nowrap}
+.ccap-d{margin-left:auto;background:var(--ink);color:var(--paper);padding:3px 5px}
+.ccore.is-compact .ctab{padding:6px 5px 5px}
+.ccore.is-compact .ctab-l{font-size:14.5px}
+.ccore.is-compact .ctab-n{font-size:8.5px}
+.ccore.is-compact .ccap{font-size:9.5px;gap:8px;margin-top:6px}
+
+.om-dl{margin:0}
+.om-row{display:grid;grid-template-columns:10em 1fr;gap:12px;padding:6px 0;border-top:1px dashed var(--line2)}
+.om-row dt{font:600 10px/1.8 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.om-row dd{margin:0;font-family:var(--mono);font-size:12.5px}
+html[data-text="on"] .ccore{display:none}
+.core-text{display:none}
+html[data-text="on"] .core-text{display:block}
+
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 20px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font:400 21px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-decoration:none;color:var(--ink);padding-top:3px}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn-solid{background:var(--ink);color:var(--paper)}
+.btn-solid:hover{background:var(--paper);color:var(--ink)}
+.btn .arr{font-family:var(--mono);font-size:14px;margin-top:-3px}

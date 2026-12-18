@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-direction="A">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — A · Invisible Architecture · Extension popup (prototype)</title>
+<!--@css shared/toolbar.css-->
+<!--@css A/theme.css-->
+<!--@css A/app.css-->
+<style>
+.pop{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.pop-h{display:flex;align-items:center;gap:8px;height:52px;padding:0 12px 0 14px;border-bottom:1px solid var(--line)}
+.pop-h .sym{width:24px;height:24px;flex:none}
+.acct{display:flex;flex-direction:column;align-items:flex-start;background:none;border:0;padding:2px 6px;border-radius:6px;cursor:pointer;line-height:1.15;margin-right:auto}
+.acct b{font:500 13.5px var(--sans)}
+.acct span{font-size:11px;color:var(--mute)}
+.chainp{font:500 10.5px var(--mono);letter-spacing:.06em;color:var(--mute);border:1px solid var(--line2);border-radius:999px;padding:5px 8px;background:none;cursor:pointer;white-space:nowrap}
+.ib{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);background:none;display:grid;place-items:center;cursor:pointer}
+.ib svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4}
+.pulse-line{display:flex;align-items:center;gap:8px;padding:8px 16px 0;margin:0;font-size:12px;color:var(--mute);min-height:30px}
+.pulse-line .pdot{width:6px;height:6px;border-radius:50%;background:var(--mute);flex:none}
+html[data-state="pending"] .pulse-line .pdot{background:none;border:1px dashed var(--silver)}
+html[data-state="final"] .pulse-line .pdot{background:var(--accent)}
+html[data-state="risk"] .pulse-line .pdot{background:var(--risk);border-radius:1px;transform:rotate(45deg)}
+html[data-state="risk"] .pulse-line{color:var(--ink)}
+.core-wrap{flex:none;display:grid;place-items:center;padding:16px 0 0;height:250px}
+.core-wrap .acore{width:218px}
+.core-wrap .core-text{width:calc(100% - 32px);font-size:12.5px}
+</style>
+</head>
+<body class="host-page">
+<div>
+<p class="frame-cap">Extension popup · 380 × 600</p>
+<div class="popup-frame">
+  <div class="pop">
+    <header class="pop-h">
+      <!--@raw A/symbol.svg-->
+      <button class="acct" type="button" aria-label="Switch vault or account"><b data-bind="account"></b><span data-bind="state-label"></span></button>
+      <button class="chainp" type="button" data-bind="chain" aria-label="Network"></button>
+      <button class="ib" type="button" aria-label="Lock Omega"><svg viewBox="0 0 16 16"><path d="M8 2.5a5.5 5.5 0 1 0 0 11"/><path d="M8 5.5v5"/></svg></button>
+    </header>
+    <p class="pulse-line" role="status"><span class="pdot" aria-hidden="true"></span><span data-bind="status"></span></p>
+    <div class="core-wrap">
+      <div class="acore" id="core"></div>
+      <div class="core-text"><dl class="om-dl"></dl></div>
+    </div>
+    <!--@raw A/balances.html-->
+    <div class="primary-wrap"><button class="primary" type="button" data-bind="primary"><span><b data-bind="primary-label"></b><small data-bind="primary-sub"></small></span><span class="arr" aria-hidden="true">→</span></button></div>
+    <!--@raw A/rail.html-->
+    <!--@raw A/sheet.html-->
+  </div>
+</div>
+</div>
+<!--@js shared/engine.js-->
+<!--@js A/core.js-->
+<!--@js shared/app.js-->
+<script>
+OMEGA.boot(function (O) {
+  var c = document.getElementById('core'); c.classList.add('is-compact');
+  OmegaCoreA.mount(c, { compact: true });
+  O.bootApp();
+});
+</script>
+</body>
+</html>

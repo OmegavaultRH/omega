@@ -1,0 +1,64 @@
+{
+ "priceRoute": {
+  "blockNumber": 138106593,
+  "network": 4663,
+  "srcToken": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+  "srcDecimals": 18,
+  "srcAmount": "1000000000000000",
+  "destToken": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  "destDecimals": 6,
+  "destAmount": "1445307",
+  "bestRoute": [
+   {
+    "percent": 100,
+    "swaps": [
+     {
+      "srcToken": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE",
+      "srcDecimals": 18,
+      "destToken": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "destDecimals": 6,
+      "swapExchanges": [
+       {
+        "exchange": "uniswapv3",
+        "srcAmount": "1000000000000000",
+        "destAmount": "1445307",
+        "percent": 100,
+        "poolAddresses": [
+         "0x52e65b17fb6e5ba00ed806f37afcd2daa50271ca"
+        ],
+        "poolIdentifiers": [
+         "uniswapv3_0x0bd7d308f8e1639fab988df18a8011f41eacad73_0x5fc5360d0400a0fd4f2af552add042d716f1d168_100"
+        ],
+        "data": {
+         "gasUSD": "0.002449",
+         "path": [
+          {
+           "currentFee": "100",
+           "fee": "100",
+           "tokenIn": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+           "tokenOut": "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+          }
+         ]
+        },
+        "targetExchange": "0xcaf681a66d020601342297493863e78c959e5cb2"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "gasCostUSD": "0.004698",
+  "gasCost": "160700",
+  "side": "SELL",
+  "version": "6.2",
+  "contractAddress": "0x6a000f20005980200259b80c5102003040001068",
+  "tokenTransferProxy": "0x6a000f20005980200259b80c5102003040001068",
+  "contractMethod": "swapExactAmountIn",
+  "partnerFee": 0,
+  "srcUSD": "1.45",
+  "destUSD": "1.45",
+  "partner": "omega",
+  "maxImpactReached": false,
+  "hmac": "7285cbad6a4efc186bbee12515ed71ec7ecefc0c"
+ }
+}

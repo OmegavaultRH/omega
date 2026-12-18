@@ -1,0 +1,22 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 4663,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "planHash": "0x41cc0ab7c822573a9b95ea52f54c671910a7d486c1cddaab61e9310c467c19e2",
+  "configSha256": "0x198479273a9ab13e5bfbfda21c53f75bbaf708318d4eb9cae0f0676122ea3e9b",
+  "deployedAt": "2026-12-18T18:55:27.000Z",
+  "contracts": {
+    "vaultFactoryV2": "0x5ba37E1e0f05ccb07811c94ee0A69e72845aC152",
+    "vaultFactoryVerifier": "0x51Fa24fa41d02C2d8E275a6C419953317CCF7a1E"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 88,
+      "hash": "0xbaa5d6fa04beed3c61ebee5d86f061ab54e011028312405711f16bf27c3940d2",
+      "block": 141346845,
+      "label": "Create the vault factory contract (OmegaVaultFactory)",
+      "contractAddress": "0x5ba37E1e0f05ccb07811c94ee0A69e72845aC152"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+# Single-host layout for local/testnet rehearsal.
+# Nothing here is deployed. Writes to chains are anvil-only (relayer profile "local").
+name: omega
+
+x-node: &node
+  image: node:26-slim
+  working_dir: /repo
+  volumes:
+    - ..:/repo:ro
+    - omega-data:/data
+  environment: &node-env
+    OMEGA_DB_PATH: /data/omega.sqlite
+  restart: unless-stopped
+
+services:
+  indexer:
+    <<: *node
+    command: ["node", "services/indexer/src/cli.ts", "watch"]
+    env_file: [env/indexer.env]
+
+  settlement:
+    # One-shot job; run from cron / a scheduler: `docker compose run --rm settlement`
+    <<: *node
+    restart: "no"
+    profiles: ["jobs"]
+    command: ["node", "services/settlement/src/cli.ts", "run"]
+    env_file: [env/settlement.env]
+    volumes:
+      - ..:/repo:ro
+      - omega-data:/data
+
+  api:
+    <<: *node
+    command: ["node", "services/api/src/main.ts"]
+    env_file: [env/api.env]
+    environment:
+      <<: *node-env
+      API_HOST: 0.0.0.0
+    volumes:
+      - ..:/repo:ro
+      - omega-data:/data:ro   # API reads the DB read-only
+    ports:
+      - "3500:3500"
+    depends_on: [indexer]
+
+  monitoring:
+    <<: *node
+    command: ["node", "services/monitoring/src/cli.ts", "serve"]
+    env_file: [env/monitoring.env]
+    environment:
+      <<: *node-env
+      MONITOR_INCIDENTS_PATH: /data/incidents.json
+    ports:
+      - "127.0.0.1:3501:3501"  # internal only
+
+  relayer:
+    <<: *node
+    profiles: ["local"]        # anvil mode only
+    command: ["node", "services/relayer/src/main.ts"]
+    env_file: [env/relayer.env]
+    ports:
+      - "127.0.0.1:3502:3502"
+
+  ops:
+    image: node:26-slim
+    working_dir: /repo
+    volumes:
+      - ..:/repo:ro
+    command: ["pnpm", "--filter", "@omega/ops", "preview"]
+    env_file: [env/ops.env]
+    ports:
+      - "127.0.0.1:3400:3400"  # internal only; production needs SSO + WebAuthn
+
+volumes:
+  omega-data: {}

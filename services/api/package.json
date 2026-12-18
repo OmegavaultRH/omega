@@ -1,0 +1,25 @@
+{
+  "name": "@omega/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "start": "node src/main.ts",
+    "openapi": "node scripts/write-openapi.ts"
+  },
+  "dependencies": {
+    "@omega/chain": "workspace:*",
+    "@omega/domain": "workspace:*",
+    "@omega/indexer": "workspace:*",
+    "@omega/sdk": "workspace:*",
+    "@omega/settlement": "workspace:*",
+    "@omega/tokens": "workspace:*",
+    "sharp": "0.35.6",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7"
+  }
+}

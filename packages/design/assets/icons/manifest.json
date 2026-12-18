@@ -1,0 +1,24 @@
+{
+  "generatedBy": "packages/design/scripts/icons.mjs",
+  "source": "src/brand/mark.ts",
+  "files": [
+    "paper/omega-16.png",
+    "paper/omega-32.png",
+    "paper/omega-48.png",
+    "paper/omega-128.png",
+    "paper/omega-192.png",
+    "paper/omega-512.png",
+    "graphite/omega-16.png",
+    "graphite/omega-32.png",
+    "graphite/omega-48.png",
+    "graphite/omega-128.png",
+    "graphite/omega-192.png",
+    "graphite/omega-512.png",
+    "transparent/omega-16.png",
+    "transparent/omega-32.png",
+    "transparent/omega-48.png",
+    "transparent/omega-128.png",
+    "transparent/omega-192.png",
+    "transparent/omega-512.png"
+  ]
+}

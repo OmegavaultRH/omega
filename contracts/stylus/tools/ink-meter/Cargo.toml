@@ -1,0 +1,12 @@
+[package]
+name = "ink-meter"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Local-only estimator: instruments a Stylus wasm so every executed opcode adds its Stylus ink price (nitro pricing_v1) to an exported i64 global. Not consensus code; an estimate, not a measurement."
+
+[dependencies]
+wasmparser = "=0.249.0"
+wasm-encoder = { version = "=0.249.0", features = ["wasmparser"] }
+
+[workspace]

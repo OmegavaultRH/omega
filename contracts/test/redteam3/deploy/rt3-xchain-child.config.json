@@ -1,0 +1,27 @@
+{
+  "_comment": "TEST ONLY (round 3 red team): synthetic cross-chain add-on config for test/redteam3/deploy/RT3XChainDeployDust.t.sol. Synthetic addresses only.",
+  "chainId": 4663,
+  "deployer": "0x5afe00000000000000000000000000000000de04",
+  "coreDeployment": "",
+  "output": "",
+  "requireContractRoles": false,
+  "roles": {
+    "xchainOwner": "0x0000000000000000000000000000000000c0ffee",
+    "xchainGuardian": "0x00000000000000000000000000000000000bad01",
+    "feeOwner": "0x0000000000000000000000000000000000c0ffee"
+  },
+  "endpoint": {
+    "side": "child",
+    "peerChainId": 1,
+    "initialPeer": "0x0000000000000000000000000000000000000000",
+    "refundGrace": 864000,
+    "configDelay": 172800,
+    "requireArbSys": false,
+    "limits": {
+      "assets": ["0x0000000000000000000000000000000000000000"],
+      "perIntent": ["500000000000000000"],
+      "perWindow": ["5000000000000000000"]
+    }
+  },
+  "fee": { "startingBps": 10 }
+}

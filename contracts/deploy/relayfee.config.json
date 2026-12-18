@@ -1,0 +1,17 @@
+{
+  "_comment": "OMEGA Relay fee ADD-ON for Robinhood Chain (4663): one OmegaRelayFeeWrapper next to the EXISTING core deployment (docs/relay-fee.md). No core contract changes and no fee-owner action: the wrapper charges the governed product BRIDGE_FAST (already in the deployed OmegaFeeConfig, 10 bps) and sends it to the deployed bridge OmegaFeeSink -> FeeCollector -> 40/50/10. The wrapper has no owner, admin, pause or upgrade. deployer: a fresh account that holds no role. Plan: node script/deploy/plan.mjs --relayfee --config deploy/relayfee.config.json --deployer <addr> --core-deployment deployments/4663/omega.json.",
+  "chainId": 4663,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "coreDeployment": "deployments/4663/omega.json",
+  "output": "deployments/4663-relayfee.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "The wrapper has no roles. feeOwner (owner of the deployed OmegaFeeConfig, the founder's wallet) is listed only so the script refuses a deployer equal to it; it can lower BRIDGE_FAST at once or raise it after the 48 h timelock (max 1%).",
+    "feeOwner": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c"
+  },
+  "relay": {
+    "_comment": "Relay depository on Robinhood Chain, pinned like packages/chain/src/relay.ts RELAY_DEPLOYMENTS[4663]. depositoryCodehash = extcodehash read on the live RPC 2026-12-16 (not a proxy: Solady Ownable + allocator-signed execute). If Relay replaces the contract the plan refuses to run: re-check before changing it.",
+    "depository": "0x4cD00E387622C35bDDB9b4c962C136462338BC31",
+    "depositoryCodehash": "0xc8b9128d5bc2534ff2b2d7a45fd35a657ec345f5b9ad1d7a05b47b73d1ef4b07"
+  }
+}

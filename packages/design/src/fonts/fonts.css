@@ -1,0 +1,12 @@
+/*
+ * Bundled fonts (SIL OFL 1.1, see design/ASSETS.md). Resolved by the bundler from node_modules; no CDN.
+ * Archivo variable with wght 100–900 and wdth 62–125 (family name 'Archivo Variable').
+ * IBM Plex Mono 400 / 500 / 600, latin + latin-ext only.
+ */
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-400.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-500.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-600.css';

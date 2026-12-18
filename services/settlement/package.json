@@ -1,0 +1,23 @@
+{
+  "name": "@omega/settlement",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "reconcile": "node src/cli.ts reconcile",
+    "vectors": "node scripts/vectors.ts",
+    "epochs": "node src/cli.ts run",
+    "e2e": "node e2e/economics.e2e.ts"
+  },
+  "dependencies": {
+    "@omega/chain": "workspace:*",
+    "@omega/domain": "workspace:*",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7",
+    "@omega/indexer": "workspace:*"
+  }
+}

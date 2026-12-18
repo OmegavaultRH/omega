@@ -1,0 +1,31 @@
+{
+  "name": "@omega/marketing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3100 --strictPort",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview --port 3100 --strictPort",
+    "typecheck": "tsc -p .",
+    "og": "node scripts/og.mjs",
+    "shots": "node scripts/shots.mjs",
+    "measure": "node scripts/measure.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "@omega/design": "workspace:*",
+    "@omega/domain": "workspace:*",
+    "@omega/tokens": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.2"
+  }
+}

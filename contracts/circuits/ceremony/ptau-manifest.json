@@ -1,0 +1,28 @@
+{
+  "description": "Phase 1 (universal) setup for the Omega privacy circuits: the public Hermez phase-2-ready file from the Perpetual Powers of Tau (BN254). Not committed: fetched into build/ptau/ by ceremony/fetch-ptau.mjs and checked against the hash below.",
+  "file": "powersOfTau28_hez_final_15.ptau",
+  "localPath": "build/ptau/powersOfTau28_hez_final_15.ptau",
+  "power": 15,
+  "maxConstraints": 32768,
+  "circuitConstraints": { "withdraw_main": 23855, "withdraw_pq_main": 24031 },
+  "curve": "bn128",
+  "sizeBytes": 37831832,
+  "blake2b": "982372c867d229c236091f767e703253249a9b432c1710b4f326306bfa2428a17b06240359606cfe4d580b10a5a1f63fbed499527069c18ae17060472969ae6e",
+  "sha256": "3ef2ecc5b75d687048cf2d59195119b42fb07c5af639c5f283d84bfa69829e7f",
+  "downloadUrls": [
+    "https://circom.info/powersOfTau28_hez_final_15.ptau",
+    "https://storage.googleapis.com/zkevm/ptau/powersOfTau28_hez_final_15.ptau",
+    "https://hermez.s3-eu-west-1.amazonaws.com/powersOfTau28_hez_final_15.ptau"
+  ],
+  "hashSource": {
+    "blake2b": "Published by iden3 in the snarkjs README, section 'Prepare phase 2', table of prepared ptau files (row power 15).",
+    "urls": [
+      "https://github.com/iden3/snarkjs/blob/master/README.md#7-prepare-phase-2",
+      "contracts/circuits/node_modules/snarkjs/README.md (snarkjs 0.7.6, same table and hash)"
+    ],
+    "sha256": "Computed locally on 2026-12-14 from the file whose blake2b matched; informational only."
+  },
+  "provenance": "snarkjs README: 'Prepared (phase2) Ptau files for bn128 with 54 contributions and a beacon'. Built by Hermez from the Perpetual Powers of Tau ceremony (https://github.com/weijiekoh/perpetualpowersoftau, now https://github.com/privacy-scaling-explorations/perpetualpowersoftau); selection procedure: https://www.reddit.com/r/ethereum/comments/iftos6/powers_of_tau_selection_for_hermez_rollup/. `snarkjs powersoftau verify` lists every contribution and the beacon.",
+  "fetched": "2026-12-14 from https://circom.info/powersOfTau28_hez_final_15.ptau (the Google Cloud and S3 mirrors returned HTTP 403 on that date)",
+  "snarkjsPowersoftauVerify": "2026-12-14: Powers of Tau Ok! (snarkjs 0.7.6; 54 contributions #1 weijie .. #54 jarrad, #55 beacon e586fccaf245c9a1d7e78294d4802018f3001149a71b8f10cd997ef8235aa372, 2^10 iterations; 32 min)"
+}

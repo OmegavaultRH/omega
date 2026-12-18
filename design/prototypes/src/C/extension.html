@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-direction="C">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — C · Proof Machine · Extension popup (prototype)</title>
+<!--@css shared/toolbar.css-->
+<!--@css C/theme.css-->
+<!--@css C/app.css-->
+</head>
+<body class="host-page">
+<div>
+<p class="frame-cap">Extension popup · 380 × 600</p>
+<div class="popup-frame">
+  <div class="app">
+    <header class="app-h">
+      <!--@raw C/symbol.svg-->
+      <button class="acct" type="button" aria-label="Switch vault or account"><b data-bind="account"></b><span data-bind="state-label"></span></button>
+      <span class="chainp" data-bind="chain"></span>
+    </header>
+    <p class="statusl" role="status"><span class="sk">Now</span><span data-bind="status"></span></p>
+    <div class="press"><div class="ccore" id="core"></div><div class="core-text"><dl class="om-dl"></dl></div></div>
+    <button class="primary" type="button" data-bind="primary"><span><b data-bind="primary-label"></b><small data-bind="primary-sub"></small></span><span class="arr" aria-hidden="true">→</span></button>
+    <!--@raw C/strip.html-->
+    <!--@raw C/sheet.html-->
+  </div>
+</div>
+</div>
+<!--@js shared/engine.js-->
+<!--@js C/core.js-->
+<!--@js shared/app.js-->
+<script>
+OMEGA.boot(function (O) {
+  var c = document.getElementById('core'); c.classList.add('is-compact');
+  OmegaCoreC.mount(c, { compact: true, ratio: 0.7 });
+  O.bootApp();
+  var map = { s: 'send', r: 'receive', w: 'swap', x: 'security' };
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var q = map[e.key.toLowerCase()]; if (q) document.querySelector('[data-quick="' + q + '"]').click();
+  });
+});
+</script>
+</body>
+</html>

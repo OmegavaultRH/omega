@@ -1,0 +1,55 @@
+/* Help center: search, guide cards, and readable guides. */
+.hc-search { position: relative; max-width: 640px; }
+.hc-search svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--g-text-3); pointer-events: none; }
+.hc-search .om-input { width: 100%; height: 54px; padding-left: 46px; font-size: 16px; border-radius: 16px; box-sizing: border-box; }
+
+.hc-group { display: grid; gap: 12px; margin-top: 8px; }
+.hc-group h2 { margin: 12px 0 0; font: 650 13px/1.2 var(--g-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--g-text-3); }
+.hc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1080px; }
+@media (max-width: 1180px) { .hc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .hc-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.hc-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start;
+  padding: 16px; border-radius: 18px; border: 1px solid var(--g-hair); background: var(--g-glass-strong); color: var(--g-text); text-decoration: none;
+  box-shadow: var(--g-inset), 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: transform var(--g-dur-fast) var(--g-out), box-shadow var(--g-dur) var(--g-spring), border-color var(--g-dur-fast) linear;
+}
+.hc-card:hover { border-color: var(--g-hair-strong); box-shadow: var(--g-inset), var(--g-shadow-lg); transform: translateY(-2px); }
+.hc-card:focus-visible { outline: 2px solid var(--g-focus); outline-offset: 2px; }
+.hc-card__ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--g-accent); color: var(--g-on-accent); }
+.hc-card__t { display: grid; gap: 4px; min-width: 0; }
+.hc-card__t b { font: 680 16px/1.25 var(--g-font); letter-spacing: -0.015em; }
+.hc-card__t small { font-size: 13.5px; line-height: 1.45; color: var(--g-text-2); }
+
+.hc-back { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; }
+
+.hc-layout { display: grid; grid-template-columns: minmax(0, 70ch) 220px; gap: 32px; align-items: start; }
+.hc-doc { max-width: 70ch; padding: 8px 28px 24px; border-radius: 22px; border: 1px solid var(--g-edge); background: var(--g-glass); box-shadow: var(--g-inset), var(--g-shadow); font-size: 15.5px; line-height: 1.65; color: var(--g-text); }
+.hc-doc h3 { font-size: 21px; margin: 1.5em 0 0.45em; scroll-margin-top: 80px; }
+.hc-doc h4 { font-size: 17px; }
+.hc-doc p, .hc-doc li { color: var(--g-text); }
+.hc-doc ul, .hc-doc ol { padding-left: 1.3em; }
+.hc-doc li { margin: 0.3em 0; }
+.hc-doc li::marker { color: var(--g-text-3); }
+.hc-doc table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 14.5px; line-height: 1.5; }
+.hc-doc th { text-align: left; font-weight: 650; color: var(--g-text-2); padding: 8px 10px 8px 0; }
+.hc-doc td { padding: 10px 10px 10px 0; vertical-align: top; }
+.hc-doc blockquote { margin: 1.2em 0; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--g-info-bg, var(--g-fill)); box-shadow: inset 0 0 0 1px var(--g-hair); }
+.hc-doc blockquote p { margin: 0; }
+.hc-open { margin: 28px 0 4px; }
+.hc-open .om-btn { text-decoration: none; }
+
+.hc-side { position: sticky; top: 88px; }
+.hc-side ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.hc-side a { display: block; padding: 6px 10px; border-radius: 9px; font-size: 14px; color: var(--g-text-2); text-decoration: none; }
+.hc-side a:hover { background: var(--g-glass-press); color: var(--g-text); }
+
+.hc-more { margin-top: 32px; }
+
+@media (max-width: 900px) {
+  .hc-layout { grid-template-columns: minmax(0, 1fr); }
+  .hc-side { display: none; }
+  .hc-doc { padding: 4px 18px 18px; font-size: 15px; }
+  .hc-doc table { display: block; overflow-x: auto; }
+}

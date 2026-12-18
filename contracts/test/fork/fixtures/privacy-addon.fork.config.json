@@ -1,0 +1,84 @@
+{
+  "_comment": "TEST FIXTURE for test/fork/PrivacyAddonFork.t.sol: deploy/privacy.config.json with a SYNTHETIC deployer and a SYNTHETIC ASP postman (no key exists for either; the test pranks them). Verifiers: the repo's PLONK verifiers (no ceremony). Never used for a real deployment.",
+  "chainId": 4663,
+  "deployer": "0x5afe00000000000000000000000000000000de04",
+  "coreDeployment": "deployments/4663/omega.json",
+  "output": "",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "Founder decision 2026-12-15: every role is the founder's wallet for now (movable to Safes later). privacyAdmin: registry asset policy for NEW pools (accepts the admin role with acceptAdmin after the deploy). privacyGuardian: advisory pool records (deprecate / supersede). Neither can move pool funds, change a pool, or block ragequit.",
+    "privacyAdmin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "privacyGuardian": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeOwner": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c"
+  },
+  "external": {
+    "weth": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+    "swapRouter02": "0xcaf681a66d020601342297493863e78c959e5cb2"
+  },
+  "economics": {
+    "_comment": "Tokens whose balances the checks read (WETH, USDG): every new contract must start empty.",
+    "erc20FeeAssets": [
+      "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+      "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+    ]
+  },
+  "privacy": {
+    "feeProductName": "omega.product.privacy.fees.v1",
+    "aspPostman": "0x5afe0000000000000000000000000000000a5b02",
+    "_aspPostman": "The founder's PRIVACY OPERATOR account (a fresh wallet account; its key goes only into the relayer service as RELAYER_ASP_KEY / RELAYER_SIGNER_KEY). It is IMMUTABLE per pool: it publishes the association-set root that private withdrawals prove against. It can delay private withdrawals, never move funds; ragequit always works. Must be set before the plan is made.",
+    "assetPolicy": {
+      "_comment": "address(0) = native ETH. Minimum-deposit bounds a pool may use: ETH 0.001..100, USDG (6 decimals) 1..1,000,000. maxVettingFeeBps is always 0: the fee comes from OmegaFeeConfig.",
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+      ],
+      "floors": [
+        "1000000000000000",
+        "1000000"
+      ],
+      "ceilings": [
+        "100000000000000000000",
+        "1000000000000"
+      ]
+    },
+    "pools": {
+      "_comment": "One pool per entry (parallel arrays). kind classical = OmegaPrivacyPool; quantum = QuantumAuthPrivacyPool (every withdrawal and ragequit also needs an ML-DSA-65 signature from the note's one-time key). keys become the deployments-file keys.",
+      "keys": [
+        "privacyPoolEth",
+        "privacyPoolUsdg",
+        "quantumPoolEth",
+        "quantumPoolUsdg"
+      ],
+      "kinds": [
+        "classical",
+        "classical",
+        "quantum",
+        "quantum"
+      ],
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "0x0000000000000000000000000000000000000000",
+        "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+      ],
+      "minDeposits": [
+        "1000000000000000",
+        "1000000",
+        "1000000000000000",
+        "1000000"
+      ]
+    },
+    "shieldedActions": {
+      "_comment": "Same meaning as in mainnet.config.json. Addresses from packages/chain (stealth.ts STEALTH_DEPLOYMENTS[4663].announcer, canonicalBridge.ts CANONICAL_BRIDGE_DEPLOYMENTS[4663]); probed before the first transaction. requireArbSys must stay true on the real chain.",
+      "deploy": true,
+      "erc5564Announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "l2GatewayRouter": "0x1E324B9316138CA9a73F960213621AD1aaf01B89",
+      "l1GatewayRouter": "0x6a2E3a1e16FC29f27Ce61429746D558d656975bB",
+      "l1Weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "requireArbSys": true,
+      "batchSwap": true,
+      "batchEpochLength": 600,
+      "batchRefundDelay": 86400
+    }
+  }
+}

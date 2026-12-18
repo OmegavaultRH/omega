@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en" data-direction="C">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMEGA — C · Proof Machine · Mobile home (prototype)</title>
+<style>
+/* Prototype-only chrome. Deliberately neutral so it does not read as part of any direction. */
+.proto-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:6px;
+  padding:5px 6px 5px 10px;border-radius:8px;background:#26272a;color:#d9d9d6;font:500 11px/1.2 system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  box-shadow:0 2px 10px rgba(0,0,0,.25);max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+.proto-bar .pb-tag{letter-spacing:.06em;text-transform:uppercase;font-size:10px;color:#b9b9b4;white-space:nowrap;margin-right:4px}
+.proto-bar .pb-states{display:flex;gap:2px}
+.proto-bar button{all:unset;cursor:pointer;white-space:nowrap;padding:5px 8px;border-radius:5px;color:#d9d9d6}
+.proto-bar button:hover{background:#3a3b3f}
+.proto-bar button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.proto-bar [aria-checked="true"],.proto-bar [aria-pressed="true"]{background:#e8e7e2;color:#151515}
+.proto-bar .pb-n{opacity:.55;margin-right:5px;font-variant-numeric:tabular-nums}
+.om-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation-duration:0s!important;animation-iteration-count:1!important;transition-duration:0s!important}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:0s!important;animation-iteration-count:1!important;transition-duration:0s!important}}
+/* neutral page that hosts the extension popup frame */
+.host-page{min-height:100vh;margin:0;display:grid;place-items:center;background:#d7d6d2;padding:24px 0 64px}
+.host-page .popup-frame{width:380px;height:600px;overflow:hidden;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.08),0 18px 50px rgba(0,0,0,.22);border-radius:10px}
+.host-page .frame-cap{font:500 11px/1 system-ui,sans-serif;color:#55554f;letter-spacing:.04em;margin-bottom:10px;text-align:center}
+.host-phone .phone-frame{width:390px;height:844px;overflow:hidden;position:relative;border-radius:44px;box-shadow:0 0 0 10px #1b1b1c,0 0 0 11px #3a3a3c,0 30px 70px rgba(0,0,0,.3)}
+@media (max-width:420px){.host-page{padding:0;place-items:start}.host-page .popup-frame,.host-phone .phone-frame{width:100vw;border-radius:0;box-shadow:none}.host-page .frame-cap{display:none}}
+
+</style>
+<style>
+/* Direction C — THE PROOF MACHINE · ink on paper, unit lattice press, amber signal */
+:root{
+  --paper:#f1efe8; --paper2:#e6e3d9; --ink:#0f0f0e; --mute:#55524b; --line:rgba(15,15,14,.18); --line2:rgba(15,15,14,.5);
+  --amber:#e9a23b; --amber-ink:#7a4a00;
+  --display:"DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif;
+  --sans:"Helvetica Neue",system-ui,-apple-system,sans-serif;
+  --mono:Menlo,"SF Mono",ui-monospace,"PT Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.45 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 5px var(--amber)}
+.mono{font:600 10.5px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.demo-tag{font:700 9.5px/1 var(--mono);letter-spacing:.12em;padding:3px 5px;background:var(--ink);color:var(--paper)}
+.sym{display:inline-block}
+.sym .s-cells rect{fill:var(--ink)}
+.sym .s-cells .s-core{fill:var(--amber)}
+
+/* ---------- Core: press ---------- */
+.ccore{position:relative;width:100%;user-select:none;-webkit-user-select:none}
+.ctabs{display:flex;gap:3px;position:relative;z-index:1;margin-bottom:-1px}
+.ctab{flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 9px 6px;background:var(--paper2);border:1px solid var(--ink);border-bottom:1px solid var(--ink);cursor:pointer;text-align:left;min-width:0;transition:background .15s,transform .15s}
+.ctab-n{font:700 9.5px var(--mono);letter-spacing:.08em;color:var(--mute)}
+.ctab-l{font:400 18px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ctab:hover{background:var(--paper)}
+.ctab.is-focus{background:var(--paper);border-bottom-color:var(--paper)}
+.ctab.is-open{background:var(--ink);color:var(--paper);border-bottom-color:var(--ink)}
+.ctab.is-open .ctab-n{color:var(--paper2)}
+.ctab.is-risk{background:var(--amber)}
+.ctab.is-risk .ctab-n{color:var(--ink)}
+.ctab.is-risk .ctab-l::after{content:" ●";font-size:.6em;vertical-align:middle}
+.ctab:focus-visible{outline-offset:-4px;box-shadow:none}
+.cbed{position:relative;border:1px solid var(--ink);background:var(--paper)}
+.ccanvas{display:block}
+.cvault-hit{position:absolute;background:none;border:0;cursor:zoom-in;padding:0}
+.cvault-hit:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.ccap{display:flex;gap:14px;align-items:center;margin:8px 0 0;font:600 10px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ccap-k{color:var(--ink);white-space:nowrap}
+.ccap-d{margin-left:auto;background:var(--ink);color:var(--paper);padding:3px 5px}
+.ccore.is-compact .ctab{padding:6px 5px 5px}
+.ccore.is-compact .ctab-l{font-size:14.5px}
+.ccore.is-compact .ctab-n{font-size:8.5px}
+.ccore.is-compact .ccap{font-size:9.5px;gap:8px;margin-top:6px}
+
+.om-dl{margin:0}
+.om-row{display:grid;grid-template-columns:10em 1fr;gap:12px;padding:6px 0;border-top:1px dashed var(--line2)}
+.om-row dt{font:600 10px/1.8 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.om-row dd{margin:0;font-family:var(--mono);font-size:12.5px}
+html[data-text="on"] .ccore{display:none}
+.core-text{display:none}
+html[data-text="on"] .core-text{display:block}
+
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 20px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font:400 21px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-decoration:none;color:var(--ink);padding-top:3px}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn-solid{background:var(--ink);color:var(--paper)}
+.btn-solid:hover{background:var(--paper);color:var(--ink)}
+.btn .arr{font-family:var(--mono);font-size:14px;margin-top:-3px}
+
+</style>
+<style>
+/* C — extension + mobile */
+.app{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper);overflow:hidden}
+.app-h{display:flex;align-items:center;gap:9px;height:50px;padding:0 12px;border-bottom:2px solid var(--ink);flex:none}
+.app-h .sym{width:22px;height:22px;flex:none}
+.acct{background:none;border:0;padding:0;text-align:left;margin-right:auto;cursor:pointer;line-height:1}
+.acct b{display:block;font:400 20px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;padding-top:3px}
+.acct span{font:600 9px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.chainp{font:600 9.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--ink);padding:4px 6px;white-space:nowrap}
+.statusl{margin:0;padding:8px 14px;font:600 10.5px/1.35 var(--mono);letter-spacing:.03em;text-transform:uppercase;border-bottom:1px dashed var(--line2);min-height:32px;display:flex;gap:8px}
+.statusl .sk{background:var(--ink);color:var(--paper);padding:1px 4px;height:fit-content;flex:none}
+html[data-state="pending"] .statusl .sk{background:none;color:var(--ink);outline:1px dashed var(--ink)}
+html[data-state="risk"] .statusl .sk{background:var(--amber);color:var(--ink)}
+.press{padding:12px 14px 0}
+.primary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 14px 0;padding:8px 14px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);text-align:left;cursor:pointer;min-height:50px}
+.primary b{display:block;font:400 21px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;padding-top:3px}
+.primary small{display:block;font:400 11.5px var(--sans);opacity:.85;margin-top:2px}
+.primary .arr{font-family:var(--mono)}
+html[data-state="pending"] .primary{background:var(--paper);color:var(--ink);border-style:dashed}
+html[data-state="risk"] .primary{background:var(--amber);color:var(--ink)}
+.strip{display:flex;margin:auto 0 0;border-top:2px solid var(--ink);position:relative;flex:none}
+.strip::before{content:"";position:absolute;left:0;right:0;top:-8px;height:4px;background:radial-gradient(circle,var(--ink) 1.2px,transparent 1.6px) 0 0/8px 4px;opacity:.55}
+.strip button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;border-right:1px dashed var(--line2);padding:12px 2px 13px;cursor:pointer}
+.strip button:last-child{border-right:0}
+.strip button:hover{background:var(--ink);color:var(--paper)}
+.strip button:hover kbd{border-color:var(--paper)}
+.strip kbd{font:700 9.5px var(--mono);border:1px solid var(--ink);padding:2px 4px 1px;border-radius:2px}
+.strip span{font:400 18px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;padding-top:3px}
+.strip button.is-risk{background:var(--amber)}
+.strip button.is-risk:hover{color:var(--ink)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fbfaf6;border-top:2px solid var(--ink);padding:14px 16px 18px;transform:translateY(102%);transition:transform .25s steps(6,end);z-index:5}
+.sheet.is-open{transform:none}
+.sheet .sh-x{position:absolute;right:10px;top:10px;background:none;border:1px solid var(--ink);font:600 9.5px var(--mono);letter-spacing:.06em;padding:4px 6px;cursor:pointer}
+.sheet .sh-k{font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 2px}
+.sheet h3{font:400 26px/1 var(--display);text-transform:uppercase;margin:0 0 8px;padding-top:3px}
+.sheet .sh-p{font-size:13px;color:var(--mute);margin:4px 0 10px}
+.sheet .om-row{grid-template-columns:8em 1fr}
+.sheet .om-row dd{font-size:11.5px}
+.sheet .sh-note{font:400 11.5px var(--sans);color:var(--mute);margin:10px 0 0}
+.sheet .sh-acts{display:flex;gap:8px;margin-top:12px}
+.sheet .sh-acts .btn{height:38px;font-size:17px;padding:0 14px}
+.sheet .btn[disabled]{opacity:.4;cursor:not-allowed}
+.sheet .stages-l{list-style:none;padding:0;margin:8px 0 10px;display:flex;gap:3px}
+.sheet .stages-l li{flex:1;font:600 9px var(--mono);text-transform:uppercase;border:1px solid var(--line2);padding:4px;color:var(--mute)}
+.sheet .stages-l li.done{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sheet .stages-l li.now{border:1px dashed var(--ink);color:var(--ink);background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(15,15,14,.12) 4px 5px)}
+.risk-box{background:var(--amber);padding:8px 10px;margin:8px 0;font-size:12.5px}
+.risk-box p{margin:2px 0}
+.core-text{font-size:12px}
+
+</style>
+<style>
+.tape{border-top:2px solid var(--ink)}
+.tape-h{display:flex;justify-content:space-between;color:var(--mute);margin:8px 0 4px}
+.tape ol{list-style:none;margin:0;padding:0;font:500 12.5px/1.2 var(--mono)}
+.tape li{display:grid;grid-template-columns:4.5em 1fr auto;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line2);text-transform:uppercase;letter-spacing:.02em}
+.tape li time{color:var(--mute)}
+.tape li.wait{color:var(--mute)}
+.tape li.wait span:last-child{animation:blink 1.2s steps(2) infinite}
+.tape li.risk b{background:var(--amber);padding:1px 4px;font-weight:700}
+.tape li.new{animation:print .5s steps(8) both}
+@keyframes print{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes blink{50%{opacity:0}}
+
+</style>
+<style>
+.host-page{background:#cdcac1}
+.sbar{display:flex;justify-content:space-between;align-items:center;height:50px;padding:6px 30px 0 34px;font:600 15px var(--sans);flex:none}
+.sbar i{display:inline-block;width:24px;height:11px;border:1.2px solid var(--ink);border-radius:3px;position:relative}
+.sbar i::after{content:"";position:absolute;inset:1.5px 6px 1.5px 1.5px;background:var(--ink);border-radius:1px}
+.app-h{height:56px;padding:0 16px;border-top:2px solid var(--ink)}
+.acct b{font-size:24px}
+.statusl{padding:10px 16px;font-size:11px}
+.press{padding:14px 16px 0}
+.ledger{display:grid;grid-template-columns:1fr 1fr;margin:10px 16px 0;border:2px solid var(--ink)}
+.ledger div{padding:8px 10px}
+.ledger div+div{border-left:1px dashed var(--ink)}
+.ledger .k{display:block;font:600 9.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.ledger .n{font:400 30px/1 var(--display);padding-top:4px;display:inline-block}
+.ledger .u{font:600 10px var(--mono);margin-left:4px}
+.ledger .v{background:var(--ink);color:var(--paper)}
+.ledger .v .k{color:#cfccc3}
+.primary{margin:10px 16px 0;min-height:56px}
+.strip{margin-top:auto}
+.mtape{margin:14px 16px 0}
+.mtape ol{font-size:11px}
+.mtape li{padding:6px 0;grid-template-columns:3.6em 1fr auto;gap:8px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:2px solid var(--ink);padding:9px 4px 30px;flex:none}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--mute);font:600 9.5px var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.tabs a::before{content:"";width:12px;height:12px;border:1.5px solid currentColor}
+.tabs a[aria-current]{color:var(--ink)}
+.tabs a[aria-current]::before{background:var(--ink)}
+.home-ind{position:absolute;bottom:8px;left:50%;width:134px;height:5px;border-radius:3px;background:var(--ink);transform:translateX(-50%)}
+.sheet{padding-bottom:44px}
+html[data-state="demo"] .ledger .w .u,html[data-state="connected"] .ledger .v .u{display:none}
+</style>
+</head>
+<body class="host-page host-phone">
+<div>
+<p class="frame-cap">Mobile home · 390 × 844</p>
+<div class="phone-frame">
+  <div class="app">
+    <div class="sbar" aria-hidden="true"><span>9:41</span><i></i></div>
+    <header class="app-h">
+      <svg class="sym" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g class="s-cells"><rect x="15.2" y="3.0" width="5.2" height="5.2"/><rect x="21.3" y="3.0" width="5.2" height="5.2"/><rect x="27.4" y="3.0" width="5.2" height="5.2"/><rect x="9.1" y="9.1" width="5.2" height="5.2"/><rect x="33.5" y="9.1" width="5.2" height="5.2"/><rect x="3.0" y="15.2" width="5.2" height="5.2"/><rect x="39.6" y="15.2" width="5.2" height="5.2"/><rect x="3.0" y="21.3" width="5.2" height="5.2"/><rect class="s-core" x="21.3" y="21.3" width="5.2" height="5.2"/><rect x="39.6" y="21.3" width="5.2" height="5.2"/><rect x="3.0" y="27.4" width="5.2" height="5.2"/><rect x="39.6" y="27.4" width="5.2" height="5.2"/><rect x="9.1" y="33.5" width="5.2" height="5.2"/><rect x="33.5" y="33.5" width="5.2" height="5.2"/><rect x="3.0" y="39.6" width="5.2" height="5.2"/><rect x="9.1" y="39.6" width="5.2" height="5.2"/><rect x="33.5" y="39.6" width="5.2" height="5.2"/><rect x="39.6" y="39.6" width="5.2" height="5.2"/></g></svg>
+
+      <button class="acct" type="button" aria-label="Switch vault or account"><b data-bind="account"></b><span data-bind="state-label"></span></button>
+      <span class="chainp" data-bind="chain"></span>
+    </header>
+    <p class="statusl" role="status"><span class="sk">Now</span><span data-bind="status"></span></p>
+    <div class="press"><div class="ccore" id="core"></div><div class="core-text"><dl class="om-dl"></dl></div></div>
+    <div class="ledger" aria-label="Balances (demo data)"><div class="v"><span class="k">Protected · vault</span><span class="n" data-bind="vault-eth"></span><span class="u">ETH</span></div><div class="w"><span class="k">Ordinary · wallet · demo</span><span class="n" data-bind="wallet-eth"></span><span class="u">ETH</span></div></div>
+    <button class="primary" type="button" data-bind="primary"><span><b data-bind="primary-label"></b><small data-bind="primary-sub"></small></span><span class="arr" aria-hidden="true">→</span></button>
+    <div class="tape mtape" aria-label="Proof tape (demo events)"><ol id="tape"></ol></div>
+    <nav class="strip" aria-label="Quick actions">
+  <button type="button" data-quick="send"><kbd>S</kbd><span>Send</span></button>
+  <button type="button" data-quick="receive"><kbd>R</kbd><span>Receive</span></button>
+  <button type="button" data-quick="swap"><kbd>W</kbd><span>Swap</span></button>
+  <button type="button" data-quick="security"><kbd>X</kbd><span>Security</span></button>
+</nav>
+
+    <nav class="tabs" aria-label="Sections"><a href="#" aria-current="page">Core</a><a href="#">Explore</a><a href="#">Security</a><a href="#">Activity</a><a href="#">Profile</a></nav>
+    <span class="home-ind" aria-hidden="true"></span>
+    <section class="sheet" id="sheet" role="dialog" aria-modal="false" aria-label="Details">
+  <button class="sh-x" type="button" aria-label="Close">[ESC] Close</button>
+  <div data-sheet-body></div>
+</section>
+
+  </div>
+</div>
+</div>
+<script>
+/* OMEGA prototype engine — shared by all 9 prototypes.
+   State model for CORE / ORBIT / PULSE / PROOF, prototype toolbar, motion policy,
+   roving-focus orbit, live announcements and a visibility-aware animation loop.
+   All amounts are DEMO strings (never floats for value logic); `n` fields are drawing ratios only. */
+(function () {
+  'use strict';
+  var qs = new URLSearchParams(location.search);
+  var root = document.documentElement;
+
+  var STATES = {
+    demo: {
+      key: 'demo', label: 'No wallet · demo', short: 'Demo',
+      chain: 'No network · demo', account: 'Demo vault', addr: 'not connected',
+      vault: { eth: '2.4000', usdc: '1,200.00', n: 2.4 }, wallet: null,
+      pending: null, final: null, risk: null,
+      title: 'Exploring a demo vault',
+      status: 'Synthetic data. No wallet is connected.',
+      primary: { label: 'Connect wallet', sub: 'or keep exploring the demo' },
+      proof: [
+        ['Mode', 'Demo, isolated from live actions'],
+        ['Network', 'none connected'],
+        ['Vault contract', 'none (synthetic)'],
+        ['Last settlement', 'none'],
+      ],
+      announce: 'Demo mode. Synthetic vault, no wallet connected.'
+    },
+    connected: {
+      key: 'connected', label: 'Connected · no vault', short: 'No vault',
+      chain: 'Robinhood Chain · 4663', account: 'Wallet 0x7a3f…91c2', addr: '0x7a3f…91c2',
+      vault: null, wallet: { eth: '1.2500', usdc: '310.00', n: 1.25 },
+      pending: null, final: null, risk: null,
+      title: 'No vault yet',
+      status: 'Wallet connected. Nothing in this wallet is protected by Omega.',
+      primary: { label: 'Create vault', sub: 'A separate, explicit step. Nothing is signed yet.' },
+      proof: [
+        ['Wallet', '0x7a3f…91c2'],
+        ['Network', 'Robinhood Chain · 4663'],
+        ['Vault', 'not created'],
+        ['Protected assets', 'none'],
+      ],
+      announce: 'Wallet connected. No vault yet.'
+    },
+    pending: {
+      key: 'pending', label: 'Deposit pending', short: 'Pending',
+      chain: 'Robinhood Chain · 4663', account: 'Vault Ω-01', addr: '0x7a3f…91c2',
+      vault: { eth: '2.4000', usdc: '1,200.00', n: 2.4 }, wallet: { eth: '0.7500', usdc: '310.00', n: 0.75 },
+      pending: { eth: '0.5000', n: 0.5, stage: 1, stages: ['Signed', 'Submitted', 'In L2 block', 'Final'] },
+      final: null, risk: null,
+      title: '0.5000 ETH in transit',
+      status: 'Deposit submitted. Not final. The vault balance has not changed yet.',
+      primary: { label: 'Track deposit', sub: 'Safe to close. Status resumes when you return.' },
+      proof: [
+        ['Transaction', '0x5c1e…a74b'],
+        ['Stage', 'Submitted · waiting for inclusion'],
+        ['Network', 'Robinhood Chain · 4663'],
+        ['Finality', 'not yet'],
+      ],
+      announce: 'Deposit pending. 0.5000 ETH submitted, not final.'
+    },
+    final: {
+      key: 'final', label: 'Deposit final', short: 'Final',
+      chain: 'Robinhood Chain · 4663', account: 'Vault Ω-01', addr: '0x7a3f…91c2',
+      vault: { eth: '2.9000', usdc: '1,200.00', n: 2.9 }, wallet: { eth: '0.7500', usdc: '310.00', n: 0.75 },
+      pending: null, final: { eth: '0.5000', n: 0.5, block: '1,284,331', at: '14:02 UTC' }, risk: null,
+      title: 'Deposit final',
+      status: '0.5000 ETH settled into the vault at block 1,284,331.',
+      primary: { label: 'Manage vault', sub: 'Recovery: 2 of 3 guardians set' },
+      proof: [
+        ['Transaction', '0x5c1e…a74b'],
+        ['Block', '1,284,331 · 14:02 UTC'],
+        ['Network', 'Robinhood Chain · 4663'],
+        ['Finality', 'final'],
+      ],
+      announce: 'Deposit final. Vault now holds 2.9000 ETH, demo data.'
+    },
+    risk: {
+      key: 'risk', label: 'Risk detected', short: 'Risk',
+      chain: 'Robinhood Chain · 4663', account: 'Vault Ω-01', addr: '0x7a3f…91c2',
+      vault: { eth: '2.9000', usdc: '1,200.00', n: 2.9 }, wallet: { eth: '0.7500', usdc: '310.00', n: 0.75 },
+      pending: null, final: null,
+      risk: {
+        orbit: 'security', title: 'Unlimited USDC approval',
+        reason: 'Spender 0x9f2c…e01b is unverified and can move all USDC in your connected wallet. Vault assets are separate.',
+        action: 'Review approval', note: 'Revoking needs a wallet signature.',
+        evidence: 'Allowance: confirmed onchain. “Unverified”: heuristic.'
+      },
+      title: '1 risk in your wallet',
+      status: 'Unlimited USDC approval to an unverified spender.',
+      primary: { label: 'Review approval', sub: 'Revoking needs a wallet signature.' },
+      proof: [
+        ['Finding', 'ERC-20 approval, unlimited'],
+        ['Spender', '0x9f2c…e01b (unverified)'],
+        ['Source', 'onchain allowance read'],
+        ['Checked', '2 min ago'],
+      ],
+      announce: 'Risk detected. Unlimited USDC approval to an unverified spender. Review approval.'
+    }
+  };
+  var ORDER = ['demo', 'connected', 'pending', 'final', 'risk'];
+  var ORBIT = [
+    { id: 'protect', label: 'Protect', hint: { demo: 'Walk through a demo deposit', connected: 'Create a vault first', pending: 'One deposit in transit', final: 'Add assets to the vault', risk: 'Add assets to the vault' } },
+    { id: 'privacy', label: 'Privacy', hint: { demo: 'Shield synthetic fields', connected: 'Pools need a vault', pending: 'Available after finality', final: 'Choose a supported pool', risk: 'Choose a supported pool' } },
+    { id: 'activity', label: 'Activity', hint: { demo: 'Demo history', connected: 'No activity yet', pending: '1 pending', final: '1 finalized today', risk: '1 finalized today' } },
+    { id: 'security', label: 'Security', hint: { demo: 'Explore demo checks', connected: '0 findings · 2 approvals', pending: '0 findings', final: '0 findings · not a guarantee', risk: '1 finding: unlimited approval' } },
+    { id: 'proof', label: 'Proof', hint: { demo: 'How settlement is shown', connected: 'Nothing settled yet', pending: 'Stage 2 of 4', final: 'Block 1,284,331', risk: 'Allowance evidence' } }
+  ];
+
+  var reduce = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var O = window.OMEGA = {
+    STATES: STATES, ORDER: ORDER, ORBIT: ORBIT,
+    state: STATES[qs.get('state')] || STATES.demo,
+    prev: null,
+    motion: qs.has('motion') ? qs.get('motion') !== 'off' : !reduce.matches,
+    text: qs.get('text') === '1',
+    focus: null, open: null,
+    frames: 0, subs: []
+  };
+
+  O.on = function (fn) { O.subs.push(fn); fn(O, 'init'); };
+  O.emit = function (why) { for (var i = 0; i < O.subs.length; i++) O.subs[i](O, why); syncRoot(); O.wake(); };
+  function syncRoot() {
+    root.dataset.state = O.state.key;
+    root.dataset.motion = O.motion ? 'on' : 'off';
+    root.dataset.text = O.text ? 'on' : 'off';
+  }
+  O.set = function (key) {
+    if (!STATES[key] || STATES[key] === O.state) return;
+    O.prev = O.state; O.state = STATES[key]; O.open = null;
+    O.changedAt = performance.now();
+    O.emit('state'); O.say(O.state.announce);
+  };
+  O.setMotion = function (on) { O.motion = !!on; O.emit('motion'); O.say(on ? 'Motion on' : 'Motion off. Static rendering.'); };
+  O.setText = function (on) { O.text = !!on; O.emit('text'); };
+  O.focusOrbit = function (id, why) { O.focus = id; O.emit(why || 'focus'); };
+  O.openOrbit = function (id) {
+    O.open = (O.open === id) ? null : id; O.focus = id; O.emit('open');
+    var it = O.orbitItem(id);
+    if (O.open) O.say(it.label + ': ' + it.hint[O.state.key]);
+  };
+  O.orbitItem = function (id) { for (var i = 0; i < ORBIT.length; i++) if (ORBIT[i].id === id) return ORBIT[i]; return null; };
+  O.changedAt = performance.now();
+  O.since = function () { return performance.now() - O.changedAt; };
+
+  /* --- PULSE: live region + subscribers can flash locally --- */
+  var live;
+  O.say = function (msg) {
+    if (!live) return;
+    live.textContent = '';
+    setTimeout(function () { live.textContent = msg; }, 30);
+  };
+  O.pulse = function (kind, msg) { O.lastPulse = { kind: kind, msg: msg, t: performance.now() }; O.emit('pulse'); if (msg) O.say(msg); };
+
+  /* --- Linear text equivalent of the Core --- */
+  O.textRows = function (s) {
+    s = s || O.state;
+    var rows = [['State', s.label + ' · DEMO data']];
+    rows.push(['Network', s.chain]);
+    rows.push(['Protected (vault)', s.vault ? s.vault.eth + ' ETH · ' + s.vault.usdc + ' USDC' : 'no vault']);
+    rows.push(['Ordinary (wallet)', s.wallet ? s.wallet.eth + ' ETH · ' + s.wallet.usdc + ' USDC' : 'not connected']);
+    if (s.pending) rows.push(['Pending', '+' + s.pending.eth + ' ETH · ' + s.pending.stages[s.pending.stage] + ' · not final']);
+    if (s.final) rows.push(['Settled', '+' + s.final.eth + ' ETH · block ' + s.final.block]);
+    if (s.risk) rows.push(['Risk', s.risk.title + '. ' + s.risk.reason + ' Action: ' + s.risk.action + '.']);
+    rows.push(['Next action', s.primary.label]);
+    return rows;
+  };
+  O.renderTextList = function (el) {
+    var h = '';
+    O.textRows().forEach(function (r) { h += '<div class="om-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; });
+    el.innerHTML = h;
+  };
+
+  /* --- Visibility-aware animation loop. Tickers return true while they still need frames. --- */
+  // Tickers return true (needs full frame rate, e.g. easing after input), 'ambient' (slow decorative
+  // loop such as marching dashes, throttled to ~15 fps) or false (settled). No frames run when hidden.
+  var raf = 0, timer = 0, tickers = [];
+  O.animate = function (fn) { tickers.push(fn); O.wake(); };
+  function frame(t) {
+    raf = 0;
+    if (document.hidden) return;
+    O.frames++;
+    var more = false;
+    for (var i = 0; i < tickers.length; i++) { var r = tickers[i](t, O.motion); if (r === true) more = true; else if (r && !more) more = 'ambient'; }
+    if (!more || !O.motion) return;
+    if (more === true) raf = requestAnimationFrame(frame);
+    else timer = setTimeout(function () { timer = 0; if (!document.hidden) raf = requestAnimationFrame(frame); }, 66);
+  }
+  O.wake = function () {
+    if (timer) { clearTimeout(timer); timer = 0; }
+    if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
+  };
+  O.isRunning = function () { return !!raf; };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; } else O.wake();
+  });
+
+  /* --- Pointer helper: normalized -1..1 relative to an element, eased --- */
+  O.pointer = function (el) {
+    var p = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
+    function mv(e) {
+      var r = el.getBoundingClientRect();
+      p.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      p.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      p.inside = true; O.wake();
+    }
+    el.addEventListener('pointermove', mv, { passive: true });
+    el.addEventListener('pointerdown', mv, { passive: true });
+    el.addEventListener('pointerleave', function () { p.tx = 0; p.ty = 0; p.inside = false; O.wake(); });
+    p.step = function (k) {
+      k = k || 0.12;
+      if (!O.motion) { p.x = 0; p.y = 0; return false; }
+      p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k;
+      return Math.abs(p.tx - p.x) > 0.001 || Math.abs(p.ty - p.y) > 0.001;
+    };
+    return p;
+  };
+
+  /* --- Orbit: roving tabindex + arrow keys. Items need [data-orbit=id]. --- */
+  O.bindOrbit = function (group) {
+    var items = [].slice.call(group.querySelectorAll('[data-orbit]'));
+    group.setAttribute('role', 'toolbar');
+    if (!group.getAttribute('aria-label')) group.setAttribute('aria-label', 'Core destinations');
+    function idx(id) { for (var i = 0; i < items.length; i++) if (items[i].dataset.orbit === id) return i; return 0; }
+    function sync() {
+      var cur = O.focus || items[0].dataset.orbit;
+      items.forEach(function (b) {
+        var id = b.dataset.orbit;
+        b.tabIndex = id === cur ? 0 : -1;
+        b.setAttribute('aria-expanded', O.open === id ? 'true' : 'false');
+        b.classList.toggle('is-focus', O.focus === id);
+        b.classList.toggle('is-open', O.open === id);
+        b.classList.toggle('is-risk', !!(O.state.risk && O.state.risk.orbit === id));
+      });
+    }
+    items.forEach(function (b) {
+      b.addEventListener('click', function () { O.openOrbit(b.dataset.orbit); });
+      b.addEventListener('focus', function () { if (O.focus !== b.dataset.orbit) O.focusOrbit(b.dataset.orbit); });
+      b.addEventListener('pointerenter', function () { if (O.focus !== b.dataset.orbit) O.focusOrbit(b.dataset.orbit, 'hover'); });
+      b.addEventListener('keydown', function (e) {
+        var i = idx(b.dataset.orbit), n = items.length, j = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % n;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + n) % n;
+        else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = n - 1;
+        else if (e.key === 'Escape') { O.open = null; O.emit('open'); return; }
+        if (j >= 0) { e.preventDefault(); items[j].focus(); }
+      });
+    });
+    O.on(function () { sync(); });
+  };
+
+  /* --- Prototype toolbar (not part of the design language) --- */
+  function buildBar() {
+    var bar = document.createElement('div');
+    bar.className = 'proto-bar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Prototype controls');
+    var h = '<span class="pb-tag">Prototype · DEMO data</span><div class="pb-states" role="radiogroup" aria-label="Demo state">';
+    ORDER.forEach(function (k, i) {
+      h += '<button type="button" role="radio" data-s="' + k + '" title="Key ' + (i + 1) + '"><span class="pb-n">' + (i + 1) + '</span>' + STATES[k].label + '</button>';
+    });
+    h += '</div><button type="button" class="pb-motion" aria-pressed="true"></button><button type="button" class="pb-text" aria-pressed="false">Text view</button>';
+    bar.innerHTML = h;
+    document.body.appendChild(bar);
+    bar.querySelectorAll('[data-s]').forEach(function (b) { b.addEventListener('click', function () { O.set(b.dataset.s); }); });
+    bar.querySelector('.pb-motion').addEventListener('click', function () { O.setMotion(!O.motion); });
+    bar.querySelector('.pb-text').addEventListener('click', function () { O.setText(!O.text); });
+    O.on(function () {
+      bar.querySelectorAll('[data-s]').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.s === O.state.key ? 'true' : 'false'); });
+      var m = bar.querySelector('.pb-motion'); m.textContent = O.motion ? 'Motion: on' : 'Motion: off'; m.setAttribute('aria-pressed', O.motion ? 'true' : 'false');
+      bar.querySelector('.pb-text').setAttribute('aria-pressed', O.text ? 'true' : 'false');
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 5) O.set(ORDER[n - 1]);
+    });
+  }
+
+  function init() {
+    live = document.createElement('div');
+    live.className = 'om-live'; live.setAttribute('aria-live', 'polite'); live.setAttribute('role', 'status');
+    document.body.appendChild(live);
+    if (qs.get('bar') !== '0') buildBar();
+    if (reduce.addEventListener) reduce.addEventListener('change', function (e) { if (e.matches) O.setMotion(false); });
+    syncRoot();
+    O.ready = true;
+    O.emit('ready');
+  }
+  O.boot = function (fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(); fn && fn(O); });
+    else { init(); fn && fn(O); }
+  };
+})();
+
+</script>
+<script>
+/* Direction C — THE PROOF MACHINE. Core = a unit lattice press.
+   One printed cell = 0.1 ETH. Left bed: ordinary wallet (outlined cells). Centre: press channel
+   (PULSE: hatched cells in transit, never inked until final). Right bed: protected vault (inked cells).
+   ORBIT = index tabs cut into the top edge. Pointer = a transformation lens (square → round). */
+(function () {
+  var INK = '#0f0f0e', PAPER = '#f1efe8', MUTE = '#58554e', AMBER = '#e9a23b';
+  function mount(host, opts) {
+    opts = opts || {};
+    var O = window.OMEGA, compact = !!opts.compact, ratio = opts.ratio || (compact ? 0.74 : 0.6);
+    host.classList.add('ccore');
+    var tabs = '';
+    O.ORBIT.forEach(function (it, i) { tabs += '<button type="button" class="ctab" data-orbit="' + it.id + '"><span class="ctab-n">0' + (i + 1) + '</span><span class="ctab-l">' + it.label + '</span></button>'; });
+    host.innerHTML = '<div class="ctabs" aria-label="Core destinations">' + tabs + '</div>' +
+      '<div class="cbed"><canvas class="ccanvas" role="img"></canvas><button type="button" class="cvault-hit"><span class="sr-only">Vault bed: show proof</span></button></div>' +
+      '<p class="ccap"><span class="ccap-k">■ = 0.1 ETH</span><span class="ccap-s"></span><span class="ccap-d">DEMO</span></p>';
+    O.bindOrbit(host.querySelector('.ctabs'));
+    var cv = host.querySelector('canvas'), ctx = cv.getContext('2d'), bed = host.querySelector('.cbed');
+    var hit = host.querySelector('.cvault-hit');
+    hit.addEventListener('click', function () { O.openOrbit('proof'); });
+    var ptr = O.pointer(bed);
+    var W = 0, H = 0, dpr = 1, L = null;
+    var an = { flow: 1, ink: 1, hatch: 0, focusK: 0, focusKT: 0, last: null };
+
+    function layout() {
+      var r = bed.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.round(r.width);
+      var pad0 = compact ? 12 : 18, c0 = (W - pad0 * 2) / 15.4;
+      H = Math.round((compact ? 44 : 62) + c0 * 5.96 + pad0 + (compact ? 30 : 42));
+      bed.style.height = H + 'px';
+      cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      var pad = compact ? 12 : 18, head = compact ? 44 : 62;
+      var availH = H - head - pad - (compact ? 30 : 42);
+      var c = Math.min(availH / 5.9, (W - pad * 2) / 15.4);
+      var g = c * 0.24, step = c + g;
+      var wbW = 4 * step - g, chW = step * 1.5, vbW = 6 * step - g;
+      var total = wbW + chW + vbW + c * 1.2;
+      var x0 = (W - total) / 2, y0 = head;
+      L = { pad: pad, head: head, c: c, g: g, step: step,
+        wb: { x: x0, y: y0, w: wbW, h: 5 * step - g, cols: 4 },
+        ch: { x: x0 + wbW + c * 0.6, y: y0, w: chW, h: 5 * step - g },
+        vb: { x: x0 + wbW + c * 1.2 + chW, y: y0, w: vbW, h: 5 * step - g, cols: 6 } };
+      hit.style.left = (L.vb.x - 6) + 'px'; hit.style.top = (L.vb.y - (compact ? 40 : 54)) + 'px';
+      hit.style.width = (L.vb.w + 12) + 'px'; hit.style.height = (L.vb.h + (compact ? 46 : 60)) + 'px';
+      O.wake();
+    }
+    if (window.ResizeObserver) new ResizeObserver(layout).observe(bed); else window.addEventListener('resize', layout);
+    // fonts may load after first layout
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { O.wake(); });
+
+    function render(O, why) {
+      var s = O.state;
+      host.dataset.state = s.key;
+      cv.setAttribute('aria-label', 'Omega Core press. ' + O.textRows().map(function (r) { return r[0] + ': ' + r[1]; }).join('. '));
+      host.querySelector('.ccap-s').textContent = s.pending ? 'Hatched = in transit, not final' : s.final ? (compact ? 'Inked after finality' : 'Inked after finality · block ' + s.final.block) : s.risk ? (compact ? 'Amber = finding · 04' : 'Amber mark = finding, see 04 Security') : s.key === 'demo' ? 'Synthetic vault · no wallet' : 'Outlined = ordinary wallet';
+      if (why === 'state' && s.final) { an.flow = 0; an.ink = 0; }
+      if (!O.motion) { an.flow = 1; an.ink = 1; }
+      an.focusKT = O.focus ? 1 : 0;
+      if (O.focus) an.last = O.focus;
+      if (!W) layout();
+    }
+    O.on(render);
+
+    function rrect(x, y, w, h, rad) {
+      rad = Math.max(0, Math.min(rad, w / 2, h / 2));
+      ctx.beginPath(); ctx.moveTo(x + rad, y); ctx.arcTo(x + w, y, x + w, y + h, rad); ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad); ctx.arcTo(x, y, x + w, y, rad); ctx.closePath();
+    }
+    function cellPos(bedR, i) { var col = i % bedR.cols, row = Math.floor(i / bedR.cols); return [bedR.x + col * L.step, bedR.y + bedR.h - L.c - row * L.step]; }
+    function lens(x, y) {
+      if (!ptr.inside && Math.abs(ptr.x) < 0.01) return 0;
+      var px = (ptr.x + 1) / 2 * W, py = (ptr.y + 1) / 2 * H;
+      var d = Math.hypot(x + L.c / 2 - px, y + L.c / 2 - py);
+      return Math.max(0, 1 - d / (L.c * 3.2));
+    }
+    function hatch(x, y, w, h, off, color) {
+      ctx.save(); rrect(x, y, w, h, 0); ctx.clip(); ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+      ctx.beginPath(); var sp = Math.max(4, L.c / 4.5);
+      for (var k = -h - sp * 2 + (off % sp); k < w + h; k += sp) { ctx.moveTo(x + k, y + h); ctx.lineTo(x + k + h, y); }
+      ctx.stroke(); ctx.restore();
+    }
+    function cell(x, y, mode, frac, morph) {
+      var c = L.c, rad = morph * c / 2, sc = 1 - morph * 0.12, cx = x + c / 2, cy = y + c / 2, s2 = c * sc;
+      var X = cx - s2 / 2, Y = cy - s2 / 2, Wd = s2 * (frac || 1);
+      if (mode === 'ink') { ctx.fillStyle = INK; rrect(X, Y, Wd, s2, rad); ctx.fill(); }
+      else if (mode === 'out') { ctx.strokeStyle = INK; ctx.lineWidth = 1.3; rrect(X + .65, Y + .65, Wd - 1.3, s2 - 1.3, rad); ctx.stroke(); }
+      else if (mode === 'hatch') { ctx.strokeStyle = INK; ctx.lineWidth = 1.3; rrect(X + .65, Y + .65, s2 - 1.3, s2 - 1.3, rad); ctx.stroke(); hatch(X, Y, s2, s2, an.hatch, INK); }
+      else if (mode === 'ghost') { ctx.strokeStyle = 'rgba(15,15,14,.28)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1; rrect(X + .5, Y + .5, s2 - 1, s2 - 1, rad); ctx.stroke(); ctx.setLineDash([]); }
+      else if (mode === 'shield') { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(cx, cy, s2 / 2, 0, 7); ctx.fill(); ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(cx, cy, s2 / 5, 0, 7); ctx.fill(); }
+    }
+    function label(x, y, k, n, u, align) {
+      ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = MUTE; ctx.font = '600 ' + (compact ? 9.5 : 10.5) + 'px Menlo, "SF Mono", monospace';
+      ctx.fillText(k, x, y - (compact ? 24 : 34));
+      ctx.fillStyle = INK; ctx.font = (compact ? 22 : 34) + 'px "DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif';
+      ctx.fillText(n, x, y - 4);
+      if (u) { var w = ctx.measureText(n).width; ctx.font = '600 ' + (compact ? 9 : 10) + 'px Menlo, monospace'; ctx.fillStyle = MUTE; ctx.fillText(u, align === 'right' ? x + 4 : x + w + 5, y - 5); }
+    }
+    function reg(x, y, r, col) { ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.moveTo(x - r * 1.6, y); ctx.lineTo(x + r * 1.6, y); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x, y + r * 1.6); ctx.stroke(); }
+
+    O.animate(function (t, motion) {
+      if (!W || !L) return false;
+      var more = ptr.step(0.14), s = O.state;
+      if (an.flow < 1) { an.flow = motion ? Math.min(1, an.flow + 0.016) : 1; more = true; }
+      else if (an.ink < 1) { an.ink = motion ? Math.min(1, an.ink + 0.03) : 1; more = true; }
+      an.focusK += (an.focusKT - an.focusK) * (motion ? 0.12 : 1); if (Math.abs(an.focusKT - an.focusK) > 0.003) more = true;
+      var amb = false;
+      if (s.pending && motion) { an.hatch += 1; amb = true; }
+      if (ptr.inside && motion) more = true;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+      // generative background lattice: registration crosses displaced by the pointer lens
+      ctx.strokeStyle = 'rgba(15,15,14,.16)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      var sp = compact ? 16 : 20, px = (ptr.x + 1) / 2 * W, py = (ptr.y + 1) / 2 * H;
+      for (var gx = sp / 2; gx < W; gx += sp) for (var gy = sp / 2; gy < H; gy += sp) {
+        var dx = gx - px, dy = gy - py, d = Math.hypot(dx, dy), k = ptr.inside ? Math.max(0, 1 - d / 140) : 0;
+        var ox = d ? dx / d * k * 6 : 0, oy = d ? dy / d * k * 6 : 0, a = 2 + k * 2;
+        ctx.moveTo(gx + ox - a, gy + oy); ctx.lineTo(gx + ox + a, gy + oy); ctx.moveTo(gx + ox, gy + oy - a); ctx.lineTo(gx + ox, gy + oy + a);
+      }
+      ctx.stroke();
+      var wb = L.wb, vb = L.vb, ch = L.ch, c = L.c;
+      // bed frames
+      ctx.strokeStyle = INK; ctx.lineWidth = 1;
+      ctx.setLineDash([1, 3]); ctx.strokeRect(wb.x - 6.5, wb.y - 6.5, wb.w + 13, wb.h + 13); ctx.setLineDash([]);
+      ctx.lineWidth = s.vault ? 2.2 : 1.2; if (!s.vault) ctx.setLineDash([5, 4]); ctx.strokeRect(vb.x - 7, vb.y - 7, vb.w + 14, vb.h + 14); ctx.setLineDash([]);
+      // press channel: rails + roller
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ch.x, ch.y - 8); ctx.lineTo(ch.x, ch.y + ch.h + 8); ctx.moveTo(ch.x + ch.w, ch.y - 8); ctx.lineTo(ch.x + ch.w, ch.y + ch.h + 8); ctx.stroke();
+      ctx.font = '600 ' + (compact ? 8.5 : 9.5) + 'px Menlo, monospace'; ctx.fillStyle = MUTE; ctx.textAlign = 'center';
+      if (!(s.pending && compact)) { ctx.save(); ctx.translate(s.pending ? ch.x - 10 : ch.x + ch.w / 2, ch.y + ch.h / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(s.pending ? 'IN TRANSIT · NOT FINAL' : 'PRESS · IDLE', 0, 3); ctx.restore(); }
+      // focus transformations
+      var fk = an.focusK, foc = O.focus || an.last;
+      // wallet bed
+      if (s.wallet) {
+        var wn = s.wallet.n * 10, wf = Math.floor(wn);
+        for (var i = 0; i < 16; i++) {
+          var p = cellPos(wb, i);
+          if (i < wf) cell(p[0], p[1], 'out', 1, motion ? lens(p[0], p[1]) : 0);
+          else if (i === wf && wn - wf > 0.01) cell(p[0], p[1], 'out', wn - wf, 0);
+          else cell(p[0], p[1], 'ghost', 1, 0);
+        }
+        label(wb.x - 6, wb.y - 8, 'WALLET · ORDINARY', s.wallet.eth, 'ETH');
+        if (foc === 'protect' && fk > 0.01) { // arrows: what could move into the vault
+          ctx.strokeStyle = 'rgba(15,15,14,' + fk + ')'; ctx.lineWidth = 1.4; ctx.beginPath();
+          var ay = wb.y + wb.h + 16, ax = wb.x + wb.w - 4; ctx.moveTo(wb.x, ay); ctx.lineTo(vb.x - 10, ay); ctx.moveTo(vb.x - 16, ay - 5); ctx.lineTo(vb.x - 10, ay); ctx.lineTo(vb.x - 16, ay + 5); ctx.stroke();
+        }
+        if (foc === 'security' && fk > 0.01) { // scan line passes over the wallet bed
+          var sy = wb.y + ((performance.now() / 18) % (wb.h + 10)); if (motion) amb = true; else sy = wb.y + wb.h / 2;
+          ctx.strokeStyle = 'rgba(15,15,14,' + 0.6 * fk + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(wb.x - 10, sy); ctx.lineTo(wb.x + wb.w + 10, sy); ctx.stroke();
+        }
+      } else {
+        for (var j = 0; j < 16; j++) { var q = cellPos(wb, j); cell(q[0], q[1], 'ghost', 1, 0); }
+        label(wb.x - 6, wb.y - 8, 'WALLET', 'NOT CONNECTED', '');
+      }
+      // vault bed
+      if (s.vault) {
+        var vn = Math.round(s.vault.n * 10), base = s.final ? vn - Math.round(s.final.n * 10) : vn;
+        for (var v = 0; v < 30; v++) {
+          var r = cellPos(vb, v), m = motion ? lens(r[0], r[1]) : 0;
+          if (foc === 'privacy' && fk > 0.01 && v < base) { if (fk > 0.5) cell(r[0], r[1], 'shield', 1, 0); else cell(r[0], r[1], 'ink', 1, fk * 2); continue; }
+          if (v < base) cell(r[0], r[1], 'ink', 1, m);
+          else if (s.final && v < vn) {
+            if (an.flow >= 1) { if (an.ink >= 1) cell(r[0], r[1], 'ink', 1, m); else { cell(r[0], r[1], 'hatch', 1, 0); ctx.globalAlpha = an.ink; cell(r[0], r[1], 'ink', 1, 0); ctx.globalAlpha = 1; } }
+          }
+          else cell(r[0], r[1], 'ghost', 1, 0);
+          if (foc === 'activity' && fk > 0.01 && s.final && v >= base && v < vn) { ctx.strokeStyle = 'rgba(15,15,14,' + fk + ')'; ctx.lineWidth = 1.2; ctx.strokeRect(r[0] - 3.5, r[1] - 3.5, c + 7, c + 7); }
+        }
+        label(vb.x - 7, vb.y - 8, s.key === 'demo' ? 'DEMO VAULT · PROTECTED' : 'VAULT · PROTECTED', s.vault.eth, 'ETH');
+        // closure: a single press bar travels over the inked cells once, then rests (restrained)
+        if (s.final && an.flow >= 1 && an.ink < 1) { var by = vb.y - 7 + (vb.h + 14) * an.ink; ctx.fillStyle = INK; ctx.fillRect(vb.x - 12, by - 1.5, vb.w + 24, 3); }
+      } else {
+        for (var e = 0; e < 30; e++) { var z = cellPos(vb, e); cell(z[0], z[1], 'ghost', 1, 0); }
+        label(vb.x - 7, vb.y - 8, 'VAULT', 'NONE YET', '');
+      }
+      // pending cells in the channel (hatched), or final cells travelling into the vault
+      var pc = s.pending ? Math.round(s.pending.n * 10) : (s.final && an.flow < 1 ? Math.round(s.final.n * 10) : 0);
+      for (var n = 0; n < pc; n++) {
+        var sx = ch.x + (ch.w - c) / 2, syy = ch.y + ch.h - c - n * L.step;
+        if (s.final) { var dst = cellPos(vb, Math.round(s.vault.n * 10) - pc + n), f = ease(an.flow); sx += (dst[0] - sx) * f; syy += (dst[1] - syy) * f; }
+        cell(sx, syy, 'hatch', 1, 0);
+      }
+      if (s.pending && !compact) { ctx.textAlign = 'left'; ctx.font = '600 10px Menlo, monospace'; ctx.fillStyle = INK; ctx.fillText('+' + s.pending.eth + ' ETH', ch.x - 2, ch.y + ch.h + 26); }
+      // final stamp — printed in ink, small, no colour
+      if (s.final && an.ink >= 1 && !compact) {
+        ctx.save(); ctx.translate(vb.x + vb.w - 4, vb.y + vb.h + 26); ctx.textAlign = 'right'; ctx.font = '700 10.5px Menlo, monospace'; ctx.fillStyle = INK;
+        ctx.fillText('FINAL · BLOCK ' + s.final.block, 0, 0); ctx.restore();
+      }
+      // risk: amber registration mark on the wallet bed, linked to tab 04
+      if (s.risk) {
+        ctx.strokeStyle = AMBER; ctx.lineWidth = 3; ctx.strokeRect(wb.x - 6.5, wb.y - 6.5, wb.w + 13, wb.h + 13);
+        var rx = wb.x + wb.w + 2, ry = wb.y - 4;
+        ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(rx, ry, compact ? 11 : 13, 0, 7); ctx.fill();
+        reg(rx, ry, compact ? 11 : 13, INK);
+        ctx.fillStyle = INK; ctx.font = '700 ' + (compact ? 9 : 10) + 'px Menlo, monospace'; ctx.textAlign = 'left';
+        var tx = wb.x - 6, ty = wb.y + wb.h + (compact ? 22 : 28), label2 = compact ? 'USDC APPROVAL · UNLIMITED' : '04 · UNLIMITED USDC APPROVAL · REVIEW';
+        var tw = ctx.measureText(label2).width;
+        ctx.fillStyle = AMBER; ctx.fillRect(tx, ty - (compact ? 11 : 12), tw + 12, compact ? 16 : 18);
+        ctx.fillStyle = INK; ctx.fillText(label2, tx + 6, ty + 1);
+      }
+      if (s.key === 'demo') { // overprint
+        ctx.save(); ctx.translate(vb.x + vb.w / 2, vb.y + vb.h / 2); ctx.rotate(-0.12); ctx.strokeStyle = PAPER; ctx.lineWidth = 6;
+        ctx.font = (compact ? 34 : 56) + 'px "DIN Condensed","Avenir Next Condensed",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeText('DEMO', 0, 2); ctx.fillStyle = PAPER; ctx.fillText('DEMO', 0, 2);
+        ctx.lineWidth = 1.5; ctx.strokeStyle = INK; ctx.strokeText('DEMO', 0, 2); ctx.restore();
+      }
+      return more || (amb ? 'ambient' : false);
+    });
+    return { host: host };
+  }
+  function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  window.OmegaCoreC = { mount: mount };
+})();
+
+</script>
+<script>
+/* C — proof tape: demo event log printed line by line (newest last). */
+window.OmegaTapeC = function (el, max) {
+  var O = window.OMEGA;
+  O.on(function (O) {
+    var s = O.state;
+    var T = {
+      demo: [['—', 'No events. The demo vault is synthetic.', '']],
+      connected: [['14:00', 'Wallet connected 0x7a3f…91c2', ''], ['—', 'No vault. Nothing is protected yet.', '']],
+      pending: [['14:00', 'Deposit signed · 0.5000 ETH', '✓'], ['14:00', 'Submitted 0x5c1e…a74b', '✓'], ['…', 'Waiting for L2 inclusion', '▨', 'wait']],
+      final: [['14:00', 'Deposit signed · 0.5000 ETH', '✓'], ['14:01', 'Included in L2 block', '✓'], ['14:02', 'Final · block 1,284,331', '■']],
+      risk: [['14:02', 'Final · block 1,284,331', '■'], ['14:05', 'Allowance scan · connected wallet', '✓'], ['14:05', '<b>Finding 01</b> · unlimited USDC approval', '→ 04', 'risk']]
+    }[s.key];
+    if (max) T = T.slice(-max);
+    el.innerHTML = T.map(function (r, i) { return '<li class="' + (r[3] || '') + (i === T.length - 1 ? ' new' : '') + '"><time>' + r[0] + '</time><span>' + r[1] + '</span><span>' + r[2] + '</span></li>'; }).join('');
+  });
+};
+
+</script>
+<script>
+/* Shared glue for extension + mobile surfaces. Direction markup opts in via data-bind / data-quick / #sheet. */
+(function () {
+  var O = window.OMEGA;
+  var QUICK = {
+    send: { label: 'Send', desc: 'Opens the review screen: recipient, amount, fee and network are shown before any signature.' },
+    receive: { label: 'Receive', desc: 'Shows your address and network with a checksum preview. No QR secrets, ever.' },
+    swap: { label: 'Swap', desc: 'Input → route → review → signing → finality. Route privacy is shown and never changes silently.' },
+    security: { label: 'Security', desc: 'Approvals, findings, devices and recovery status.' }
+  };
+  function $(sel, el) { return (el || document).querySelector(sel); }
+  function $$(sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); }
+  function rows(list) { return '<dl class="om-dl">' + list.map(function (r) { return '<div class="om-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
+  var sheetFor = null;
+
+  function sheetHTML(id) {
+    var s = O.state, h = '';
+    if (id === 'proof') {
+      h += '<p class="sh-k">Proof · provenance</p><h3>' + (s.pending ? 'Settlement in progress' : s.final ? 'Settled onchain' : s.risk ? 'Evidence for this finding' : 'Nothing settled') + '</h3>';
+      if (s.pending) h += '<ol class="stages-l">' + s.pending.stages.map(function (n, i) { return '<li class="' + (i < s.pending.stage ? 'done' : i === s.pending.stage ? 'now' : '') + '">' + n + '</li>'; }).join('') + '</ol>';
+      h += rows(s.proof);
+      h += '<p class="sh-note">DEMO values. In the product every row links to the explorer.</p>';
+    } else if ((id === 'security') && s.risk) {
+      h += '<p class="sh-k">Security · 1 finding</p><h3>' + s.risk.title + '</h3>';
+      h += '<div class="risk-box"><p><strong>What:</strong> ' + s.risk.reason + '</p><p><strong>Evidence:</strong> ' + s.risk.evidence + '</p></div>';
+      h += '<div class="sh-acts"><button type="button" class="btn btn-solid" data-ack="Review opened. Revoking needs a wallet signature.">' + s.risk.action + '</button><button type="button" class="btn" data-ack="Finding kept. It stays visible in Security.">Not now</button></div>';
+      h += '<p class="sh-note">' + s.risk.note + ' Dismissing hides nothing from the timeline.</p>';
+    } else if (QUICK[id] && id !== 'security') {
+      h += '<p class="sh-k">Quick action</p><h3>' + QUICK[id].label + '</h3><p class="sh-p">' + QUICK[id].desc + '</p>';
+      h += rows([['From', s.wallet ? 'Wallet ' + s.addr + ' · ' + s.wallet.eth + ' ETH' : 'connect a wallet first'], ['Network', s.chain]]);
+      h += '<div class="sh-acts"><button type="button" class="btn btn-solid" data-ack="' + QUICK[id].label + ': prototype, nothing is signed."' + (s.wallet ? '' : ' disabled') + '>Continue</button></div>';
+    } else {
+      var it = O.orbitItem(id) || { label: QUICK[id].label, hint: {} };
+      h += '<p class="sh-k">' + (it.label === 'Security' ? 'Security' : 'Destination') + '</p><h3>' + it.label + '</h3><p class="sh-p">' + (it.hint[s.key] || QUICK[id].desc) + '</p>';
+      if (id === 'security') h += rows([['Findings', '0 known · not a guarantee'], ['Approvals', s.wallet ? '2 limited' : 'no wallet'], ['Recovery', s.vault && s.key !== 'demo' ? '2 of 3 guardians' : 'not set up']]);
+      h += '<div class="sh-acts"><button type="button" class="btn btn-solid" data-ack="' + it.label + ' opened (prototype).">Open ' + it.label + '</button></div>';
+    }
+    return h;
+  }
+
+  function init() {
+    var sheet = $('#sheet');
+    function openSheet(id) {
+      if (!sheet) return;
+      sheetFor = id;
+      $('[data-sheet-body]', sheet).innerHTML = sheetHTML(id);
+      sheet.classList.add('is-open'); sheet.setAttribute('aria-hidden', 'false');
+      sheet.removeAttribute('inert');
+      $$('[data-ack]', sheet).forEach(function (b) { b.onclick = function () { O.pulse('ack', b.dataset.ack); closeSheet(); }; });
+      var x = $('.sh-x', sheet); if (x) setTimeout(function () { x.focus(); }, 30);
+    }
+    function closeSheet() {
+      if (!sheet || !sheetFor) return;
+      var back = sheetFor; sheetFor = null;
+      sheet.classList.remove('is-open'); sheet.setAttribute('aria-hidden', 'true'); sheet.setAttribute('inert', '');
+      if (O.open) { O.open = null; O.emit('open'); }
+      var f = document.querySelector('[data-orbit="' + back + '"],[data-quick="' + back + '"]'); if (f) f.focus();
+    }
+    O.openSheet = openSheet; O.closeSheet = closeSheet;
+    if (sheet) {
+      sheet.setAttribute('aria-hidden', 'true'); sheet.setAttribute('inert', '');
+      var x = $('.sh-x', sheet); if (x) x.onclick = closeSheet;
+      sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+    }
+    $$('[data-quick]').forEach(function (b) {
+      b.addEventListener('click', function () { O.pulse('quick', QUICK[b.dataset.quick].label); openSheet(b.dataset.quick); });
+    });
+    var prim = $('[data-bind="primary"]');
+    if (prim) prim.addEventListener('click', function () {
+      var s = O.state;
+      if (s.risk) openSheet('security'); else if (s.pending || s.final) openSheet('proof');
+      else O.pulse('ack', s.primary.label + ': prototype only, nothing is signed.');
+    });
+    O.on(function (O, why) {
+      var s = O.state;
+      function set(k, v) { $$('[data-bind="' + k + '"]').forEach(function (el) { el.textContent = v; }); }
+      set('status', s.status); set('title', s.title); set('account', s.account); set('chain', s.chain);
+      set('vault-eth', s.vault ? s.vault.eth : '—'); set('vault-usdc', s.vault ? s.vault.usdc + ' USDC' : 'no vault yet');
+      set('wallet-eth', s.wallet ? s.wallet.eth : '—'); set('wallet-usdc', s.wallet ? s.wallet.usdc + ' USDC' : 'not connected');
+      set('pending', s.pending ? '+' + s.pending.eth + ' ETH pending · not final' : s.final ? '+' + s.final.eth + ' ETH settled · block ' + s.final.block : '');
+      set('primary-label', s.primary.label); set('primary-sub', s.primary.sub);
+      set('state-label', s.label);
+      $$('[data-quick="security"]').forEach(function (b) { b.classList.toggle('is-risk', !!s.risk); b.setAttribute('aria-label', s.risk ? 'Security: 1 finding' : 'Security'); });
+      $$('[data-when]').forEach(function (el) { el.hidden = el.dataset.when.split(' ').indexOf(s.key) < 0; });
+      $$('.core-text dl, [data-bind="text-list"]').forEach(function (el) { O.renderTextList(el); });
+      if (why === 'open') { if (O.open) openSheet(O.open); else if (sheetFor && O.orbitItem(sheetFor)) closeSheet(); }
+      if (why === 'state' && sheetFor) $('[data-sheet-body]', sheet).innerHTML = sheetHTML(sheetFor);
+    });
+  }
+  O.bootApp = init;
+})();
+
+</script>
+<script>
+OMEGA.boot(function (O) {
+  var c = document.getElementById('core'); c.classList.add('is-compact');
+  OmegaCoreC.mount(c, { compact: true, ratio: 0.72 });
+  O.bootApp();
+  OmegaTapeC(document.getElementById('tape'), 2);
+  var map = { s: 'send', r: 'receive', w: 'swap', x: 'security' };
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var q = map[e.key.toLowerCase()]; if (q) document.querySelector('[data-quick="' + q + '"]').click();
+  });
+});
+</script>
+</body>
+</html>

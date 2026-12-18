@@ -1,0 +1,17 @@
+{
+  "name": "@omega/privacy-circuits",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Privacy pool circuits (circom) with PLONK keys from the public Hermez Powers of Tau.",
+  "type": "commonjs",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "fixtures": "node scripts/fixtures.js",
+    "soundness": "node scripts/soundness-r4.js"
+  },
+  "dependencies": {
+    "circomlib": "2.0.5",
+    "circomlibjs": "0.1.7",
+    "snarkjs": "0.7.6"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 4663,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "planHash": "0xa9f2136835bff381e4dd35743fcff6c92a376525cfd954c86750e9d6e9956a69",
+  "configSha256": "0x42779cf2a06cf0b821158487bacdc93ea62970ef7d639b047d9571f283205af7",
+  "deployedAt": "2026-12-18T19:02:27.000Z",
+  "contracts": {
+    "relayFeeWrapper": "0xE5f2e610B0ca97e57E775F850e01e74AeCAc4b87",
+    "relayFeeConfig": "0x63380b032F05Cfe174beb0e70C843870C8F67aD2",
+    "relayFeeSink": "0x187fd516686b65EdE81816F37dbA2091F4df2052",
+    "relayDepository": "0x4cD00E387622C35bDDB9b4c962C136462338BC31"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 89,
+      "hash": "0x7885c3fb92868c99d1852f33f51c505f8a62c21d90466c04e77dbdcf02698d0e",
+      "block": 141350735,
+      "label": "Create the Omega Relay Fee Wrapper contract (OmegaRelayFeeWrapper)",
+      "contractAddress": "0xE5f2e610B0ca97e57E775F850e01e74AeCAc4b87"
+    }
+  ]
+}

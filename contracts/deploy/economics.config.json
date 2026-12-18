@@ -1,0 +1,41 @@
+{
+  "_comment": "OMEGA economics ADD-ON (buyback + burn) for Robinhood Chain (4663), next to the EXISTING core deployment (deployments/4663/omega.json, whose config deploy/mainnet.config.json stays unchanged). Resolves B-001: $LOCK = HoodLock (LOCK), 18 decimals, read on chain 2026-12-17. Deploys BurnVerifier, OmegaV3BuybackAdapter and BuybackExecutor (guardian, market manager, keeper, markets and batch caps set by its constructor: public in the deployment transaction), then binds the BurnVerifier and the deployed BuybackReserve to the executor. The reserve refuses every credit until it is bound (RT3-L-01), so this is what makes the deployed RevenueRouter's 40/50/10 settlement work. deployer MUST be roles.admin (the BuybackReserve admin; it sends the binding). Plan: node script/deploy/plan.mjs --economics --config deploy/economics.config.json --deployer <roles.admin> --core-deployment deployments/4663/omega.json. Runbook: docs/economics/go-live.md.",
+  "chainId": 4663,
+  "deployer": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+  "coreDeployment": "deployments/4663/omega.json",
+  "output": "deployments/4663-economics.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "admin: DEFAULT_ADMIN of the BuybackExecutor (schedules a keeper grant; 2-day delay) and the BuybackReserve admin that binds it. buybackGuardian: veto, instant pause / revoke / lower caps (the only one who can unpause). marketManager: schedules market or cap changes (2-day delay, guardian can cancel). keeper: may only call executeBuyback / forwardReservedLock within the TWAP floor and batch caps; a dedicated hot key on the settlement host is better than the founder wallet (change later: admin scheduleKeeperGrant, 2 days).",
+    "admin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "buybackGuardian": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "marketManager": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "keeper": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c"
+  },
+  "external": {
+    "_comment": "Robinhood Chain 4663 Uniswap v3 (packages/chain/src/uniswap.ts), same as deploy/mainnet.config.json.",
+    "uniswapV3Factory": "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA",
+    "swapRouter02": "0xCaf681a66D020601342297493863E78C959E5cb2",
+    "weth": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73"
+  },
+  "lock": {
+    "_comment": "$LOCK: no burn() function (selectors read from its code), so burns are IrrecoverableTransfer to 0x...dEaD (BurnVerifier records them as irrecoverable, not as a supply reduction). Market: the token's own liquidityPool() = the canonical Uniswap v3 $LOCK / WETH 1% pool (launched by its launchFactory; no v2 pair; no other v3 fee tier). Observation cardinality 1000, history > 30 days on 2026-12-17. codehash pins the token code read on chain.",
+    "token": "0xd5BF43f29BF7Aa5bb42Ae9e217b84B86EB7a4B94",
+    "decimals": 18,
+    "codehash": "0xd45fb3554dbd3677f575c58a5dca9983394422c25ddb1a4375692ddfa2a231e9",
+    "burnMethod": "IrrecoverableTransfer",
+    "pool": "0x4562cA679DcCc38f2dd59d28B2eBFEC99f507AF2",
+    "poolFee": 10000
+  },
+  "buyback": {
+    "_comment": "maxSlippageBps: minOut must be >= the 30-minute TWAP quote NET of pool fees minus this. configDelay: wait for any later change that loosens limits (>= 2 days). Markets: ETH and WETH buy on the $LOCK / WETH 1% pool; USDG routes USDG -> WETH (0.01% pool, the deepest) -> $LOCK. batchCap: most one buyback may spend (base units: 0.05 ETH, 75 USDG; about 0.4% price impact each on 2026-12-17); lowering is instant, raising waits configDelay.",
+    "maxSlippageBps": 100,
+    "configDelay": 172800,
+    "twapWindow": 1800,
+    "markets": [
+      { "name": "ETH", "assetIn": "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE", "mid": "0x0000000000000000000000000000000000000000", "midFee": 0, "lockFee": 10000, "batchCap": 50000000000000000 },
+      { "name": "WETH", "assetIn": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73", "mid": "0x0000000000000000000000000000000000000000", "midFee": 0, "lockFee": 10000, "batchCap": 50000000000000000 },
+      { "name": "USDG", "assetIn": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", "mid": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73", "midFee": 100, "lockFee": 10000, "batchCap": 75000000 }
+    ]
+  }
+}

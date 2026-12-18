@@ -1,0 +1,87 @@
+{
+  "expo": {
+    "name": "OMEGA",
+    "slug": "omega-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "omega",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f3f4f7",
+    "ios": {
+      "bundleIdentifier": "space.omega.mobile.dev",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": true
+      },
+      "associatedDomains": [],
+      "infoPlist": {
+        "NSCameraUsageDescription": "OMEGA uses the camera only to scan a pairing or address QR code you choose to scan. Frames are processed on the device and never stored or uploaded.",
+        "NSFaceIDUsageDescription": "OMEGA can use Face ID to unlock the encrypted vault key stored on this device. It does not replace your passphrase or recovery kit.",
+        "ITSAppUsesNonExemptEncryption": true
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "space.omega.mobile.dev",
+      "versionCode": 1,
+      "allowBackup": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.USE_FINGERPRINT"
+      ],
+      "intentFilters": []
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": "OMEGA can use Face ID to unlock the encrypted vault key stored on this device. It does not replace your passphrase or recovery kit."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "OMEGA uses the camera only to scan a pairing or address QR code you choose to scan. Frames are processed on the device and never stored or uploaded.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "OMEGA can use Face ID to unlock the encrypted vault key stored on this device. It does not replace your passphrase or recovery kit."
+        }
+      ],
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

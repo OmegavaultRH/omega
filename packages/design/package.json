@@ -1,0 +1,51 @@
+{
+  "name": "@omega/design",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens/index.ts",
+    "./geometry": "./src/core/geometry.ts",
+    "./core": "./src/core/index.ts",
+    "./components": "./src/components/index.ts",
+    "./brand-svg": "./src/brand/mark.ts",
+    "./css": "./src/styles/omega.css",
+    "./fonts": "./src/fonts/fonts.css",
+    "./assets/*": "./assets/*",
+    "./glass": "./src/glass/index.ts",
+    "./glass/tokens": "./src/glass/tokens.ts",
+    "./glass/mark": "./src/glass/mark.ts",
+    "./glass.css": "./src/glass/glass.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "gen:css": "node scripts/gen-css.mjs",
+    "icons": "node scripts/icons.mjs",
+    "gallery": "vite --config gallery/vite.config.ts",
+    "gallery:build": "vite build --config gallery/vite.config.ts",
+    "shots": "node scripts/shots.mjs",
+    "gen:glass": "node scripts/gen-glass.mjs"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@noble/hashes": "2.5.0",
+    "@omega/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2"
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}

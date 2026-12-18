@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-direction="B">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OMEGA — B · Private World · Mobile home (prototype)</title>
+<!--@css shared/toolbar.css-->
+<!--@css B/theme.css-->
+<!--@css B/app.css-->
+<style>
+.host-page{background:#cfcbc2}
+.sbar{display:flex;justify-content:space-between;align-items:center;height:50px;padding:6px 30px 0 34px;font:600 15px var(--sans)}
+.sbar i{display:inline-block;width:24px;height:11px;border:1.2px solid var(--ink);border-radius:3px;position:relative}
+.sbar i::after{content:"";position:absolute;inset:1.5px 6px 1.5px 1.5px;background:var(--ink);border-radius:1px}
+.app-h{height:58px;padding:0 18px}
+.acct b{font-size:21px}
+.statusl{padding:12px 20px 0;font-size:15px}
+.plan{padding:8px 10px 0}
+.plan .bcore{width:370px;margin:0 auto}
+.ledger .ldemo{position:absolute;right:0;bottom:10px}
+.ledger{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:4px 20px 0;border-top:1px solid var(--ink)}
+.ledger div{padding:9px 0 8px}
+.ledger div+div{border-left:1px solid var(--line2);padding-left:14px}
+.ledger .cap{display:block;color:var(--mute);font-size:9.5px}
+.ledger .n{font:400 25px/1.15 var(--serif)}
+.ledger .u{font:500 10px var(--sans);letter-spacing:.12em;color:var(--mute);margin-left:4px}
+.ledger .w .n{font-style:italic;color:var(--mute)}
+.primary{margin:8px 20px 0;width:calc(100% - 40px);min-height:56px}
+.qline{margin:14px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--ink);padding:10px 4px 30px;margin-top:auto}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:var(--mute);font:400 12.5px var(--serif)}
+.tabs a::before{content:"";width:14px;height:9px;border:1.3px solid currentColor;border-bottom:0;border-radius:7px 7px 0 0;opacity:.6}
+.tabs a[aria-current]{color:var(--ink)}
+.tabs a[aria-current]::before{background:var(--ink);opacity:1}
+.home-ind{position:absolute;bottom:8px;left:50%;width:134px;height:5px;border-radius:3px;background:var(--ink);transform:translateX(-50%)}
+.sheet{padding-bottom:44px}
+html[data-state="demo"] .ledger .w .u,html[data-state="connected"] .ledger .v .u{display:none}
+</style>
+</head>
+<body class="host-page host-phone">
+<div>
+<p class="frame-cap">Mobile home · 390 × 844</p>
+<div class="phone-frame">
+  <div class="app">
+    <div class="sbar" aria-hidden="true"><span>9:41</span><i></i></div>
+    <header class="app-h">
+      <!--@raw B/symbol.svg-->
+      <button class="acct" type="button" aria-label="Switch vault or account"><b data-bind="account"></b><span data-bind="state-label"></span></button>
+      <span class="chainp" data-bind="chain"></span>
+    </header>
+    <p class="statusl" role="status"><span class="sk">Now</span><span data-bind="status"></span></p>
+    <div class="plan"><div class="bcore" id="core"></div><div class="core-text"><dl class="om-dl"></dl></div></div>
+    <div class="ledger" aria-label="Balances (demo data)"><span class="demo-tag ldemo">DEMO</span>
+      <div class="v"><span class="cap">Protected · vault</span><span class="n" data-bind="vault-eth"></span><span class="u">ETH</span></div>
+      <div class="w"><span class="cap">Ordinary · wallet</span><span class="n" data-bind="wallet-eth"></span><span class="u">ETH</span></div>
+    </div>
+    <button class="primary" type="button" data-bind="primary"><span><b data-bind="primary-label"></b><small data-bind="primary-sub"></small></span><span class="arr" aria-hidden="true">→</span></button>
+    <!--@raw B/quick.html-->
+    <nav class="tabs" aria-label="Sections"><a href="#" aria-current="page">Core</a><a href="#">Explore</a><a href="#">Security</a><a href="#">Activity</a><a href="#">Profile</a></nav>
+    <span class="home-ind" aria-hidden="true"></span>
+    <!--@raw B/sheet.html-->
+  </div>
+</div>
+</div>
+<!--@js shared/engine.js-->
+<!--@js B/core.js-->
+<!--@js shared/app.js-->
+<script>
+OMEGA.boot(function (O) {
+  var c = document.getElementById('core'); c.classList.add('is-compact');
+  OmegaCoreB.mount(c, { compact: true });
+  O.bootApp();
+});
+</script>
+</body>
+</html>

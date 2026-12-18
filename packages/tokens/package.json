@@ -1,0 +1,40 @@
+{
+  "name": "@omega/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified token list with pinned, locally shipped logos; creator-logo policy; deterministic identicons; the shared TokenIcon.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./list": "./src/list.ts",
+    "./policy": "./src/policy.ts",
+    "./identicon": "./src/identicon.ts",
+    "./phash": "./src/phash.ts",
+    "./client": "./src/client.ts",
+    "./react": "./src/react.tsx",
+    "./vite": "./src/vite.ts",
+    "./logos/*": "./logos/*",
+    "./normalize": "./src/normalize.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "build:logos": "node scripts/build-logos.mjs"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "@omega/chain": "workspace:*",
+    "@omega/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "0.35.6",
+    "viem": "^2.58.13",
+    "vite": "^8.4.2"
+  }
+}
