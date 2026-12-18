@@ -162,9 +162,9 @@ or the challenge period, about 6.4 days on mainnet) → destination_submitted (c
 refunded / claim_required / unknown. Job ids and both chains' tx hashes persist locally.
 
 ### Fee collection → split
-Applies only to Omega product fees. The FeeCollector is live on Robinhood Chain and receives fees today; the RevenueRouter split, the $LOCK
-buyback and the weekly rewards below are Launching soon: the RevenueRouter and the reward distributor are deployed, and the split starts once the
-$LOCK buyback contracts (the economics add-on) are deployed.
+Applies only to Omega product fees. The FeeCollector, the RevenueRouter split and the $LOCK buyback and burn are live on Robinhood Chain (the
+buyback add-on was bound on 19 Dec 2026). The weekly rewards below are live: the reward distributor receives the 50%
+share and the HoodLock eligibility adapter (`0x7BEF…CA05`) was deployed on 19 Dec 2026.
 
 ```mermaid
 sequenceDiagram
@@ -184,7 +184,7 @@ sequenceDiagram
 ```
 
 ### Weekly distribution
-Launching soon; `$OMEGA` itself is Coming soon (it launches on Pons). Indexer reconstructs every HoodLock lock of `$OMEGA` from events → settlement computes time-weighted eligible
+Live since 19 Dec 2026; `$OMEGA` is `0xb08eFB3599B2fab3Df19CeF1009524fd168A8fa4` (Pons v3). Indexer reconstructs every HoodLock lock of `$OMEGA` from events → settlement computes time-weighted eligible
 balance per owner per UTC epoch → reproducible snapshot JSON + Merkle root → RootPublisher proposes root →
 challenge window → claims open (pull). Zero eligible weight → allocation retained pending policy. All inputs and
 code are published so anyone can recompute the root.

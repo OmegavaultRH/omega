@@ -33,7 +33,7 @@ describe('settlement cron', () => {
     }
   });
 
-  it('live 4663 deployment: epochs still gated ($OMEGA), reconcile runs against the published contracts (deferred buyback/burn read as 0)', async () => {
+  it('live 4663 deployment: epochs still gated ($OMEGA), reconcile runs against the published contracts (buyback executor and burn checker read on chain)', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'omega-cron-'));
     const methods: string[] = [];
     // Local stub RPC (never the real network): answers the finalized-block read; any other call fails the test.
@@ -44,6 +44,7 @@ describe('settlement cron', () => {
         const one = (x: { id: number; method: string }) => {
           methods.push(x.method);
           if (x.method === 'eth_getBlockByNumber') return { jsonrpc: '2.0', id: x.id, result: { number: '0x846a5a0', hash: '0x' + 'ab'.repeat(32), parentHash: '0x' + 'cd'.repeat(32), timestamp: '0x6b2a1f2f', nonce: '0x0000000000000000', difficulty: '0x0', gasLimit: '0x1', gasUsed: '0x0', miner: '0x' + '0'.repeat(40), extraData: '0x', baseFeePerGas: '0x1', logsBloom: '0x' + '0'.repeat(512), transactionsRoot: '0x' + '0'.repeat(64), stateRoot: '0x' + '0'.repeat(64), receiptsRoot: '0x' + '0'.repeat(64), sha3Uncles: '0x' + '0'.repeat(64), size: '0x1', totalDifficulty: '0x0', transactions: [], uncles: [] } };
+          if (x.method === 'eth_call') return { jsonrpc: '2.0', id: x.id, result: '0x' + '0'.repeat(64) };
           return { jsonrpc: '2.0', id: x.id, error: { code: -32601, message: `unexpected ${x.method}` } };
         };
         const j = JSON.parse(body);
@@ -62,8 +63,8 @@ describe('settlement cron', () => {
       const s = JSON.parse(stdout.trim().split('\n').pop()!);
       expect(s.epochs.status).toBe('gated');
       expect(s.reconcile).toEqual({ status: 'ran', block: String(0x846a5a0), discrepancies: 0 });
-      // Nothing indexed yet and no deferred contract: only the finalized block was read.
-      expect(methods).toEqual(['eth_getBlockByNumber']);
+      // Nothing indexed yet: the finalized block, then the four buyback / burn totals (BuybackExecutor, BurnVerifier).
+      expect(methods).toEqual(['eth_getBlockByNumber', 'eth_call', 'eth_call', 'eth_call', 'eth_call']);
     } finally {
       await new Promise<void>((r) => server.close(() => r()));
       rmSync(dir, { recursive: true, force: true });

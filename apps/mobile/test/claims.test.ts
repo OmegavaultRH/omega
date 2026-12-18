@@ -9,7 +9,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeFunctionData, encodeAbiParameters, erc20Abi, pad, toHex, type Hex } from 'viem';
 import { ANNOUNCEMENT_TOPIC, ERC5564_ANNOUNCER_ADDRESS, getChain, type ReadClient } from '@omega/chain';
-import { AVAILABILITY_LABELS, FEATURES, FEE_SCHEDULE, getFeature, omegaToken, type FeatureId } from '@omega/domain';
+import { AVAILABILITY_LABELS, ECONOMICS_LIVE, FEATURES, FEE_SCHEDULE, getFeature, omegaToken, type FeatureId } from '@omega/domain';
 import { createStealthApi } from '@omega/sdk/stealth';
 import { buildRevokeTx } from '@omega/security';
 import { parseSendAmount, publicSendIntent, stealthAnnounceIntent, stealthPaymentIntent, type SendAsset } from '../src/lib/sendIntent';
@@ -210,7 +210,7 @@ describe('labels and wording on screen', () => {
   it('the screens that claim a state agree with the registry today', () => {
     const want: [FeatureId, string][] = [
       ['stealth-addresses', 'Live'], ['allowance-review', 'Live'], ['hoodlock-actions', 'Live'], ['hoodlock-read', 'Live'], ['public-swap', 'Live'], ['partner-bridges', 'Live'],
-      ['pq-vault', 'Live'], ['device-authorization', 'Live'], ['vault-recovery', 'Live'], ['protected-liquidity', 'Live'], ['weekly-rewards', 'Launching soon'], ['revenue-split', 'Launching soon'], ['governed-fees', 'Live'], ['omega-dex', 'Live'],
+      ['pq-vault', 'Live'], ['device-authorization', 'Live'], ['vault-recovery', 'Live'], ['protected-liquidity', 'Live'], ['weekly-rewards', ECONOMICS_LIVE.rewards ? 'Live' : 'Launching soon'], ['revenue-split', ECONOMICS_LIVE.buyback ? 'Live' : 'Launching soon'], ['governed-fees', 'Live'], ['omega-dex', 'Live'],
       ['privacy-pools', 'Live'], ['private-sends', 'Live'], ['walletconnect', 'Live'], ['omega-token', omegaToken() ? 'Live' : 'Coming soon'], ['mobile', 'Coming soon'],
       ['mobile-wallet-send', 'Coming soon'], ['mobile-wallet-swap', 'Coming soon'],
     ];

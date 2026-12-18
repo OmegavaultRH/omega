@@ -162,7 +162,11 @@ describe('deploy plan', () => {
     expect(omegaDeploymentMap('feeConfig')).toEqual({ 4663: '0x63380b032F05Cfe174beb0e70C843870C8F67aD2' });
     expect(OMEGA_FEE_CONFIG_DEPLOYMENTS).toEqual({ 4663: '0x63380b032F05Cfe174beb0e70C843870C8F67aD2' });
     // Deferred parts are not deployed: zero / missing keys read as undefined, never as an address.
-    for (const k of ['buybackExecutor', 'burnVerifier', 'eligibilityAdapter']) expect(omegaDeployment(4663, k)).toBeUndefined();
+    // Rewards add-on (Plan B, contracts/deployments/4663/rewards.json).
+    expect(omegaDeployment(4663, 'eligibilityAdapter')).toBe('0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05');
+    // Economics add-on (Plan A, signed by the founder 2026-12-19, contracts/deployments/4663/economics.json).
+    expect(omegaDeployment(4663, 'buybackExecutor')).toBe('0xAa22377DF1B3d715721e63a7213876aC79917af6');
+    expect(omegaDeployment(4663, 'burnVerifier')).toBe('0x2289e5Ce0bDF0D4aACf1b0A577841ed8173aE401');
     // Privacy add-on, plan 0x2959e5ec…ddf077 (signed by the founder 2026-12-17, contracts/deployments/4663/privacy.json).
     expect(omegaDeployment(4663, 'privacyPoolRegistry')).toBe('0x45FEbFAE74530c2AC1bf13e59E1DD10dE5e22622');
     expect(omegaDeployment(4663, 'privacyPoolEth')).toBe('0x1F9Fc585dafAD327484F8ce517f98cCDb23215E4');

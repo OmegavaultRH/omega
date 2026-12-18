@@ -1,0 +1,63 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 4663,
+  "deployer": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+  "planHash": "0x661fdd03b8f618715d7f158fb94cd7c3d3667ca47f9e40293231ecd9bb85ed06",
+  "configSha256": "0x481c4f47f50c2c4e38b9eeb50f8d0137bc725e62e9e0b13bb3bab188c379ec50",
+  "deployedAt": "2026-12-18T23:03:50.000Z",
+  "contracts": {
+    "burnVerifier": "0x2289e5Ce0bDF0D4aACf1b0A577841ed8173aE401",
+    "buybackAdapter": "0xD8D1f3640F6eE1F0A6D5a4512f09a74dF00Eb40A",
+    "buybackExecutor": "0xAa22377DF1B3d715721e63a7213876aC79917af6"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 1,
+      "hash": "0x078329cf4202bea7311f6bf7631ebdb10ba010ca313bc5c432c7aa7993babeae",
+      "block": 141487711,
+      "label": "Store up to 1920 price observations in $LOCK / WETH Uniswap v3 pool (third party) (Uniswap, anyone may call: keeps the 30-minute average readable)",
+      "contractAddress": null
+    },
+    {
+      "step": 2,
+      "nonce": 2,
+      "hash": "0x74edd1d3745a3b7ec5537c77fd38e80b8f2992b9fb05b952f239b0b6c6110a35",
+      "block": 141487760,
+      "label": "Create the burn checker contract (BurnVerifier)",
+      "contractAddress": "0x2289e5Ce0bDF0D4aACf1b0A577841ed8173aE401"
+    },
+    {
+      "step": 3,
+      "nonce": 3,
+      "hash": "0x966453a4a9e26eee3a1b065cb2f57b0c404441d834e58624b73b8411cf318af2",
+      "block": 141487813,
+      "label": "Create the $LOCK market adapter contract (OmegaV3BuybackAdapter)",
+      "contractAddress": "0xD8D1f3640F6eE1F0A6D5a4512f09a74dF00Eb40A"
+    },
+    {
+      "step": 4,
+      "nonce": 4,
+      "hash": "0x223afd87df63ee0c9d5dbb853f2bfecb069f3e890971dc18707cd60633fdc512",
+      "block": 141487862,
+      "label": "Create the buyback executor contract (BuybackExecutor)",
+      "contractAddress": "0xAa22377DF1B3d715721e63a7213876aC79917af6"
+    },
+    {
+      "step": 5,
+      "nonce": 5,
+      "hash": "0x9f9f5fac0b84ab4108f1b085138986ce8210525f0e5371097c950f1a216ec868",
+      "block": 141487914,
+      "label": "Connect the burn checker to BuybackExecutor (new) (one time, cannot be changed later)",
+      "contractAddress": null
+    },
+    {
+      "step": 6,
+      "nonce": 6,
+      "hash": "0x3bd405f503046af3c0e9869a7dfe6986a4afc0670267b8ff9b76a1065271e9ec",
+      "block": 141487963,
+      "label": "Connect buybackReserve (core, already deployed) to BuybackExecutor (new) (one time, cannot be changed later)",
+      "contractAddress": null
+    }
+  ]
+}

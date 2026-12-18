@@ -1,8 +1,8 @@
 # Settlement policy — fee intake, settlement, buyback and reconciliation
 
 **Status: proposed.** The FeeCollector, RevenueRouter and its three buckets are deployed on Robinhood Chain 4663
-(2026-12-15) and fees collect now; settlement starts with the `$LOCK` buyback add-on (buyback executor and burn
-verifier).
+(2026-12-15) and fees collect now. On-chain settlement is open since 19 Dec 2026, when the `$LOCK` buyback add-on (buyback
+executor and burn verifier) was bound to the buyback reserve.
 Contracts: `contracts/src/economics/`. See `contracts/README.md#economics` for architecture.
 
 ## 1. What may be deposited (product adapters)

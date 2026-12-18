@@ -129,7 +129,7 @@ Rows, always in this order, each with amount and unit:
 6. **Relayer fee**: if a relayer submitted.
 
 Footer: "Omega service fees go to Omega's FeeCollector. The 40% HoodLock $LOCK buy-and-burn / 50% eligible $OMEGA
-lockers / 10% team and operations split is Launching soon. Other rows are not Omega earnings." No row may be merged with another.
+lockers / 10% team and operations split is live. Other rows are not Omega earnings." No row may be merged with another.
 
 ## 5. Liquidity management
 

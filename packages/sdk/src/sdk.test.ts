@@ -87,10 +87,11 @@ describe('omegaContracts (live deployment)', () => {
     expect(c.feeConfig).toBe('0x63380b032F05Cfe174beb0e70C843870C8F67aD2');
     expect(c.vaultFactory).toBe('0x7F9886a33174c28678Ada1AAc27CB648c80aa331');
     expect(c.transferFeeRouter).toBe('0xF18d216AEF44a8694242787539A1e3BBFB1Ff30b');
-    expect(Object.keys(c)).toHaveLength(45); // 19 core + swap router add-on (router, its fee sink = payments sink, its Pons venue) + 17 privacy add-on + second vault factory (factory, its verifier = core verifier) + Relay fee (wrapper, fee config, fee sink, Relay depository)
+    expect(Object.keys(c)).toHaveLength(49); // 1 rewards key (eligibility adapter) + 3 buyback keys (burn checker, $LOCK adapter, executor) + 19 core + swap router add-on (router, its fee sink = payments sink, its Pons venue) + 17 privacy add-on + second vault factory (factory, its verifier = core verifier) + Relay fee (wrapper, fee config, fee sink, Relay depository)
     expect(c.vaultFactoryV2).toBe('0x5ba37E1e0f05ccb07811c94ee0A69e72845aC152');
     expect(c.swapRouter).toBe("0x87fAC6d157bbBfA79ff2Eaa1e09122e4cbB1058b");
-    for (const k of ['buybackExecutor', 'burnVerifier']) expect(c[k]).toBeUndefined();
+    expect(c.buybackExecutor).toBe('0xAa22377DF1B3d715721e63a7213876aC79917af6');
+    expect(c.burnVerifier).toBe('0x2289e5Ce0bDF0D4aACf1b0A577841ed8173aE401');
     expect(c.privacyPoolRegistry).toBe('0x45FEbFAE74530c2AC1bf13e59E1DD10dE5e22622');
     expect(omegaContracts(1)).toEqual({
       l1FeeConfig: '0x94A4c869f80da278305D91D6D46985E10A89CD82',

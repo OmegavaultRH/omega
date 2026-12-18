@@ -13,6 +13,14 @@ deployed on Robinhood Chain mainnet (15 Dec 2026). The packages are not publishe
 
 ## Unreleased
 
+### 2026-12-19: 40/50/10 split and `$LOCK` buyback live
+
+- The `$LOCK` buyback add-on is deployed on Robinhood Chain: `BuybackExecutor` (`0xAa22…6af6`), `BurnVerifier`
+  (`0x2289…E401`) and the `$LOCK` / WETH market adapter (`0xD8D1…B40A`), and the buyback reserve is bound to the
+  executor. Anyone can now settle a fee receipt once it is an hour old, which splits it 40% buyback reserve / 50% reward
+  distributor / 10% team ledger. Buybacks buy `$LOCK` on its Uniswap v3 LOCK/WETH pool and burn it. Weekly rewards for
+  `$OMEGA` lockers are still launching soon.
+
 ### 2026-12-18: Omega fees on Ethereum deposits
 
 - Omega's fee contracts are deployed on Ethereum (no admin beyond the fee owner's governed table). Deposits from

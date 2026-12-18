@@ -12,15 +12,16 @@ The Transparency explorer shows Omega product fees, the 40/50/10 split, `$LOCK` 
 and team allocations. It needs no wallet.
 
 > **Status: Live.** Omega's fee contracts are deployed on Robinhood Chain (since 15 Dec 2026). Fee receipts fill as fees
-> arrive; split views stay empty until splitting starts with the `$LOCK` buyback; until then they say "No data yet", not sample numbers. No `$LOCK` has been bought or burned and
-> no weekly reward has been paid yet. HoodLock's on-chain lock history is shown too, read-only.
+> arrive, and split views fill as fees are settled (the split and the `$LOCK` buyback are live since 19 Dec 2026). A view
+> with nothing confirmed yet says "No data yet", not sample numbers. Weekly rewards have not started, so no reward has been
+> paid yet. HoodLock's on-chain lock history is shown too, read-only.
 
 ## Data sources
 
 | Data | Source |
 | --- | --- |
 | Fee receipts and splits | Events from OMEGA's FeeCollector and RevenueRouter on Robinhood Chain |
-| Buybacks and burns | Events and transactions from OMEGA buyback contracts, checked against the `$LOCK` token (`0xd5BF43f29BF7Aa5bb42Ae9e217b84B86EB7a4B94`, Uniswap v3 LOCK/WETH 1% pool `0x4562cA679DcCc38f2dd59d28B2eBFEC99f507AF2`). Starts when the buyback is connected (Launching soon) |
+| Buybacks and burns | Events and transactions from OMEGA buyback contracts, checked against the `$LOCK` token (`0xd5BF43f29BF7Aa5bb42Ae9e217b84B86EB7a4B94`, Uniswap v3 LOCK/WETH 1% pool `0x4562cA679DcCc38f2dd59d28B2eBFEC99f507AF2`). Live since 19 Dec 2026 |
 | Reward eligibility | HoodLock locker events on Robinhood Chain |
 | Reward roots and claims | OMEGA's RewardDistributor on Robinhood Chain (no rewards paid yet) |
 | Prices (secondary only) | A named price source, with a timestamp |

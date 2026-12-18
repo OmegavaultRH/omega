@@ -5,7 +5,7 @@ import { Link } from '../lib/router.tsx';
 import { HoodLockFact } from '../components/HoodLockFact.tsx';
 import { LOCKER } from '../content/chain.ts';
 import { useScrollToHash } from '../lib/useHash.ts';
-import { omegaLaunchText } from '../lib/domain.ts';
+import { economicsState, omegaLaunchText } from '../lib/domain.ts';
 
 const EXPLORER = 'https://robinhoodchain.blockscout.com';
 
@@ -31,7 +31,7 @@ export default function Trust() {
 
       <Sec id="glance" no="T1" title="At a glance">
         <dl className="rows">
-          <div><dt>Omega contracts</dt><dd>Live on Robinhood Chain mainnet since 15 Dec 2026 (vaults and fees; the revenue split starts with the $LOCK buyback). Privacy pools, private sends, private bridge-out and the relayer are live since 17 Dec 2026. The $LOCK buyback and the cross-chain bridge are not deployed yet.</dd></div>
+          <div><dt>Omega contracts</dt><dd>Live on Robinhood Chain mainnet since 15 Dec 2026 {economicsState().split ? '(vaults and fees). Privacy pools, private sends, private bridge-out and the relayer are live since 17 Dec 2026. The 40/50/10 revenue split and the $LOCK buyback and burn are live since 19 Dec 2026. The cross-chain bridge is not deployed yet.' : '(vaults and fees; the revenue split starts with the $LOCK buyback). Privacy pools, private sends, private bridge-out and the relayer are live since 17 Dec 2026. The $LOCK buyback and the cross-chain bridge are not deployed yet.'}</dd></div>
           <div><dt>$OMEGA</dt><dd>{omegaLaunchText('Launches on Pons (Robinhood Chain). Not launched yet.')} <Link className="textlink" to="/token">$OMEGA page</Link></dd></div>
           <div><dt>Source code</dt><dd>Public on GitHub: <a className="textlink" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">{GITHUB_URL.replace(/^https?:\/\//, '')}</a></dd></div>
           <div><dt>Custody</dt><dd>Non-custodial by design. No admin, team member or server can move user funds.</dd></div>
@@ -90,7 +90,7 @@ export default function Trust() {
       </Sec>
 
       <Sec id="hoodlock" no="T8" title="HoodLock relationship">
-        <p>Omega is an independent security and privacy branch of the HoodLock ecosystem, with its own brand, products and token. HoodLock keeps its identity, contracts and $LOCK. Omega reads HoodLock’s locker and never modifies its contracts. 40 % of Omega’s product fees are reserved to buy $LOCK and burn it; $LOCK and its pool are chosen, but the buyback contracts are not deployed yet, so nothing has been bought or burned.</p>
+        <p>Omega is an independent security and privacy branch of the HoodLock ecosystem, with its own brand, products and token. HoodLock keeps its identity, contracts and $LOCK. Omega reads HoodLock’s locker and never modifies its contracts. 40 % of Omega’s product fees are reserved to buy $LOCK and burn it; {economicsState().buyback ? 'the buyback contracts are live on Robinhood Chain and buy on the Uniswap v3 LOCK/WETH pool, and every purchase and burn is public on-chain.' : '$LOCK and its pool are chosen, but the buyback contracts are not deployed yet, so nothing has been bought or burned.'}</p>
         <HoodLockFact compact />
       </Sec>
 

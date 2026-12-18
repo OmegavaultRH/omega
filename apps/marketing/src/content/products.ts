@@ -2,7 +2,10 @@
  * Product showroom content. Availability is NOT written here: it is read from the @omega/domain FEATURES
  * registry by feature id, so the site can never claim more than the registry.
  */
+import { economicsState } from '@omega/domain/maturity';
 import { omegaLaunchText } from '@omega/domain/omegaToken';
+
+const SPLIT_LIVE = economicsState().split;
 
 export type FigureKind = 'vault' | 'screen' | 'pool' | 'qpool' | 'swap' | 'bridge' | 'liquidity' | 'rewards' | 'dev';
 
@@ -149,7 +152,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'rewards', no: '08', name: 'Rewards', figure: 'rewards',
-    line: 'Lock $OMEGA, earn half of Omega’s product fees. 50 % of the fees Omega’s products take go to the people who lock $OMEGA on HoodLock, paid every week once rewards start; 40 % buys and burns $LOCK; 10 % goes to the team. Split by contract once the $LOCK buyback is connected.',
+    line: 'Lock $OMEGA, earn half of Omega’s product fees. 50 % of the fees Omega’s products take go to the people who lock $OMEGA on HoodLock, paid every week once rewards start; 40 % buys and burns $LOCK; 10 % goes to the team. ' + (SPLIT_LIVE ? 'Split by contract on Robinhood Chain.' : 'Split by contract once the $LOCK buyback is connected.'),
     useCase: 'See where every unit of Omega’s product fees goes, and why. Every split is integer math you can check against the chain.',
     mechanism: [
       '40 % buys $LOCK and burns it, for HoodLock.',
@@ -160,10 +163,14 @@ export const PRODUCTS: Product[] = [
     ],
     constraints: [
       omegaLaunchText('$OMEGA launches on Pons and has not launched yet. The official address will appear on the $OMEGA page.'),
-      'The $LOCK buyback buys on the Uniswap v3 LOCK/WETH pool. It starts when the buyback is connected (Launching soon); nothing has been bought or burned yet.',
+      SPLIT_LIVE
+        ? 'The $LOCK buyback is live: it buys on the Uniswap v3 LOCK/WETH pool, within a price limit set by the pool’s 30-minute average, and burns what it buys. Every purchase and burn prints on the Proof Machine.'
+        : 'The $LOCK buyback buys on the Uniswap v3 LOCK/WETH pool. It starts when the buyback is connected (Launching soon); nothing has been bought or burned yet.',
       'No rewards are paid and none are promised.',
       'The split covers Omega’s product fees.',
-      'The fee contracts are live: Omega’s product fees collect in the FeeCollector now. The 40 / 50 / 10 split contract is deployed and starts splitting once the $LOCK buyback contract is connected; until then every fee waits in the FeeCollector.',
+      SPLIT_LIVE
+        ? 'The fee and split contracts are live: Omega’s product fees collect in the FeeCollector, and once a fee is an hour old anyone can settle it into the 40 / 50 / 10 split. The 50 % rewards share waits in the reward distributor until weekly rewards start.'
+        : 'The fee contracts are live: Omega’s product fees collect in the FeeCollector now. The 40 / 50 / 10 split contract is deployed and starts splitting once the $LOCK buyback contract is connected; until then every fee waits in the FeeCollector.',
       'Lock, extend and withdraw on HoodLock work today, signed in your own wallet. A lock through Omega has a 0.10% Omega fee, shown before you approve; extending and withdrawing have none.',
     ],
     featureIds: ['revenue-split', 'weekly-rewards', 'buyback-burn', 'omega-token', 'hoodlock-read', 'hoodlock-actions'],

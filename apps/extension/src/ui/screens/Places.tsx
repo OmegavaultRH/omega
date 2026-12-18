@@ -1,6 +1,6 @@
 import { Address, Button, MissionList, ProofTape, Receipt, Row, RuledList, Stamp, type TapeEvent } from '@omega/design';
 import { explorerAddressUrl, explorerTxUrl, formatBps, getChain, HOODLOCK_DEPLOYMENTS, resolveOmegaFee } from '@omega/chain';
-import { getFeature, MISSIONS, PRIVACY_ADDON_LIVE, OMEGA_TOKEN_TEXT, omegaToken, ponsTokenUrl, translate } from '@omega/domain';
+import { economicsState, getFeature, MISSIONS, PRIVACY_ADDON_LIVE, OMEGA_TOKEN_TEXT, omegaToken, ponsTokenUrl, translate } from '@omega/domain';
 import { useApp, useLive } from '../lib/state.tsx';
 import { ownedLocks, rc, tokensFor } from '../lib/chain.ts';
 import { send } from '../lib/client.ts';
@@ -354,7 +354,7 @@ export function Proof() {
         <Note>Nothing here is a promised return.</Note>
       </Section>
       <Section title="Where the money goes" aside={<Maturity feature="transparency" />}>
-        <p className="x-body">See what Omega earns and where it goes on the public proof page. Omega's product fees are charged and collected on chain; the 40/50/10 split starts when the $LOCK buyback is connected.</p>
+        <p className="x-body">See what Omega earns and where it goes on the public proof page. {economicsState().split ? "Omega's product fees are charged, collected and split 40/50/10 on chain, and the $LOCK buyback and burn is live." : "Omega's product fees are charged and collected on chain; the 40/50/10 split starts when the $LOCK buyback is connected."}</p>
         <p className="x-body"><ExtLink href="https://omegavault.tech/proof">omegavault.tech/proof</ExtLink> · <ExtLink href="https://api.omegavault.tech/v1/revenue/summary">Public API</ExtLink></p>
       </Section>
     </div>

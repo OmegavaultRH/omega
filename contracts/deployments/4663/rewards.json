@@ -1,0 +1,21 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 4663,
+  "deployer": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+  "planHash": "0xcdf867e5521fc5d4cdf7b8c6d0d6ae2a1833e8b7cba784ab087ca47836bd2690",
+  "configSha256": "0x4c394a2fb6609cf310bd242556bd84aded6fc80bad02b36e1f93b0dbdbaa38af",
+  "deployedAt": "2026-12-18T23:13:44.000Z",
+  "contracts": {
+    "eligibilityAdapter": "0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 7,
+      "hash": "0x53aaeb290dacf1a309141741f43519af66af3e5d882d7f203316db9a3b5c684e",
+      "block": 141493422,
+      "label": "Create the HoodLock eligibility reader contract (HoodLockEligibilityAdapter)",
+      "contractAddress": "0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05"
+    }
+  ]
+}

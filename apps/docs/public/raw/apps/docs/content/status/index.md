@@ -18,10 +18,10 @@ core contracts are deployed on Robinhood Chain mainnet (15 Dec 2026): the fee ta
 vaults and the bridge, send and swap fee contracts. Omega swaps are live (16 Dec 2026).
 Privacy pools are live (17 Dec 2026): the ETH and USDG pools, private sends and private bridge-out, with the relayer
 hosted at `relay.omegavault.tech`. Shielded swaps are live since 18 Dec 2026, as is WalletConnect in the web app and
-Across to 14 destinations. The `$LOCK`
-buyback and the weekly rewards are not deployed yet. Settlement and monitoring are not running.
+Across to 14 destinations. The 40/50/10 revenue split and the `$LOCK` buyback and burn are live since 19 Dec 2026.
+The weekly rewards are live; each week's results are published on chain after the week ends.
 
-Last updated: 2026-12-18.
+Last updated: 2026-12-19.
 
 ## Components
 

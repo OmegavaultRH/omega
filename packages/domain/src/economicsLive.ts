@@ -2,4 +2,4 @@
 // rewards.json (present and complete = deployed). Do not edit. Read by maturity.ts (feature availability).
 
 /** Economics add-ons deployed on Robinhood Chain 4663: buyback = $LOCK buyback + burn, reserve bound (40/50/10 runs); rewards = HoodLock eligibility contract for $OMEGA. */
-export const ECONOMICS_LIVE: Readonly<{ buyback: boolean; rewards: boolean }> = { buyback: false, rewards: false };
+export const ECONOMICS_LIVE: Readonly<{ buyback: boolean; rewards: boolean }> = { buyback: true, rewards: true };

@@ -1,7 +1,7 @@
 import { Chapter } from '../components/Chapter.tsx';
 import { Link } from '../lib/router.tsx';
 import { LAB_EXHIBITS } from '../content/lab.ts';
-import { omegaLaunchText } from '../lib/domain.ts';
+import { economicsState, omegaLaunchText } from '../lib/domain.ts';
 
 /** Nº 004: the doorway to the Lab. */
 export function LabDoor() {
@@ -33,7 +33,7 @@ export function ProofDoor() {
   return (
     <Chapter id="proof-door" no="005" kicker="Proof Machine" aside="40 · 50 · 10"
       title="Revenue Split."
-      lede={<p>Lock $OMEGA, earn half of Omega’s product fees. Every fee Omega’s products take is split by contract: 50 % goes to the people who lock $OMEGA on HoodLock, paid out every week once rewards start. 40 % buys and burns $LOCK. 10 % goes to the team. Fees are charged and collected now; splitting starts when the $LOCK buyback is connected, and nothing has been paid out yet. Every payout will be checkable on-chain.</p>}>
+      lede={<p>Lock $OMEGA, earn half of Omega’s product fees. Every fee Omega’s products take is split by contract: 50 % goes to the people who lock $OMEGA on HoodLock, paid out every week once rewards start. 40 % buys and burns $LOCK. 10 % goes to the team. {economicsState().split ? 'Fees are charged, collected and split by contract on chain; weekly payouts start once rewards start. Every payout will be checkable on-chain.' : 'Fees are charged and collected now; splitting starts when the $LOCK buyback is connected, and nothing has been paid out yet. Every payout will be checkable on-chain.'}</p>}>
       <div className="page proofdoor">
         <div className="empty-press" role="img" aria-label="An empty press: three dotted beds labelled 40, 50 and 10 percent, with no printed cells.">
           {[['40', 'HoodLock · buy and burn $LOCK'], ['50', 'People who lock $OMEGA · paid weekly'], ['10', 'Team and operations']].map(([n, l]) => (
@@ -41,7 +41,7 @@ export function ProofDoor() {
           ))}
         </div>
         <div className="proofdoor-side">
-          <p>Why empty: Omega product fees are charged and collected on chain, but the 40/50/10 split and the $LOCK buyback start when the buyback is connected (Launching soon). {omegaLaunchText('$OMEGA has not launched yet (it launches on Pons).')}</p>
+          <p>{economicsState().split ? 'Omega product fees are charged, collected and split 40/50/10 by contract on chain, and the $LOCK buyback and burn is live. Every settlement, purchase and burn prints on the Proof Machine.' : 'Why empty: Omega product fees are charged and collected on chain, but the 40/50/10 split and the $LOCK buyback start when the buyback is connected (Launching soon).'} {omegaLaunchText('$OMEGA has not launched yet (it launches on Pons).')}</p>
           <Link className="om-btn om-btn--ink" to="/proof">Open the Proof Machine <span className="om-btn__arrow" aria-hidden="true">→</span></Link>
           <Link className="om-btn om-btn--outline" to="/token">About $OMEGA <span className="om-btn__arrow" aria-hidden="true">→</span></Link>
         </div>

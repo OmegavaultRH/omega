@@ -21,9 +21,9 @@ Next deployments: `BuybackExecutor` and `BurnVerifier` (economics add-on), `Hood
 ## Economics
 
 Status: `FeeCollector`, `RevenueRouter`, the three buckets and `AssetRegistry` are deployed on 4663, and the
-FeeCollector receives Omega's product fees now. The 40/50/10 split, the `$LOCK` buyback and the weekly locker
-rewards are **Launching soon**: they start once the buyback contracts and the eligibility adapter are deployed
-(the economics add-on) and the `$OMEGA` token has launched on Pons.
+FeeCollector receives Omega's product fees now. The 40/50/10 split and the `$LOCK` buyback and burn are **Live**
+since 2026-12-19 (`BuybackExecutor`, `BurnVerifier` and `OmegaV3BuybackAdapter` in `deployments/4663/economics.json`).
+The weekly locker rewards are **Launching soon**: they start once the HoodLock eligibility adapter is deployed (Plan B).
 
 ### Constitution (fixed)
 

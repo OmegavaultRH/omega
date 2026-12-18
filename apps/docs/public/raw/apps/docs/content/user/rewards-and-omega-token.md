@@ -3,7 +3,7 @@ title: Rewards and the $OMEGA token
 section: user
 order: 15
 summary: The 40/50/10 rule, how weekly reward eligibility works, what the reward contract enforces and what is not decided.
-status: Coming soon
+status: Live
 ---
 
 # Rewards and the $OMEGA token
@@ -35,11 +35,12 @@ You never need `$OMEGA` to use OMEGA's security tools.
 token-sale proceeds, and fees from trading `$OMEGA` itself. There is no team deduction before the split.
 
 Omega product fees are charged and collected on chain: the fee and split contracts are deployed on Robinhood Chain
-since 15 Dec 2026, and fees collect in the FeeCollector. The 40/50/10 split and the `$LOCK` buyback start when the
-buyback is connected (Launching soon); the buyback reserve accepts money only after that. `$LOCK` is HoodLock's token
+since 15 Dec 2026, and fees collect in the FeeCollector. The 40/50/10 split and the `$LOCK` buyback and burn are live
+since 19 Dec 2026: once a fee is an hour old anyone can settle it into the three shares. `$LOCK` is HoodLock's token
 (`0xd5BF43f29BF7Aa5bb42Ae9e217b84B86EB7a4B94`), bought on the Uniswap v3 LOCK/WETH 1% pool
-(`0x4562cA679DcCc38f2dd59d28B2eBFEC99f507AF2`). Weekly rewards start once `$OMEGA` has launched and the rewards plan
-is signed (Coming soon). The [Transparency explorer](transparency-methodology.md) shows what has been split, bought,
+(`0x4562cA679DcCc38f2dd59d28B2eBFEC99f507AF2`). `$OMEGA` is live
+(`0xb08eFB3599B2fab3Df19CeF1009524fd168A8fa4`) and weekly rewards for `$OMEGA` locked on HoodLock are live since
+19 Dec 2026. The [Transparency explorer](transparency-methodology.md) shows what has been split, bought,
 burned and paid so far.
 
 ## Eligibility

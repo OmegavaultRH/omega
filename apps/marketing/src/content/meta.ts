@@ -18,13 +18,14 @@ export function buildRouteMeta(features: readonly FeatureLite[]): RouteMeta[] {
   const feat = (id: string) => features.find((f) => f.id === id);
   // Flips at launch: the omega-token entry becomes Live once OMEGA_TOKEN[4663] is set in @omega/domain.
   const omegaLive = feat('omega-token')?.availability === 'Live';
+  const splitLive = feat('revenue-split')?.availability === 'Live';
   const routes: RouteMeta[] = [
     { path: '/', title: 'OMEGA | Quantum-ready custody.', ogImage: '/og/home.png', priority: '1.0',
       description: 'Post-quantum vaults and private pools for digital assets, by HoodLock. Vault moves need an ML-DSA-65 signature verified on-chain. Omega’s core contracts are live on Robinhood Chain; this site itself never touches your funds.' },
     { path: '/lab', title: 'Privacy Lab' + SUFFIX, ogImage: '/og/lab.png', priority: '0.8',
       description: 'Try privacy before you trust it. A playable sandbox: mock deposit, transaction approval, simulated shielded transfer, mock recovery and a synthetic data comparison. Every exhibit is a simulation. No wallet, no signing, no network.' },
     { path: '/proof', title: 'Proof Machine' + SUFFIX, ogImage: '/og/proof.png', priority: '0.8',
-      description: 'Where Omega’s product fees go: 50% to people who lock $OMEGA on HoodLock (weekly, once rewards start), 40% buys and burns $LOCK, 10% team. Omega’s product fees are charged and collected on Robinhood Chain; the split starts when the $LOCK buyback is connected.' },
+      description: 'Where Omega’s product fees go: 50% to people who lock $OMEGA on HoodLock (weekly, once rewards start), 40% buys and burns $LOCK, 10% team. ' + (splitLive ? 'Omega’s product fees are charged, collected and split by contract on Robinhood Chain.' : 'Omega’s product fees are charged and collected on Robinhood Chain; the split starts when the $LOCK buyback is connected.') },
     { path: '/token', title: '$OMEGA token' + SUFFIX, ogImage: '/og/token.png', priority: '0.8',
       description: (omegaLive ? '$OMEGA is live on Robinhood Chain; its official address is on this page.' : '$OMEGA launches on Pons (Robinhood Chain) and has not launched yet.') + ' Lock it on HoodLock to earn 50% of Omega’s product fees, paid weekly once rewards start. Official address, how to get it, the 40/50/10 split, status and risks.' },
     { path: '/trust', title: 'Trust, ecosystem and docs' + SUFFIX, ogImage: '/og/home.png', priority: '0.7',

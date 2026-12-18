@@ -17,7 +17,7 @@ Ethereum-side fee contracts (fees on deposits and claims from Ethereum; plan `0x
 Omega can adjust all of its fees through one governed on-chain fee table, `OmegaFeeConfig`
 (`contracts/src/economics/OmegaFeeConfig.sol`). The table has rules that nobody can change, fee income always goes
 to the FeeCollector (live), and users are never charged more than they saw. The 40 / 50 / 10 split out of the
-FeeCollector is Launching soon (it starts once the $LOCK buyback contracts are deployed).
+FeeCollector is live (since 19 Dec 2026, when the $LOCK buyback contracts were bound).
 
 ## 1. Products and starting fees
 

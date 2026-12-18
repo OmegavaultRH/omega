@@ -82,7 +82,7 @@ function Explorer({ d, extras }: { d: TransparencyData; extras: LiveResult['extr
       </p>
       <Section n="01" title="Where the money goes · 40 / 50 / 10" aside={<span className="om-micro">{isDemo ? 'DEMO' : 'Confirmed only'}</span>}>
         {d.summary.byAsset.length === 0 ? (
-          <EmptyState title="No money made yet" body="No confirmed fee records in this view yet. Omega product fees are charged and collected on chain; the 40/50/10 split starts when the $LOCK buyback is connected. Only real, confirmed payments will ever show here." />
+          <EmptyState title="No money made yet" body={economicsState().split ? 'No confirmed fee records in this view yet. Omega product fees are charged, collected and split 40/50/10 on chain; anyone can settle a fee once it is an hour old. Only real, confirmed payments will ever show here.' : 'No confirmed fee records in this view yet. Omega product fees are charged and collected on chain; the 40/50/10 split starts when the $LOCK buyback is connected. Only real, confirmed payments will ever show here.'} />
         ) : (
           d.summary.byAsset.map((a) => (
             <div key={a.asset.symbol} className="w-stack">
@@ -166,7 +166,7 @@ function Explorer({ d, extras }: { d: TransparencyData; extras: LiveResult['extr
       <div className="w-split">
         <Section n="02" title="$LOCK bought and burned" aside={<FeatureStamp id="buyback-burn" />}>
           {d.buybacks.length === 0 && !(extras?.burns?.items.length) ? (
-            <EmptyState title="Nothing bought or burned yet" body="We haven’t confirmed the $LOCK token and its market yet, so nothing has been bought or burned. Each burn will show here with its transaction." />
+            <EmptyState title="Nothing bought or burned yet" body={economicsState().buyback ? 'No confirmed $LOCK purchase or burn in this view yet. The buyback runs on the Uniswap v3 LOCK/WETH pool; each burn will show here with its transaction.' : 'The $LOCK buyback is not connected yet, so nothing has been bought or burned. Each burn will show here with its transaction.'} />
           ) : (
             <RuledList>
               {d.buybacks.map((b) => (

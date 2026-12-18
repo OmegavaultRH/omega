@@ -18,8 +18,9 @@ announce no price or listing. Any other token named OMEGA, and any direct offer 
 
 100% of Omega product fees (OMEGA's own earnings from its services) are allocated: 40% to buy and verifiably burn HoodLock's
 $LOCK token, 50% to eligible $OMEGA lockers, 10% to team and operations. Earnings exclude user principal, deposits,
-TVL, gas, third-party fees, pass-through amounts, token-sale proceeds and fees from trading $OMEGA. Omega product fees are charged and collected on chain since 15 Dec 2026 and wait in the FeeCollector;
-the split into the three shares starts when the $LOCK buyback is connected. Weekly rewards start once $OMEGA has
+TVL, gas, third-party fees, pass-through amounts, token-sale proceeds and fees from trading $OMEGA. Omega product fees are charged and collected on chain since 15 Dec 2026; since 19 Dec 2026 they are
+split into the three shares by contract and the $LOCK buyback and burn is live. Until weekly rewards start, the 50% share
+waits in the reward distributor. Weekly rewards start once $OMEGA has
 launched and the rewards plan is signed. The Transparency explorer shows what has been paid.
 
 ## 3. Eligibility

@@ -26,7 +26,7 @@ No core contract is changed and no core role is used.
 
 Fees (all already in the live fee table, nothing for the fee owner to do): pool deposit `POOL_DEPOSIT` 25 bps,
 shielded swap `SWAP_SHIELDED` 50 bps (30 bps by the core swap fee adapter + 20 bps surcharge), private send and
-bridge-out `RELAY_MARGIN` 10 bps. Everything ends in the FeeCollector (live); the 40 / 50 / 10 split from there is Launching soon.
+bridge-out `RELAY_MARGIN` 10 bps. Everything ends in the FeeCollector (live); the 40 / 50 / 10 split from there is live (since 2026-12-19).
 
 Files: `contracts/script/deploy/OmegaPrivacyDeployBase.sol`, `DeployOmegaPrivacy.s.sol`, `VerifyOmegaPrivacy.s.sol`,
 `plan-privacy.mjs` (`plan.mjs --privacy`), `contracts/deploy/privacy.config.json`. After signing, save the deployments

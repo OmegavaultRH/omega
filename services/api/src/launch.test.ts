@@ -87,16 +87,17 @@ describe('deployments file → indexer sources', () => {
     const srcs = sourcesForRun(env, null);
     expect(srcs[0]!.contract).toBe('RobinhoodLocker');
     const omega = srcs.filter((x) => x.kind === 'economics');
-    // 19 core contracts minus the 3 that emit nothing the API reads (ML-DSA verifier, Pons venue, pool registry), plus the swap router add-on, the second vault factory and the Relay fee wrapper.
-    expect(omega).toHaveLength(19);
+    // 19 core contracts minus the 3 that emit nothing the API reads (ML-DSA verifier, Pons venue, pool registry), plus the swap router add-on, the second vault factory, the Relay fee wrapper and the buyback executor and burn checker.
+    expect(omega).toHaveLength(21);
     expect(omega.find((x) => x.address === "0x87fac6d157bbbfa79ff2eaa1e09122e4cbb1058b")?.contract).toBe("OmegaUniversalSwapAdapter");
     expect(omega.every((x) => x.startBlock === 138842158n && x.chainId === 4663)).toBe(true);
     expect(omega.find((x) => x.contract === 'OmegaFeeConfig')?.address).toBe('0x63380b032f05cfe174beb0e70c843870c8f67ad2');
     expect(omega.find((x) => x.contract === 'FeeCollector')?.address).toBe('0x94a4c869f80da278305d91d6d46985e10a89cd82');
     expect(omega.find((x) => x.contract === 'OmegaVaultFactory')?.address).toBe('0x7f9886a33174c28678ada1aac27cb648c80aa331');
     expect(omega.filter((x) => x.contract === 'OmegaFeeSink')).toHaveLength(3);
-    // Deferred parts are zero in the file and never become sources.
-    for (const c of ['BuybackExecutor', 'BurnVerifier', 'HoodLockEligibilityAdapter']) expect(omega.some((x) => x.contract === c)).toBe(false);
+    // The buyback add-on is indexed; the rewards eligibility adapter (Plan B) is not deployed yet and never becomes a source.
+    for (const c of ['BuybackExecutor', 'BurnVerifier']) expect(omega.some((x) => x.contract === c)).toBe(true);
+    expect(omega.some((x) => (x.contract as string) === 'HoodLockEligibilityAdapter')).toBe(false);
     expect(sourcesForRun(loadEnv({ INDEXER_CHAIN_ID: '4663', INDEXER_OMEGA_DEPLOYMENTS: 'off' }), null).map((x) => x.contract)).toEqual(['RobinhoodLocker']);
   });
 
@@ -169,15 +170,16 @@ describe('live 4663 deployment, before the indexer has read it: deployed, chargi
     expect(f.rows.some((r: any) => r.key === 'BRIDGE_XCHAIN')).toBe(false);
   });
 
-  it('/v1/contracts lists the 45 deployed addresses (no zero addresses), /v1/activity says deployed, revenue empty, no lag claimed', async () => {
+  it('/v1/contracts lists the 49 deployed addresses (no zero addresses), /v1/activity says deployed, revenue empty, no lag claimed', async () => {
     const c = await get('/v1/contracts');
     expect(c.note).toMatch(/deployed on chain 4663/);
     const mine = c.items.filter((i: any) => i.chainId === 4663 && i.owner === 'Omega');
-    expect(mine).toHaveLength(45); // 19 core + 3 swap router + 17 privacy add-on + 2 second vault factory + 4 Relay fee
+    expect(mine).toHaveLength(49); // 1 rewards + 19 core + 3 swap router + 17 privacy add-on + 2 second vault factory + 4 Relay fee + 3 buyback
     expect(mine.every((i: any) => i.status === 'deployed' && /^0x[0-9a-f]{40}$/.test(i.address) && i.address !== '0x0000000000000000000000000000000000000000')).toBe(true);
     expect(mine.every((i: any) => i.planHash === '0xe5ce27c7853d8604256c63ce885e3f6264ed5379b3997e123ae96f2e0d6ea1e9')).toBe(true);
     expect(mine.find((i: any) => i.key === 'feeCollector').address).toBe('0x94a4c869f80da278305d91d6d46985e10a89cd82');
-    for (const k of ['buybackExecutor', 'burnVerifier', 'eligibilityAdapter']) expect(mine.some((i: any) => i.key === k)).toBe(false);
+    expect(mine.find((i: any) => i.key === 'buybackExecutor').address).toBe('0xaa22377df1b3d715721e63a7213876ac79917af6');
+    expect(mine.find((i: any) => i.key === 'eligibilityAdapter').address).toBe('0x7bef6f9788d7a5c14b8c03c09d3b4dfea30aca05');
     expect(mine.find((i: any) => i.key === 'privacyPoolRegistry').address).toBe('0x45febfae74530c2ac1bf13e59e1dd10de5e22622');
     const a = await get('/v1/activity?chain=4663');
     expect(a.deployed).toBe(true);

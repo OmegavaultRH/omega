@@ -11,21 +11,20 @@ status: Live
 ## Current state
 
 - **Omega's core contracts are live on Robinhood Chain** (since 15 Dec 2026): vaults (with recovery, device linking and
-  protected liquidity), the swap contract and the fee table. The 40/50/10 split contracts are deployed; fees collect
-  now. Omega product fees are charged and collected on chain; the 40/50/10 split starts when the `$LOCK` buyback is
-  connected (Launching soon).
+  protected liquidity), the swap contract and the fee table. Omega product fees are charged and collected on chain,
+  and the 40/50/10 split is live (since 19 Dec 2026): anyone can settle a fee once it is an hour old.
 - **Privacy pools are live** (since 17 Dec 2026): ETH and USDG privacy pools and Quantum Privacy Pools, private sends and
   private bridge-out, with the OMEGA relayer hosted at `relay.omegavault.tech`. Shielded swaps are live;
   group swaps are deployed but not offered on Robinhood Chain (only one token pool).
-- Weekly rewards, the `$LOCK` buyback and Omega's own bridge are not open yet. The website, web app, docs, public API,
+- Weekly rewards and Omega's own bridge are not open yet. The website, web app, docs, public API,
   indexer and relayer are hosted. The browser extension is coming soon (in review for
   the Chrome Web Store, no download offered); the web app has a built-in wallet today.
 - **`$OMEGA` launches on Pons.** The official address is published only on
   [omegavault.tech/token](https://omegavault.tech/token); until it appears there, no `$OMEGA` exists. Weekly rewards
   start once the rewards plan is signed.
-- **`$LOCK` buyback and burn is not connected yet (Launching soon).** `$LOCK` (`0xd5BF43f29BF7Aa5bb42Ae9e217b84B86EB7a4B94`)
-  and its Uniswap v3 LOCK/WETH 1% pool (`0x4562cA679DcCc38f2dd59d28B2eBFEC99f507AF2`) are known; buyback and burn start
-  when the buyback is connected.
+- **`$LOCK` buyback and burn is live (since 19 Dec 2026).** It buys `$LOCK` (`0xd5BF43f29BF7Aa5bb42Ae9e217b84B86EB7a4B94`)
+  on its Uniswap v3 LOCK/WETH 1% pool (`0x4562cA679DcCc38f2dd59d28B2eBFEC99f507AF2`) and burns it. Buybacks run when the
+  keeper sends them; the 30-minute average price bounds every purchase.
 - **Swaps run through the Omega swap contract** on Uniswap v2/v3/v4 and Pons pools; a new venue waits a public 2-day
   period. **Bridges use the canonical bridge, Across and Relay.** Across goes from Robinhood Chain to 14 destinations (see [Bridges](../user/bridges.md)). Relay transfers from Robinhood Chain carry a 0.10% Omega fee (Omega Relay contract, live 18 Dec 2026). Deposits from Ethereum carry a 0.10% Omega fee through the Ethereum-side fee contracts (live 18 Dec 2026), except USDC over Across. Chainlink CCIP is not integrated; Stargate is not deployed for Robinhood Chain.
 - **WalletConnect** is live in the web app only (18 Dec 2026); the connected wallet must accept Robinhood Chain (4663). It is not in the phone app, which is coming soon.

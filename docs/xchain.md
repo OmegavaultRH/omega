@@ -32,7 +32,7 @@ user ── open(p) ──▶ escrow[intentId] = Open
                                                                  fills[intentId] = Filled  (first fill wins)
           ◀──────── FILLED(intentId, repayTo) ────── canonical messaging
 receiveMessage: escrow Open → Released
-  net → repayTo, fee → feesAccrued → flushFees() → fee sink → FeeCollector (40/50/10 split: Launching soon)
+  net → repayTo, fee → feesAccrued → flushFees() → fee sink → FeeCollector (40/50/10 split: live)
 
 no fill by fillDeadline:
                                                      anyone ── cancelExpired(intent) ──▶ fills[intentId] = Cancelled

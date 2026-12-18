@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-18T22:54:23.032Z",
+ "generated": "2026-12-18T23:18:22.414Z",
  "statuses": [
   "Live",
   "Launching soon",
@@ -106,7 +106,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/what-is-omega.md",
    "raw": "/raw/apps/docs/content/user/what-is-omega.md",
-   "updated": "2026-12-18T22:23:05.202Z",
+   "updated": "2026-12-18T23:18:20.157Z",
    "headings": [
     {
      "id": "current-state",
@@ -712,7 +712,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/fees.md",
    "raw": "/raw/apps/docs/content/user/fees.md",
-   "updated": "2026-12-18T22:23:05.200Z",
+   "updated": "2026-12-18T23:18:13.553Z",
    "headings": [
     {
      "id": "free",
@@ -743,13 +743,13 @@
    "key": "user__rewards-and-omega-token",
    "title": "Rewards and the $OMEGA token",
    "summary": "The 40/50/10 rule, how weekly reward eligibility works, what the reward contract enforces and what is not decided.",
-   "status": "Coming soon",
+   "status": "Live",
    "section": "user",
    "group": null,
    "kind": "doc",
    "source": "apps/docs/content/user/rewards-and-omega-token.md",
    "raw": "/raw/apps/docs/content/user/rewards-and-omega-token.md",
-   "updated": "2026-12-18T22:38:44.157Z",
+   "updated": "2026-12-18T23:18:13.554Z",
    "headings": [
     {
      "id": "what-omega-is-for",
@@ -801,7 +801,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/transparency-methodology.md",
    "raw": "/raw/apps/docs/content/user/transparency-methodology.md",
-   "updated": "2026-12-18T22:23:05.202Z",
+   "updated": "2026-12-18T23:13:11.163Z",
    "headings": [
     {
      "id": "data-sources",
@@ -1150,7 +1150,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/contracts.md",
    "raw": "/raw/apps/docs/content/developers/contracts.md",
-   "updated": "2026-12-18T22:38:44.156Z",
+   "updated": "2026-12-18T23:18:13.553Z",
    "headings": [
     {
      "id": "deployment-registry",
@@ -1308,7 +1308,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/known-limitations.md",
    "raw": "/raw/apps/docs/content/developers/known-limitations.md",
-   "updated": "2026-12-18T22:38:44.156Z",
+   "updated": "2026-12-18T23:12:51.934Z",
    "headings": [
     {
      "id": "current-state",
@@ -1571,7 +1571,7 @@
    "kind": "repo",
    "source": "docs/architecture.md",
    "raw": "/raw/docs/architecture.md",
-   "updated": "2026-12-18T22:23:05.756Z",
+   "updated": "2026-12-18T23:18:13.554Z",
    "headings": [
     {
      "id": "principles",
@@ -1653,7 +1653,7 @@
    "kind": "repo",
    "source": "docs/chain-support-matrix.md",
    "raw": "/raw/docs/chain-support-matrix.md",
-   "updated": "2026-12-18T22:38:44.180Z",
+   "updated": "2026-12-18T23:14:23.352Z",
    "headings": [
     {
      "id": "networks",
@@ -1886,7 +1886,7 @@
    "kind": "legal",
    "source": "apps/docs/content/legal/rewards-disclosure.md",
    "raw": "/raw/apps/docs/content/legal/rewards-disclosure.md",
-   "updated": "2026-12-18T22:38:44.157Z",
+   "updated": "2026-12-18T23:13:20.703Z",
    "headings": [
     {
      "id": "1-the-token",
@@ -1943,7 +1943,7 @@
    "kind": "doc",
    "source": "apps/docs/content/status/index.md",
    "raw": "/raw/apps/docs/content/status/index.md",
-   "updated": "2026-12-18T22:23:05.199Z",
+   "updated": "2026-12-18T23:18:13.554Z",
    "headings": [
     {
      "id": "current-state",
@@ -1985,12 +1985,17 @@
    "kind": "doc",
    "source": "apps/docs/content/changelog.md",
    "raw": "/raw/apps/docs/content/changelog.md",
-   "updated": "2026-12-18T22:38:44.156Z",
+   "updated": "2026-12-18T23:13:20.703Z",
    "headings": [
     {
      "id": "unreleased",
      "text": "Unreleased",
      "depth": 2
+    },
+    {
+     "id": "2026-12-19-405010-split-and-lock-buyback-live",
+     "text": "2026-12-19: 40/50/10 split and $LOCK buyback live",
+     "depth": 3
     },
     {
      "id": "2026-12-18-omega-fees-on-ethereum-deposits",

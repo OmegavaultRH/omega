@@ -102,8 +102,10 @@ the app offers only the assets each destination accepts.
 ### Where fees go
 Omega product fees are collected by the live `FeeCollector`. The designed split is **40% to buy HoodLock $LOCK and
 burn it, 50% to wallets with $OMEGA locked on HoodLock (weekly, by amount and time locked), 10% to the team**
-(`RevenueRouter`). The split, buyback and rewards are **Launching soon**: until their contracts are deployed, fees
-wait in the FeeCollector, visible on the transparency pages.
+(`RevenueRouter`). The split and the $LOCK buyback and burn are **Live** since 19 Dec 2026: anyone can settle a fee
+once it is an hour old. Weekly rewards for $OMEGA lockers are **Live**: the HoodLock eligibility contract (`0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05`) was
+deployed on 19 Dec 2026, and each UTC week's results are published on chain with a 2-day check period before claims
+open. Every step is visible on the transparency pages.
 
 ## Repository layout
 

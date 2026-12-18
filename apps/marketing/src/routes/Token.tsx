@@ -1,6 +1,6 @@
 import { Link } from '../lib/router.tsx';
 import { OmegaAddress } from '../components/OmegaAddress.tsx';
-import { OMEGA_TOKEN_TEXT, omegaLaunchText, omegaToken } from '../lib/domain.ts';
+import { OMEGA_TOKEN_TEXT, economicsState, omegaLaunchText, omegaToken } from '../lib/domain.ts';
 import { useScrollToHash } from '../lib/useHash.ts';
 
 function Sec({ id, no, title, children }: { id: string; no: string; title: string; children: React.ReactNode }) {
@@ -46,7 +46,7 @@ export default function Token() {
       <Sec id="split" no="O4" title="Where Omega’s product fees go">
         <div className="table-wrap">
         <table className="ledger data">
-          <caption className="micro">Omega product fees · split by contract once the $LOCK buyback starts</caption>
+          <caption className="micro">{economicsState().split ? 'Omega product fees · split by contract' : 'Omega product fees · split by contract once the $LOCK buyback starts'}</caption>
           <thead><tr><th>Share</th><th>Goes to</th></tr></thead>
           <tbody>
             <tr><td>50%</td><td>People who lock $OMEGA on HoodLock, every week once rewards start</td></tr>
@@ -55,7 +55,7 @@ export default function Token() {
           </tbody>
         </table>
         </div>
-        <p className="muted">The split covers the fees Omega’s products take (swaps, bridges, sends, privacy actions, vaults and HoodLock actions). Omega product fees are charged and collected on chain today; the 40/50/10 split and the $LOCK buyback start when the buyback is connected (Launching soon). Every record will print on the <Link className="textlink" to="/proof">Proof Machine</Link> as it happens.</p>
+        <p className="muted">The split covers the fees Omega’s products take (swaps, bridges, sends, privacy actions, vaults and HoodLock actions). {economicsState().split ? 'Omega product fees are charged, collected and split on chain today, and the $LOCK buyback and burn is live; the 50% rewards share waits in the reward distributor until weekly rewards start.' : 'Omega product fees are charged and collected on chain today; the 40/50/10 split and the $LOCK buyback start when the buyback is connected (Launching soon).'} Every record will print on the <Link className="textlink" to="/proof">Proof Machine</Link> as it happens.</p>
       </Sec>
 
       <Sec id="status" no="O5" title="Status today">

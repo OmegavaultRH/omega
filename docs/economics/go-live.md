@@ -3,13 +3,17 @@
 Robinhood Chain mainnet (4663). Every step is signed by the founder in their own wallet. Nothing here needs a
 private key on a server.
 
-Status (2026-12-18): the FeeCollector is live and receives fees; the split, the buyback and the weekly rewards are
-Launching soon (Plan A is ready to sign; Plan B also needs $OMEGA, which is Coming soon on Pons).
+Status (2026-12-19): Plan A is done. The 40/50/10 split and the $LOCK buyback and burn are live; the buyback reserve was
+bound to the executor on 19 Dec 2026 (tx `0x3bd405f503046af3c0e9869a7dfe6986a4afc0670267b8ff9b76a1065271e9ec`, block
+141487963; addresses in `contracts/deployments/4663/economics.json`). Plan B (weekly rewards for $OMEGA lockers) is
+done too: $OMEGA is `0xb08eFB3599B2fab3Df19CeF1009524fd168A8fa4`, and the HoodLock eligibility adapter
+`0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05` was deployed on 19 Dec 2026 (tx
+`0x53aaeb290dacf1a309141741f43519af66af3e5d882d7f203316db9a3b5c684e`, block 141493422; `contracts/deployments/4663/rewards.json`).
 
-| What turns on | Needs | Signed from |
-| --- | --- | --- |
-| 40/50/10 split + $LOCK buyback and burn | Plan A (`economics`), 6 steps | `0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c` (roles.admin, the BuybackReserve admin) |
-| Weekly rewards for $OMEGA lockers | $OMEGA launched on Pons, then Plan B (`rewards`), 1 step | `0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c` (`rewards.config.json` `deployer`) |
+| What turns on | Needs | Signed from | State |
+| --- | --- | --- | --- |
+| 40/50/10 split + $LOCK buyback and burn | Plan A (`economics`), 6 steps | `0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c` (roles.admin, the BuybackReserve admin) | Done 2026-12-19 (bind tx `0x3bd405f503046af3c0e9869a7dfe6986a4afc0670267b8ff9b76a1065271e9ec`) |
+| Weekly rewards for $OMEGA lockers | $OMEGA launched on Pons, then Plan B (`rewards`), 1 step | `0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c` (`rewards.config.json` `deployer`) | Done 2026-12-19 (block 141493422) |
 
 Fixed facts (read on chain 2026-12-17):
 
@@ -29,7 +33,7 @@ Fixed facts (read on chain 2026-12-17):
   The plan's first step grows it to 1,920 observations (Uniswap's own `increaseObservationCardinalityNext`, anyone may
   call it; ~20.5M gas, paid once). Routed markets only go through WETH or a listed buyback input (RT6-E-02).
 
-## Plan A — split + buyback (now)
+## Plan A — split + buyback (done 2026-12-19)
 
 Config: `contracts/deploy/economics.config.json` (the core config `deploy/mainnet.config.json` is not touched).
 

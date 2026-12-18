@@ -85,8 +85,9 @@ OMEGA) are split by a fixed rule:
 | 50% | Eligible `$OMEGA` lockers on HoodLock, as weekly rewards |
 | 10% | Team and operations |
 
-This is the design. Today every fee collects in the FeeCollector on Robinhood Chain; the split itself, the `$LOCK`
-buyback and burn, and the weekly rewards are launching soon.
+Every fee collects in the FeeCollector on Robinhood Chain and is split by contract. The split and the `$LOCK` buyback
+and burn and the weekly rewards for `$OMEGA` lockers are live (since 19 Dec 2026). The 50% share is paid out per UTC
+week to wallets with `$OMEGA` locked on HoodLock.
 
 See [Rewards and the $OMEGA token](rewards-and-omega-token.md) and
 [Transparency methodology](transparency-methodology.md).
@@ -96,7 +97,7 @@ Fees go to a FeeCollector contract (`0x94A4c869f80da278305D91D6D46985E10A89CD82`
 Omega contracts the transaction goes through (the swap fee goes first to a fee sink that anyone can flush into the
 FeeCollector); HoodLock and vault fees are a separate exact-amount transfer shown on
 the same review. After a 1-hour delay anyone can settle collected fees, and the RevenueRouter splits them 4000 / 5000
-/ 1000 basis points into the buyback reserve, the reward distributor and the team ledger. Settling works once the
-`$LOCK` buyback contract is deployed and connected to the buyback reserve; until then every fee waits in the FeeCollector. Rounding dust (at most 2 base units) is carried forward per chain and asset, never assigned to anyone.
+/ 1000 basis points into the buyback reserve, the reward distributor and the team ledger. The `$LOCK` buyback
+contract is connected to the buyback reserve (since 19 Dec 2026), so settling is open. Rounding dust (at most 2 base units) is carried forward per chain and asset, never assigned to anyone.
 Fee-on-transfer and rebasing tokens are rejected. See [Contracts](../developers/contracts.md).
 :::

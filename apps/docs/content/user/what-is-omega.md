@@ -40,11 +40,12 @@ release). OMEGA's core contracts are deployed on Robinhood Chain mainnet since 1
 | Privacy pools and Quantum Privacy Pools (ETH, USDG), private sends, private bridge-out, relayer | Live |
 | Adjustable fees | Live |
 | Shielded swaps from a privacy pool | Live |
-| 40/50/10 revenue split (fees collect now; splitting starts with the `$LOCK` buyback) | Launching soon |
+| 40/50/10 revenue split, `$LOCK` buyback and burn | Live |
 | SDK on npm | Launching soon |
 | Omega's own bridge between Robinhood Chain and Ethereum | Launching soon |
-| Weekly rewards for locked `$OMEGA`, `$LOCK` buyback and burn | Launching soon |
-| `$OMEGA` token, mobile app in the stores, browser extension (in Chrome Web Store review) | Coming soon |
+| Weekly rewards for locked `$OMEGA` | Live |
+| `$OMEGA` token (`0xb08eFB3599B2fab3Df19CeF1009524fd168A8fa4`, on Pons) | Live |
+| Mobile app in the stores, browser extension (in Chrome Web Store review) | Coming soon |
 | WalletConnect in the web app (connect a phone wallet by QR code) | Live |
 
 These labels come from the feature registry in `packages/domain/src/maturity.ts`, which every OMEGA surface uses.

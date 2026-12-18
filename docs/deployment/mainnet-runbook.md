@@ -30,10 +30,10 @@ planned follow-up.
 > 2. **GPL-3.0 tooling.** The Poseidon bytecode and the PLONK verifiers are generated with GPL-3.0 tools
 >    (circomlib, circomlibjs, snarkjs). Deploying them publishes that code.
 > 3. **$LOCK and $OMEGA inputs.** $LOCK is known (HoodLock `LOCK`, burned to `0x…dEaD`; supported in code since
->    2026-12-17); the buyback add-on is the next deployment. Until it is bound, BurnVerifier and
->    BuybackExecutor are not deployed and `RevenueRouter.settle` reverts (`ExecutorNotBound`) for **every**
->    bucket, so no fee is split until the buyback stack is bound. Fees stay in the FeeCollector and the product
->    adapter can still refund them. Without $OMEGA, the HoodLock eligibility adapter is not deployed and rewards
+>    2026-12-17). The buyback add-on is deployed and bound (19 Dec 2026, `contracts/deployments/4663/economics.json`,
+>    bind tx `0x3bd405f503046af3c0e9869a7dfe6986a4afc0670267b8ff9b76a1065271e9ec`), so `RevenueRouter.settle` is open
+>    to anyone for receipts older than one hour. Before the bind it reverted (`ExecutorNotBound`) for every bucket.
+>    Without the HoodLock eligibility adapter (Plan B), the HoodLock eligibility adapter is not deployed and rewards
 >    cannot be computed. The reward-policy parameters are immutable once the RewardDistributor is deployed.
 >
 > Known behaviour: RT-DEX-08 (anyone who parks ETH in SwapRouter02 can make WETH-input swaps through the adapter

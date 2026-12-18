@@ -45,7 +45,9 @@ Robinhood Chain mainnet (4663). Every admin role is held by the founder's wallet
 | `OmegaPonsV2Venue` (the earlier adapter's Pons curve venue) | `0x1728A467904525084b0759793DAA34ccf7793D20` |
 | `OmegaSwapFeeAdapter` (first, fixed-fee adapter) | `0x16cF8e2228a711B666BD7D82070cB2B9C6EA2076` |
 | `PoolRegistry` | `0xe346E6D9726bc4F147a5AED06dF601b44b1688D4` |
-| `BuybackExecutor`, `BurnVerifier` | not deployed yet (the `$LOCK` buyback add-on; `$LOCK` and its pool are chosen) |
+| `BuybackExecutor` (`$LOCK` buyback, live since 19 Dec 2026) | `0xAa22377DF1B3d715721e63a7213876aC79917af6` |
+| `BurnVerifier` (`$LOCK` burn) | `0x2289e5Ce0bDF0D4aACf1b0A577841ed8173aE401` |
+| `OmegaV3BuybackAdapter` (`$LOCK` / WETH Uniswap v3 market) | `0xD8D1f3640F6eE1F0A6D5a4512f09a74dF00Eb40A` |
 | `HoodLockEligibilityAdapter` | not deployed (it needs the `$OMEGA` token address) |
 | `PrivacyPoolRegistry` (privacy, live since 17 Dec 2026) | `0x45FEbFAE74530c2AC1bf13e59E1DD10dE5e22622` |
 | `OmegaPrivacyPool` ETH | `0x1F9Fc585dafAD327484F8ce517f98cCDb23215E4` |
@@ -77,9 +79,12 @@ Robinhood Chain mainnet (4663). Every admin role is held by the founder's wallet
 
 ## Economics (fees, 40/50/10, buyback, rewards)
 
-Status: the fee collector is Live and receives fees. The 40/50/10 router and its three buckets are deployed, but
-settling reverts (`ExecutorNotBound`) until the buyback executor is deployed and bound to the buyback reserve (the
-`$LOCK` buyback add-on). Until then fees wait in the FeeCollector. The burn verifier and eligibility adapter are not deployed yet.
+Status: the fee collector, the 40/50/10 router and its three buckets are Live. The `$LOCK` buyback add-on (buyback
+executor, burn verifier, `$LOCK` market adapter) was deployed and bound to the buyback reserve on 19 Dec 2026 (tx
+`0x3bd405f503046af3c0e9869a7dfe6986a4afc0670267b8ff9b76a1065271e9ec`, block 141487963), so anyone can call
+`RevenueRouter.settle(asset, keys)` for receipts older than one hour. Buybacks run when the keeper calls
+`executeBuyback`. The HoodLock eligibility adapter for `$OMEGA` lockers is `0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05`
+(deployed 19 Dec 2026, tx `0x53aaeb290dacf1a309141741f43519af66af3e5d882d7f203316db9a3b5c684e`, block 141493422; `contracts/deployments/4663/rewards.json`).
 
 | Contract | Purpose | Roles | Key events |
 | --- | --- | --- | --- |
@@ -105,7 +110,8 @@ Properties enforced by the contracts:
   challenge window during which a guardian can veto. An active root is immutable. Claim leaves bind chain id,
   distributor address, epoch, account, asset and amount.
 
-Buyback and burn start once the `$LOCK` buyback add-on is deployed (`$LOCK` and its pool are chosen).
+Buyback and burn are live: `$LOCK` (`0xd5BF43f29BF7Aa5bb42Ae9e217b84B86EB7a4B94`) is bought on its Uniswap v3 LOCK/WETH
+1% pool (`0x4562cA679DcCc38f2dd59d28B2eBFEC99f507AF2`) and burned through the burn verifier.
 
 ### Fee table (`OmegaFeeConfig`)
 

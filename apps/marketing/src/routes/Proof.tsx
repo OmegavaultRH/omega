@@ -7,7 +7,7 @@ import { buildDemoDataset } from '../content/demoProof.ts';
 import { Link } from '../lib/router.tsx';
 import { LiveFeeTable } from '../components/LiveFeeTable.tsx';
 import { apiDownText } from '../lib/apiText.ts';
-import { omegaLaunchText } from '../lib/domain.ts';
+import { economicsState, omegaLaunchText } from '../lib/domain.ts';
 
 type Live = { kind: 'loading' } | { kind: 'down'; reason: string } | { kind: 'bad'; reason: string } | { kind: 'ok'; data: Dataset };
 type Lane = 'in' | 'hoodlock' | 'lockers' | 'team';
@@ -119,7 +119,7 @@ export default function Proof() {
     return () => ctrl.abort();
   }, []);
   const why = (
-    <>Omega product fees are charged and collected on chain. The 40/50/10 split and the $LOCK buyback start when the buyback is connected (Launching soon), so nothing has been split, bought or burned yet. {omegaLaunchText('$OMEGA has not launched yet (it launches on Pons), so there are no eligible lockers.')} When fees exist, every receipt, settlement, purchase, burn, epoch and claim will print here from finalized blocks.</>
+    <>{economicsState().split ? 'Omega product fees are charged and collected on chain, and the 40/50/10 split and the $LOCK buyback and burn are live: once a fee is an hour old anyone can settle it into the split.' : 'Omega product fees are charged and collected on chain. The 40/50/10 split and the $LOCK buyback start when the buyback is connected (Launching soon), so nothing has been split, bought or burned yet.'} {omegaLaunchText('$OMEGA has not launched yet (it launches on Pons), so there are no eligible lockers.')} When fees exist, every receipt, settlement, purchase, burn, epoch and claim will print here from finalized blocks.</>
   );
   return (
     <div className="proof page page-top">
