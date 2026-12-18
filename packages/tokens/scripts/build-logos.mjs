@@ -15,6 +15,8 @@
  * logo "launchpad" (a token's own launch, e.g. $LOCK on Pons v1): the factory's launch record must exist with the
  * pinned deployer, an optional issuer contract must name the same deployer, the token's on-chain logo() must equal the
  * pinned ipfs:// URI, and the downloaded bytes must hash to that CID (CIDv1 raw, sha2-256), so no gateway can swap it.
+ * Pons v3 launches are checked through the pinned launch transaction instead: it succeeded, was sent by the pinned
+ * deployer, and the v3 factory emitted TokenLaunchedInstant for this token in it.
  * Downloads are kept in --dl (untrusted data, outside the repo). Nothing here signs or sends a transaction.
  */
 import { createHash } from 'node:crypto';
@@ -121,14 +123,24 @@ function cidDigest(cid) {
 }
 
 /** Check a launchpad token's launch record and its on-chain logo against the pinned values in sources.json. */
+const PONS_V3_LAUNCHED = '0x842c5bda41';
 async function checkLaunchpad(t, c, block) {
   const lp = t.launchpad;
+  if (lp.id === 'pons-v3') {
+    const r = await c.getTransactionReceipt({ hash: lp.launchTx });
+    if (r.status !== 'success' || r.blockNumber > block) throw new Error(`${t.symbol}: launch tx ${lp.launchTx} not final`);
+    if (r.from.toLowerCase() !== lp.deployer.toLowerCase()) throw new Error(`${t.symbol}: launch tx sent by ${r.from}, not ${lp.deployer}`);
+    const word = t.address.slice(2).padStart(64, '0');
+    const hit = r.logs.some((l) => l.address.toLowerCase() === lp.factory.toLowerCase() && l.topics[0].startsWith(PONS_V3_LAUNCHED) && (l.topics.some((x) => x.slice(2) === word) || l.data.slice(2).includes(word)));
+    if (!hit) throw new Error(`${t.symbol}: no TokenLaunchedInstant for it from ${lp.factory} in ${lp.launchTx}`);
+  } else {
   const rec = await c.readContract({ address: lp.factory, abi: LAUNCHPAD, functionName: 'getLaunchedToken', args: [getAddress(t.address)], blockNumber: block });
   if (!rec.exists || rec.token.toLowerCase() !== t.address) throw new Error(`${t.symbol}: not a launch of ${lp.factory}`);
   if (rec.deployer.toLowerCase() !== lp.deployer.toLowerCase()) throw new Error(`${t.symbol}: deployer ${rec.deployer} != pinned ${lp.deployer}`);
   if (lp.issuerCheck) {
     const who = await c.readContract({ address: lp.issuerCheck.contract, abi: LAUNCHPAD, functionName: lp.issuerCheck.function, blockNumber: block });
     if (who.toLowerCase() !== lp.deployer.toLowerCase()) throw new Error(`${t.symbol}: ${lp.issuerCheck.contract}.${lp.issuerCheck.function}() is ${who}, not the deployer`);
+  }
   }
   const uri = await c.readContract({ address: t.address, abi: LAUNCHPAD, functionName: 'logo', blockNumber: block });
   if (uri !== lp.logoUri) throw new Error(`${t.symbol}: on-chain logo() ${JSON.stringify(uri)} != pinned ${lp.logoUri}`);

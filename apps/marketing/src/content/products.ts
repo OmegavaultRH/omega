@@ -179,7 +179,7 @@ export const PRODUCTS: Product[] = [
     ],
     constraints: [
       'The public API is live at api.omegavault.tech/v1 (read-only). The SDK is not published to a package registry yet; it is published on npm once the founder approves the release.',
-      'Source repositories are not public yet.',
+      'The source code is public on GitHub (github.com/OmegavaultRH/omega).',
     ],
     featureIds: ['sdk', 'public-api', 'indexer'],
   },

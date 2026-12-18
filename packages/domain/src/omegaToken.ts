@@ -27,7 +27,16 @@ export interface OmegaTokenInfo {
 
 /** Per chain. `null` = not launched yet. Robinhood Chain mainnet is 4663. */
 export const OMEGA_TOKEN: Readonly<Record<number, OmegaTokenInfo | null>> = {
-  4663: null,
+  4663: {
+    chainId: 4663,
+    address: '0xb08efb3599b2fab3df19cef1009524fd168a8fa4',
+    symbol: 'OMEGA',
+    name: 'Omega',
+    decimals: 18,
+    totalSupply: '1000000000',
+    launchpad: 'pons-v3',
+    launchTx: '0x25336ac20912c336c25476053cd77a3f7e984c82c967d7e3debfe266b0da6990',
+  },
 };
 
 export const OMEGA_CHAIN_ID = 4663;

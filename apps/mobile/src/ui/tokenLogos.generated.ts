@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import type { ImageSourcePropType } from 'react-native';
 
-export const TOKEN_LOGO_FILES = ["26205752fcfc43a9.png","31666c53398f1dba.png","343c55145fe645fa.png","35207ee93537bd72.png","60bb0dce302ec160.png","8167cfebfa615f44.png","a522ce638f2a3c7b.png","a5ec6f15b1e962b9.png","b4163989f8cfa2dc.png","b7dce4a74d57e5e9.png","dcbb4efb6abb45f4.png","eff629600a9fd296.png"] as const;
+export const TOKEN_LOGO_FILES = ["26205752fcfc43a9.png","31666c53398f1dba.png","343c55145fe645fa.png","35207ee93537bd72.png","60bb0dce302ec160.png","8167cfebfa615f44.png","964dbe0715dcc0cf.png","a522ce638f2a3c7b.png","a5ec6f15b1e962b9.png","b4163989f8cfa2dc.png","b7dce4a74d57e5e9.png","dcbb4efb6abb45f4.png","eff629600a9fd296.png"] as const;
 
 export const TOKEN_LOGOS: Record<string, ImageSourcePropType> = {
   '26205752fcfc43a9.png': require('../../../../packages/tokens/logos/26205752fcfc43a9.png'),
@@ -14,6 +14,7 @@ export const TOKEN_LOGOS: Record<string, ImageSourcePropType> = {
   '35207ee93537bd72.png': require('../../../../packages/tokens/logos/35207ee93537bd72.png'),
   '60bb0dce302ec160.png': require('../../../../packages/tokens/logos/60bb0dce302ec160.png'),
   '8167cfebfa615f44.png': require('../../../../packages/tokens/logos/8167cfebfa615f44.png'),
+  '964dbe0715dcc0cf.png': require('../../../../packages/tokens/logos/964dbe0715dcc0cf.png'),
   'a522ce638f2a3c7b.png': require('../../../../packages/tokens/logos/a522ce638f2a3c7b.png'),
   'a5ec6f15b1e962b9.png': require('../../../../packages/tokens/logos/a5ec6f15b1e962b9.png'),
   'b4163989f8cfa2dc.png': require('../../../../packages/tokens/logos/b4163989f8cfa2dc.png'),

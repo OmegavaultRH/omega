@@ -14,6 +14,8 @@ export const DOCS_URL: string = (import.meta.env.VITE_DOCS_URL as string | undef
 /** Official community channels. Anything else claiming to be Omega is not. */
 export const TELEGRAM_URL = 'https://t.me/omegavault';
 export const X_URL = 'https://x.com/OmegaVault_';
+/** The public source repository. */
+export const GITHUB_URL = 'https://github.com/OmegavaultRH/omega';
 /** Disclosure channel and contact: the official Telegram unless set at build time. */
 export const DISCLOSURE_CHANNEL: string | null = (import.meta.env.VITE_DISCLOSURE_CHANNEL as string | undefined) ?? TELEGRAM_URL;
 export const CONTACT: string | null = (import.meta.env.VITE_CONTACT as string | undefined) ?? TELEGRAM_URL;

@@ -1,4 +1,4 @@
-import { DISCLOSURE_CHANNEL, CONTACT, DOCS_URL } from '../config.ts';
+import { DISCLOSURE_CHANNEL, CONTACT, DOCS_URL, GITHUB_URL } from '../config.ts';
 import { OMEGA_CONTRACTS_4663 } from '../content/omegaContracts.ts';
 import { Avail } from '../components/Availability.tsx';
 import { Link } from '../lib/router.tsx';
@@ -33,7 +33,7 @@ export default function Trust() {
         <dl className="rows">
           <div><dt>Omega contracts</dt><dd>Live on Robinhood Chain mainnet since 15 Dec 2026 (vaults and fees; the revenue split starts with the $LOCK buyback). Privacy pools, private sends, private bridge-out and the relayer are live since 17 Dec 2026. The $LOCK buyback and the cross-chain bridge are not deployed yet.</dd></div>
           <div><dt>$OMEGA</dt><dd>{omegaLaunchText('Launches on Pons (Robinhood Chain). Not launched yet.')} <Link className="textlink" to="/token">$OMEGA page</Link></dd></div>
-          <div><dt>Source code</dt><dd>Not public yet.</dd></div>
+          <div><dt>Source code</dt><dd>Public on GitHub: <a className="textlink" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">{GITHUB_URL.replace(/^https?:\/\//, '')}</a></dd></div>
           <div><dt>Custody</dt><dd>Non-custodial by design. No admin, team member or server can move user funds.</dd></div>
         </dl>
       </Sec>
@@ -99,7 +99,7 @@ export default function Trust() {
       </Sec>
 
       <Sec id="source" no="T10" title="Source code">
-        <p>No repository is public yet. When it is, the links and the commit of every deployed contract will be listed here.</p>
+        <p>The full source (apps, services, SDK and contracts) is public at <a className="textlink" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">{GITHUB_URL.replace(/^https?:\/\//, '')}</a>. The address of every deployed contract is listed in the <a className="textlink" href={`${DOCS_URL}/developers/contracts`} target="_blank" rel="noopener noreferrer">contracts reference</a>.</p>
       </Sec>
 
       <Sec id="docs" no="T11" title="Documentation">
