@@ -7,6 +7,7 @@ import { RECOVERY_LOSS_WARNING, RECOVERY_KDF_DEFAULT, toBase64Url } from '@omega
 import { completeMissionStep, recordError, setState, useApp } from '../../src/state/store';
 import { BACKUP_CHECK_TEXT, createRecovery, generateRecoveryPassphrase, verifyBackup } from '../../src/lib/vaultSetup';
 import { storeRecoveryReference } from '../../src/platform/secureKeys';
+import { PHONE_VAULT_CHAIN } from '../../src/vault/phoneVault';
 import { useSecretScreen } from '../../src/platform/screenCapture';
 import { useTheme, space } from '../../src/theme';
 import { AvailabilityTag, Btn, Choice, Field, Note, Row, Screen, Section, Stamp, T } from '../../src/ui';
@@ -85,7 +86,7 @@ export default function Recovery() {
               setErr(null);
               setTimeout(async () => {
                 try {
-                  const k = createRecovery({ passphrase, chainId: 46630 });
+                  const k = createRecovery({ passphrase, chainId: PHONE_VAULT_CHAIN });
                   kit.current = k.container;
                   await storeRecoveryReference(k.recoveryKeyHash);
                   setState({ recovery: { keyHash: k.recoveryKeyHash, createdAt: Date.now() } });

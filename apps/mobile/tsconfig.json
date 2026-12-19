@@ -5,9 +5,8 @@
     "noUncheckedIndexedAccess": true,
     "allowImportingTsExtensions": true,
     "lib": ["DOM", "ESNext"],
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
+      "@/*": ["./src/*"],
       "@omega/domain": ["../../packages/domain/src/index.ts"],
       "@omega/domain/*": ["../../packages/domain/src/*.ts"],
       "@omega/chain": ["../../packages/chain/src/index.ts"],

@@ -1,7 +1,7 @@
 ---
 title: HoodLock integration
 section: developers
-order: 5
+order: 6
 summary: How OMEGA reads HoodLock, the locksByOwner quirk, and how reward eligibility is reconstructed.
 status: Live
 ---

@@ -219,10 +219,18 @@
           "status": "Live"
         },
         {
+          "slug": "developers/smart-contracts",
+          "file": "developers/smart-contracts.md",
+          "title": "Smart contracts on Robinhood Chain",
+          "order": 5,
+          "summary": "Every OMEGA contract on Robinhood Chain with its address, verified source code and how to check it yourself.",
+          "status": "Live"
+        },
+        {
           "slug": "developers/hoodlock-integration",
           "file": "developers/hoodlock-integration.md",
           "title": "HoodLock integration",
-          "order": 5,
+          "order": 6,
           "summary": "How OMEGA reads HoodLock, the locksByOwner quirk, and how reward eligibility is reconstructed.",
           "status": "Live"
         },
@@ -230,7 +238,7 @@
           "slug": "developers/test-environments",
           "file": "developers/test-environments.md",
           "title": "Test environments",
-          "order": 6,
+          "order": 7,
           "summary": "Local anvil, Robinhood Chain testnet 46630, and why environment selection is always deliberate.",
           "status": "Live"
         },
@@ -238,7 +246,7 @@
           "slug": "developers/threat-models",
           "file": "developers/threat-models.md",
           "title": "Threat models",
-          "order": 7,
+          "order": 8,
           "summary": "Where the security design notes for each surface and protocol are kept.",
           "status": "Live"
         },
@@ -246,7 +254,7 @@
           "slug": "developers/known-limitations",
           "file": "developers/known-limitations.md",
           "title": "Known limitations",
-          "order": 8,
+          "order": 9,
           "summary": "What OMEGA cannot do today, and what it will never claim to do.",
           "status": "Live"
         },
@@ -254,7 +262,7 @@
           "slug": "developers/security-contact-and-disclosure",
           "file": "developers/security-contact-and-disclosure.md",
           "title": "Security contact and disclosure",
-          "order": 9,
+          "order": 10,
           "summary": "How to report a vulnerability, what is in scope and what OMEGA commits to.",
           "status": "Coming soon"
         },
@@ -262,7 +270,7 @@
           "slug": "developers/versioning-and-releases",
           "file": "developers/versioning-and-releases.md",
           "title": "Versioning and releases",
-          "order": 10,
+          "order": 11,
           "summary": "How OMEGA versions apps, packages, contracts and the API, and how releases are verified.",
           "status": "Live"
         }

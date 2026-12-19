@@ -1,7 +1,7 @@
 ---
 title: Versioning and releases
 section: developers
-order: 10
+order: 11
 summary: How OMEGA versions apps, packages, contracts and the API, and how releases are verified.
 status: Live
 ---

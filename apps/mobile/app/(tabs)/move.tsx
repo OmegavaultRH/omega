@@ -175,12 +175,15 @@ function SendFlow({ initialTo, initialKind }: { initialTo?: string | undefined; 
       </View>
 
       {kind === 'private' ? (
-        <Card>
-          <T role="heading">Private send</T>
-          <T role="bodySm" muted>{getFeature('private-sends').availabilityText}</T>
-          <Note tone="dotted" title="What stays public">The amount and the time. The recipient gets a new private note or a stealth address.</Note>
-          <Btn kind="secondary" label="See how it works" onPress={() => router.push('/privacy?step=actions')} />
-        </Card>
+        // Never shown in the store build (KINDS has no 'private' there); the guard keeps the hidden Privacy link out of it.
+        STORE_BUILD_HIDES_UNFINISHED ? null : (
+          <Card>
+            <T role="heading">Private send</T>
+            <T role="bodySm" muted>{getFeature('private-sends').availabilityText}</T>
+            <Note tone="dotted" title="What stays public">The amount and the time. The recipient gets a new private note or a stealth address.</Note>
+            <Btn kind="secondary" label="See how it works" onPress={() => router.push('/privacy?step=actions')} />
+          </Card>
+        )
       ) : (
         <>
           {isDemo ? (

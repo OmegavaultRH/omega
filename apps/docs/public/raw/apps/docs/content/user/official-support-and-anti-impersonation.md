@@ -27,7 +27,7 @@ Anyone asking for these is not OMEGA. Stop and report it.
 | Web app | https://app.omegavault.tech |
 | Docs | https://docs.omegavault.tech |
 | Public API | `https://api.omegavault.tech/v1` (for example https://api.omegavault.tech/v1/health) |
-| Browser extension | The official GitHub release only: https://github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.1. Check the files against its `SHA256SUMS` (see [Browser extension](browser-extension.md)). Chrome Web Store and Firefox Add-ons listings come next and will be added here |
+| Browser extension | The official GitHub release only: https://github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.2. Check the files against its `SHA256SUMS` (see [Browser extension](browser-extension.md)). Chrome Web Store and Firefox Add-ons listings come next and will be added here |
 | Source code | https://github.com/OmegavaultRH/omega |
 | iOS app | Omega Wallet (`tech.omegavault.app`), being prepared for the App Store. Not in the store yet (see [Omega Wallet app](omega-wallet-app.md)) |
 | Android app | Omega Wallet (`tech.omegavault.app`), being prepared for Google Play. Not in the store yet |

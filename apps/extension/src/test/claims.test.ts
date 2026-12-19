@@ -59,9 +59,11 @@ describe('extension copy flagged by the claims sweep', () => {
     // The text may be inline (`description: '…'`) or a shared constant (`const description = '…'`) used by both manifests.
     expect(read('scripts/build.mjs')).toMatch(/description(: | = )'Omega: checked wallet, transaction review and proof for Robinhood Chain\.'/);
   });
-  it('store listing and image script use no banned or stale wording', () => {
-    const text = `${read('store/listing.md')}\n${read('store/make-images.mjs')}`;
+  it('store listing, submission guide and image script use no banned or stale wording', () => {
+    const text = `${read('store/listing.md')}\n${read('store/submit.md')}\n${read('scripts/store-shots.mjs')}`;
     expect(text).not.toMatch(/early version for testing|Read-only ·|\. Read-only\./);
+    expect(text).not.toMatch(/Coming soon until|stays "?Coming soon/i);
+    expect(text).not.toContain('\u2014'); // no em dashes in store copy
     expect(text).not.toMatch(/prototype|quantum-proof|anonymous|untraceable|invisible|quantum-encrypted|MEV protection|\baudit/i);
   });
 });

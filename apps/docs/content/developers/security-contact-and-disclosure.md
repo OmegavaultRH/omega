@@ -1,7 +1,7 @@
 ---
 title: Security contact and disclosure
 section: developers
-order: 9
+order: 10
 summary: How to report a vulnerability, what is in scope and what OMEGA commits to.
 status: Coming soon
 ---

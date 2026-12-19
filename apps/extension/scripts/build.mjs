@@ -11,7 +11,7 @@
  * Firefox flavour (`--browser firefox`, output dist-firefox/ and omega-extension-firefox-<version>.zip):
  *  - background.scripts (event page, ES module) instead of background.service_worker;
  *  - sidebar_action instead of side_panel (no `sidePanel` permission);
- *  - browser_specific_settings.gecko (fixed add-on id, strict_min_version, data_collection_permissions: none);
+ *  - browser_specific_settings.gecko (fixed add-on id, strict_min_version, data_collection_permissions: see GECKO_DATA);
  *  - no externally_connectable (Firefox does not support it): the web-app handoff ("sign with my other wallet") is
  *    hidden with a plain message; the built-in wallet, WalletConnect and site approvals are unchanged.
  * The Chromium output is not affected by any of this: its manifest, define and targets are exactly as before.
@@ -35,6 +35,14 @@ if (browserArg !== 'chromium' && browserArg !== 'firefox') throw new Error(`--br
 const firefox = browserArg === 'firefox';
 /** Firefox add-on id: permanent once signed on addons.mozilla.org (updates and storage are keyed on it). */
 const GECKO_ID = 'omega@omegavault.tech';
+/**
+ * Firefox data consent (manifest data_collection_permissions). Firefox's categories count data handled outside the
+ * add-on, including by third parties, and name "transactions" under financialAndPaymentInfo. The wallet sends the
+ * transactions the user approves (and the public reads for the address they watch) to public blockchain RPCs, and
+ * bridge quotes to Across / Relay, so that category is declared. Nothing else leaves the device: no personal data,
+ * no browsing or website data, no analytics (the store listing explains each host).
+ */
+const GECKO_DATA = { required: ['financialAndPaymentInfo'] };
 /** Firefox 140 (ESR): MAIN-world registerContentScripts, storage.session, optional_host_permissions, data_collection_permissions. */
 const GECKO_MIN = '140.0';
 const dist = process.env.OMEGA_EXT_DIST ? resolve(root, process.env.OMEGA_EXT_DIST) : join(root, firefox ? 'dist-firefox' : 'dist');
@@ -140,6 +148,20 @@ mkdirSync(join(dist, 'privacy'), { recursive: true });
 // The proving-key list itself ships inside the extension (the same bytes as the pin above), so the pools show without
 // any network request to the web app; only the key files are downloaded, when a proof is made.
 if (privacyKeysPin) cpSync(keysManifest, join(dist, 'privacy/keys-manifest.json'));
+// The circuit programs (witness-calculator .wasm) ship inside the package too (src/ui/privacy/circuits.ts): the prover
+// reads them from here, so the extension never runs code it downloaded. Only the proving and verification keys (data)
+// are downloaded. Each copied file must match the sha256 in the pinned key list.
+if (privacyKeysPin) {
+  const km = JSON.parse(readFileSync(keysManifest, 'utf8'));
+  mkdirSync(join(dist, 'privacy/circuits'), { recursive: true });
+  for (const [id, c] of Object.entries(km.circuits)) {
+    const src = join(dirname(keysManifest), c.wasm.file);
+    if (!existsSync(src)) throw new Error(`privacy circuit ${id}: ${c.wasm.file} missing next to the key list`);
+    const bytes = readFileSync(src);
+    if (createHash('sha256').update(bytes).digest('hex') !== c.wasm.sha256) throw new Error(`privacy circuit ${id}: ${c.wasm.file} does not match the pinned sha256`);
+    writeFileSync(join(dist, 'privacy/circuits', c.wasm.file), bytes);
+  }
+}
 
 // connect-src hosts (RPCs and keyless partner bridge APIs) are listed in src/shared/csp.ts, which has a unit test.
 const csp = extensionPagesCsp([...(devRpcUrl ? [new URL(devRpcUrl).origin] : []), ...(apiUrl && !(devRpcUrl && new URL(devRpcUrl).origin === apiUrl) ? [apiUrl] : []), ...(wcRelayUrl ? [new URL(wcRelayUrl).origin.replace(/^http/, 'ws')] : []), ...(dev ? [new URL(webAppUrl).origin, new URL(privacyRelayerUrl).origin].filter((o) => !o.startsWith('https://')) : [])], { walletConnect: !!wcProjectId, privacy: true });
@@ -152,7 +174,7 @@ const manifest = firefox
       short_name: 'OMEGA',
       version: pkg.version,
       description,
-      browser_specific_settings: { gecko: { id: GECKO_ID, strict_min_version: GECKO_MIN, data_collection_permissions: { required: ['none'] } } },
+      browser_specific_settings: { gecko: { id: GECKO_ID, strict_min_version: GECKO_MIN, data_collection_permissions: GECKO_DATA } },
       icons,
       action: { default_title: 'OMEGA', default_popup: 'popup.html', default_icon: { 16: 'icons/omega-16.png', 32: 'icons/omega-32.png' } },
       sidebar_action: { default_title: 'OMEGA', default_panel: 'sidepanel.html', default_icon: { 16: 'icons/omega-16.png', 32: 'icons/omega-32.png' }, open_at_install: false },

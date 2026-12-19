@@ -23,10 +23,14 @@ Images: `img-src 'self' data:`. Verified token logos ship inside the package (`t
 no image is loaded from any other host.
 
 Remote code: none. CSP `script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`.
-`'wasm-unsafe-eval'` lets the privacy prover compile WebAssembly that ships inside the package (the snarkjs curve code)
-and the circuit file, used only when its sha256 matches the built-in list. JavaScript eval and inline scripts stay blocked.
+`'wasm-unsafe-eval'` lets the privacy prover compile WebAssembly that ships inside the package: the snarkjs curve code
+and, from 0.1.2, the circuit programs (`privacy/circuits/*.wasm`, checked against the pinned list at build time and
+again before use). The prover refuses any `.wasm` from the network (`src/ui/privacy/circuits.ts`). Only the proving and
+verification keys, which are data, are downloaded, each checked against the same list. JavaScript eval and inline
+scripts stay blocked.
 
-Data use disclosure: no personal data is collected or transmitted to Omega. Wallet keys are encrypted on the device and never sent. The watched address and amounts are sent
+Data use disclosure (Chrome: "Financial and payment information" only; Firefox: `financialAndPaymentInfo` only; see
+`store/listing.md`): no personal data is collected by or transmitted to Omega. Wallet keys are encrypted on the device and never sent. The watched address and amounts are sent
 only as public JSON-RPC reads to those RPCs, and quote parameters to Across/Relay when the user compares bridge
 routes. The Omega API receives only token contract addresses (creator pictures), never a wallet address. Only when the user makes a private
 withdrawal or private send through the relayer, `https://relay.omegavault.tech` receives that transaction's proof and public

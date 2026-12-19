@@ -16,6 +16,7 @@ import { extensionPagesCsp, PRIVACY_SERVICE_ORIGINS } from '../shared/csp.ts';
 import { approveJob, deadDeposits, depositJob, depositKey, exitJob, registerJob, selfRelayJob } from '../ui/privacy/jobs.ts';
 import { NotesChangedElsewhere, storageSealedBackend, setNotesBackend, notes, notesStore, saveNotes } from '../ui/privacy/notes.ts';
 import { bundledManifestFetch, serviceOrigins } from '../ui/privacy/setup.ts';
+import { bundledCircuitFetch } from '../ui/privacy/circuits.ts';
 import { viewerRecord } from '../ui/privacy/stealth.ts';
 import { hdPrivateKey } from '../shared/wallet.ts';
 import { bytesToHex } from 'viem';
@@ -211,5 +212,23 @@ describe('proving in the extension', () => {
     await f('https://app.omegavault.tech/privacy/keys/withdraw_main.0123456789abcdef.zkey');
     expect(seen).toEqual(['/privacy/keys-manifest.json', 'https://app.omegavault.tech/privacy/keys/withdraw_main.0123456789abcdef.zkey']);
     expect(serviceOrigins(b)).toEqual(['https://app.omegavault.tech/*', 'https://relay.omegavault.tech/*']);
+  });
+
+  it('the prover reads circuit wasm from the package only; keys (data) still come from the web app', async () => {
+    const base = 'https://app.omegavault.tech/privacy/keys/';
+    const seen: string[] = [];
+    const f = bundledCircuitFetch(base, (async (u: string) => (seen.push(String(u)), new Response('x'))) as never);
+    await f(`${base}withdraw_main.bc2660732d7e0a80.wasm`);
+    await f(`${base}withdraw_main.75260778450f9bbd.zkey`);
+    await f(`${base}withdraw_main.93a852d3683cd08d.vkey.json`);
+    // Any other .wasm is refused, never downloaded.
+    expect((await f(`${base}../evil.0123456789abcdef.wasm`)).status).toBe(404);
+    expect((await f('https://elsewhere.example/withdraw_main.bc2660732d7e0a80.wasm')).status).toBe(404);
+    expect((await f(`${base}sub/withdraw_main.bc2660732d7e0a80.wasm`)).status).toBe(404);
+    expect(seen).toEqual([
+      '/privacy/circuits/withdraw_main.bc2660732d7e0a80.wasm',
+      `${base}withdraw_main.75260778450f9bbd.zkey`,
+      `${base}withdraw_main.93a852d3683cd08d.vkey.json`,
+    ]);
   });
 });

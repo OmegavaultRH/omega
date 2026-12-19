@@ -6,7 +6,7 @@ Native builds: the manual workflow `.github/workflows/mobile-build.yml` (Actions
 
 Native binaries come from that workflow; on-device testing and store publishing come with the store release. The local build host has no Xcode or Android SDK, so it builds the JS bundles only.
 
-Standalone Expo project: Expo SDK 58.1.3, React Native 0.88.2, React 19.3, expo-router with typed routes. npm with its own `package-lock.json`; it is not part of the pnpm workspace (D-002). Shared logic comes from `packages/*` through Metro.
+Standalone Expo project: Expo SDK 58.1.4, React Native 0.88.2, React 19.3, expo-router with typed routes, TypeScript 6.0 (the version Expo SDK 58 expects; `npx expo install --check` is clean). npm with its own `package-lock.json`; it is not part of the pnpm workspace (D-002). Shared logic comes from `packages/*` through Metro.
 
 ## Run
 
@@ -14,7 +14,13 @@ Standalone Expo project: Expo SDK 58.1.3, React Native 0.88.2, React 19.3, expo-
 cd apps/mobile
 npm install                 # one install, ~640 MB node_modules
 npm run typecheck           # tsc --noEmit
-npm test                    # vitest: store config (ids, icons, EAS, link switch), store build (hidden token promotion and teasers, availability override, privacy policy link, app name), deep links, pairing, clipboard, lock timer, job store, redaction, crypto runtime, bridge routes (Relay fee contract), HoodLock plans, swap comparison, sends (Omega send contract), stealth, receive codes, vault (create, activate, withdraw, recovery, backup words; fork test)
+npm test                    # vitest: store config (ids, icons, EAS, link switch), store build (hidden token promotion and teasers, availability override, privacy policy link, app name), deep links, pairing, clipboard, lock timer, job store, redaction, crypto runtime, bridge routes (Relay fee contract), HoodLock plans, swap comparison, sends (Omega send contract), stealth, receive codes, vault (create, activate, withdraw, recovery, backup words), first run (every link opens a screen, no store-build link to a hidden route, onboarding → wallet → Home → vault → Settings reachable, a way back on every screen)
+OMEGA_MOBILE_FORK=1 npx vitest run test/vaultPhone.fork.test.ts
+                            # opt-in fork test (Foundry's anvil, local fork of 4663 pinned to a recent block): wallet from 24 words,
+                            # device key, vault set-up with new words, Activate, deposit, withdraw (fee out of the amount), approve and
+                            # remove a device, recovery with the typed words (cancelled once by the linked phone, then finished);
+                            # then a vault on the wallet's own words (wait None). OMEGA_FORK_UPSTREAM picks a private RPC to fork
+                            # from (never committed), else the public RPC, throttled
 npm run export:ios          # Hermes bytecode bundle → dist-ios/
 npm run export:android      # Hermes bytecode bundle → dist-android/
 npm run export:web          # web PREVIEW only → dist-web/

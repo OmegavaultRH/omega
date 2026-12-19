@@ -8,10 +8,14 @@
  * One curve thread only. ffjavascript's helper threads never answered inside an extension worker (the proof hung
  * forever in Chromium; found by e2e/proveSelfTest.mjs), while the single-threaded curve proves a ragequit in about a
  * second. No helper-thread script is shipped or loaded.
+ *
+ * The circuit wasm is read from the extension's own files (circuits.ts), so no code is ever downloaded; the proving
+ * and verification keys are data, downloaded and checked against the pinned key list.
  */
 import * as snarkjs from 'snarkjs';
 import { buildBn128 } from 'ffjavascript';
 import { runProveJob, type ProveJob, type ProveMsg } from '@omega/privacy';
+import { bundledCircuitFetch } from './circuits.ts';
 
 const post = (m: ProveMsg) => (self as unknown as Worker).postMessage(m);
 
@@ -21,4 +25,9 @@ async function setupCurve(): Promise<void> {
   g.curve_bn128 = await buildBn128(true);
 }
 
-self.onmessage = (ev: MessageEvent<ProveJob>) => void runProveJob(ev.data, { plonk: snarkjs.plonk as never, setupCurve }, post);
+// The same base the page uses (setup.ts privacyBuild: remoteKeysBase adds the trailing slash).
+const rawBase = typeof __OMEGA_BUILD__ !== 'undefined' ? (__OMEGA_BUILD__.privacy?.keysBase ?? '') : '';
+const keysBase = rawBase && !rawBase.endsWith('/') ? `${rawBase}/` : rawBase;
+const fetchFn = bundledCircuitFetch(keysBase);
+
+self.onmessage = (ev: MessageEvent<ProveJob>) => void runProveJob(ev.data, { plonk: snarkjs.plonk as never, setupCurve, fetchFn }, post);

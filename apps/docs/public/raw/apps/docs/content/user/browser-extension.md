@@ -8,8 +8,8 @@ status: Live
 
 # Browser extension
 
-> **The OMEGA browser extension is live.** Version 0.1.1 is published as an official release on GitHub:
-> [github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.1](https://github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.1).
+> **The OMEGA browser extension is live.** Version 0.1.2 is published as an official release on GitHub:
+> [github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.2](https://github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.2).
 > That page and this guide are the only official download. The Chrome Web Store and Firefox Add-ons listings come next.
 
 ## What it does
@@ -36,19 +36,19 @@ your wallet signs it.
 ## Install
 
 Download the files from the
-[release page](https://github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.1). It has three files:
+[release page](https://github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.2). It has three files:
 
 | File | For |
 | --- | --- |
-| `omega-extension-0.1.1.zip` | Chrome, Brave, Edge and other Chromium browsers (version 116 or later) |
-| `omega-extension-firefox-0.1.1.zip` | Firefox (version 140 or later) |
+| `omega-extension-0.1.2.zip` | Chrome, Brave, Edge and other Chromium browsers (version 116 or later) |
+| `omega-extension-firefox-0.1.2.zip` | Firefox (version 140 or later) |
 | `SHA256SUMS` | The checksums of both zips |
 
 Check the files first (next section), then install.
 
 ### Chrome (Load unpacked)
 
-1. Unzip `omega-extension-0.1.1.zip` into a folder you keep. Chrome loads the extension from that folder, so do not
+1. Unzip `omega-extension-0.1.2.zip` into a folder you keep. Chrome loads the extension from that folder, so do not
    delete it.
 2. Open `chrome://extensions`.
 3. Switch on **Developer mode** (top right).
@@ -59,7 +59,7 @@ Check the files first (next section), then install.
 ### Firefox
 
 1. Open `about:debugging#/runtime/this-firefox`.
-2. Choose **Load Temporary Add-on…** and pick `omega-extension-firefox-0.1.1.zip`.
+2. Choose **Load Temporary Add-on…** and pick `omega-extension-firefox-0.1.2.zip`.
 3. Open OMEGA from the toolbar.
 
 Firefox keeps an add-on loaded this way until it restarts; load it again after a restart. Your wallet stays
@@ -78,12 +78,12 @@ shasum -a 256 -c SHA256SUMS
 sha256sum -c SHA256SUMS
 ```
 
-Both lines must say `OK`. On Windows, run `Get-FileHash omega-extension-0.1.1.zip -Algorithm SHA256` in PowerShell
-and compare the hash with the line in `SHA256SUMS`. The checksums for 0.1.1 are:
+Both lines must say `OK`. On Windows, run `Get-FileHash omega-extension-0.1.2.zip -Algorithm SHA256` in PowerShell
+and compare the hash with the line in `SHA256SUMS`. The checksums for 0.1.2 are:
 
 ```text
-9269daf45ddd387ae249c023c7c8220d314c9dd7b8418e4660c146d694ca610f  omega-extension-0.1.1.zip
-22c0f36d32cf558fe74cecdf83f5f9750d63ebfcbee1e033703534e2c3741583  omega-extension-firefox-0.1.1.zip
+62d4cd7ace66b4cafdf221b5596d732f2bb7481ac1e6774d3e7b65241d8ca80c  omega-extension-0.1.2.zip
+da562190450946a9176ae11613be5a837134524504bbcb8c9a069c40a62cdc17  omega-extension-firefox-0.1.2.zip
 ```
 
 If a hash does not match, do not install the file. Download it again from the release page, and tell us on the
@@ -97,10 +97,10 @@ public source code, build it on the release tag:
 ```sh
 git clone https://github.com/OmegavaultRH/omega.git
 cd omega
-git checkout extension-v0.1.1
+git checkout extension-v0.1.2
 pnpm install --frozen-lockfile
-pnpm --filter @omega/extension build           # Chrome: omega-extension-0.1.1.zip (+ .sha256)
-pnpm --filter @omega/extension build:firefox   # Firefox: omega-extension-firefox-0.1.1.zip (+ .sha256)
+pnpm --filter @omega/extension build           # Chrome: omega-extension-0.1.2.zip (+ .sha256)
+pnpm --filter @omega/extension build:firefox   # Firefox: omega-extension-firefox-0.1.2.zip (+ .sha256)
 ```
 
 The zips are written to `apps/extension/`, each with a `.sha256` file. Their hashes match the ones above.

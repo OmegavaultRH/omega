@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXTENSION_RPCS, EXTENSION_PARTNER_APIS, EXTENSION_OMEGA_API, extensionPagesCsp } from '../../apps/extension/src/shared/csp.ts';
+import { EXTENSION_RPCS, EXTENSION_PARTNER_APIS, EXTENSION_OMEGA_API, PRIVACY_SERVICE_ORIGINS, extensionPagesCsp } from '../../apps/extension/src/shared/csp.ts';
 import { LOCAL_KEYS } from '../../apps/extension/src/shared/store.ts';
 import { PUBLIC_RPCS, PARTNER_APIS } from '../../apps/web/csp.config.ts';
 import { EXTENSION_HOSTS, EXTENSION_LOCAL_DATA, SITE_HOSTS, SITE_LOCAL_DATA, WEB_APP_EXTRA_HOSTS } from '../../apps/marketing/src/content/privacyPolicy.ts';
@@ -19,8 +19,9 @@ const files = (dir: string): string[] =>
 
 describe('privacy policy matches the code', () => {
   it('extension hosts = the extension connect-src, exactly', () => {
-    expect(EXTENSION_HOSTS.map((h) => h.host).sort()).toEqual([...EXTENSION_RPCS, ...EXTENSION_PARTNER_APIS, ...EXTENSION_OMEGA_API].sort());
-    const csp = extensionPagesCsp();
+    // Every release build sets privacy: true (scripts/build.mjs), so the privacy services are part of connect-src.
+    expect(EXTENSION_HOSTS.map((h) => h.host).sort()).toEqual([...EXTENSION_RPCS, ...EXTENSION_PARTNER_APIS, ...EXTENSION_OMEGA_API, ...PRIVACY_SERVICE_ORIGINS].sort());
+    const csp = extensionPagesCsp([], { privacy: true });
     for (const h of EXTENSION_HOSTS) expect(csp).toContain(h.host);
   });
 

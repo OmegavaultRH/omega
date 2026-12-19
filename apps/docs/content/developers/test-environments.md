@@ -1,7 +1,7 @@
 ---
 title: Test environments
 section: developers
-order: 6
+order: 7
 summary: Local anvil, Robinhood Chain testnet 46630, and why environment selection is always deliberate.
 status: Live
 ---

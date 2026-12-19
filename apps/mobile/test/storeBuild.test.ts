@@ -4,7 +4,7 @@
  * store/review-checklist.md section 5.
  */
 import { describe, expect, it } from 'vitest';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { getFeature, type FeatureId } from '@omega/domain';
 import {
@@ -19,55 +19,9 @@ import {
 } from '../src/lib/storeBuild';
 import { PHONE_SIGNED, phoneAvailability, phoneSendAvailability, phoneWalletAvailability } from '../src/lib/phoneAvailability';
 import { MORE_GROUPS, VISIBLE_TAB_ITEMS } from '../src/lib/nav';
+import { code, read, REPO, ROOT, SCREENS, shipped, storeView } from './storeView';
 
-const ROOT = path.resolve(__dirname, '..');
-const REPO = path.resolve(ROOT, '../..');
-const read = (f: string) => readFileSync(path.join(ROOT, f), 'utf8');
-const files = (dir: string): string[] =>
-  readdirSync(path.join(ROOT, dir)).flatMap((f) => {
-    const rel = path.join(dir, f);
-    return statSync(path.join(ROOT, rel)).isDirectory() ? files(rel) : /\.tsx?$/.test(f) && !/\.generated\./.test(f) ? [rel] : [];
-  });
-/** Comments out of the way, so a sentence in a comment never counts as text on screen. */
-const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '');
 
-/** Index just past the bracket group that opens at `i` ( "(" or "{" ). */
-function skipGroup(s: string, i: number): number {
-  const open = s[i]!;
-  const close = open === '(' ? ')' : '}';
-  let depth = 0;
-  for (let j = i; j < s.length; j++) {
-    if (s[j] === open) depth++;
-    else if (s[j] === close && --depth === 0) return j + 1;
-  }
-  throw new Error('unbalanced');
-}
-
-/**
- * The source as the store build renders it: for every `FLAG ? A : B` where B is a bracket group, drop B (the branch
- * a true flag never runs). Used to prove the hidden text and buttons sit only behind the flag.
- */
-function storeView(src: string, flag: string): string {
-  let out = src;
-  const re = new RegExp(`\\b${flag}\\s*\\?\\s*`, 'g');
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(out))) {
-    let i = m.index + m[0].length;
-    if (out.startsWith('null', i)) i += 4;
-    else if (out[i] === "'") i = out.indexOf("'", i + 1) + 1;
-    else if (out[i] === '(' || out[i] === '{') i = skipGroup(out, i);
-    else continue;
-    const colon = out.slice(i).match(/^\s*:\s*/);
-    if (!colon) continue;
-    const b = i + colon[0].length;
-    if (out[b] !== '(' && out[b] !== '{') continue;
-    out = out.slice(0, b) + 'null' + out.slice(skipGroup(out, b));
-    re.lastIndex = b;
-  }
-  return out;
-}
-const shipped = (f: string) => storeView(storeView(code(read(f)), 'STORE_BUILD_HIDES_TOKEN_PROMOTION'), 'STORE_BUILD_HIDES_UNFINISHED');
-const SCREENS = [...files('app'), ...files('src')];
 
 describe('store build switches', () => {
   it('both switches are on, in one module', () => {
@@ -83,6 +37,7 @@ describe('store build switches', () => {
     expect(storeView("x = FLAG ? (<A />) : (<B disabled />);", 'FLAG')).toBe('x = FLAG ? (<A />) : null;');
     expect(storeView("FLAG ? { t: 'a' } : { t: 'b' }", 'FLAG')).toBe("FLAG ? { t: 'a' } : null");
     expect(storeView("useState(FLAG ? '' : (token()))", 'FLAG')).toBe("useState(FLAG ? '' : null)");
+    expect(storeView("push(FLAG ? '/a' : '/b')", 'FLAG')).toBe("push(FLAG ? '/a' : null)");
   });
 });
 
@@ -100,7 +55,8 @@ describe('no token promotion in the phone app (Apple 3.1.5(iv), Play blockchain 
     expect(s).toContain("router.push('/hoodlock'");
     expect(s).not.toMatch(/\bearn|WEEKLY|Rewards & proof|\$OMEGA ·/);
     // The fee-split figures are not even fetched.
-    expect(s).toContain("useLoad(STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : 'api'");
+    expect(code(read('app/rewards.tsx'))).toContain("useLoad(STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : 'api'");
+    expect(s).toContain('useLoad(STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : null');
     const entry = MORE_GROUPS.flatMap((g) => g.items).find((e) => e.route === '/rewards')!;
     expect(entry.title).toBe('Your HoodLock locks');
     expect(`${entry.title} ${entry.line}`).not.toMatch(/reward|earn|\$OMEGA/i);

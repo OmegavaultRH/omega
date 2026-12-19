@@ -27,7 +27,7 @@ HoodLock contracts.
 
 ## Tooling
 
-- Node 26, pnpm 11, TypeScript 5.9, Vitest 5.
+- Node 26, pnpm 11, TypeScript 5.9 (apps/mobile follows the version its Expo SDK pins, today 6.0), Vitest 5.
 - Foundry (`forge`, `cast`, `anvil`) for the contracts.
 - Rust + `cargo-stylus`, `circom` for the circuits.
 - Playwright Chromium for the browser tests.

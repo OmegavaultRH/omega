@@ -1,7 +1,7 @@
 ---
 title: Known limitations
 section: developers
-order: 8
+order: 9
 summary: What OMEGA cannot do today, and what it will never claim to do.
 status: Live
 ---

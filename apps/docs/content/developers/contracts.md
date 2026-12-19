@@ -18,6 +18,9 @@ This page summarizes; the NatSpec in each contract is authoritative.
 
 ## Deployment registry
 
+The source code of every contract below on Robinhood Chain is verified on Sourcify and readable on the explorer:
+see [Smart contracts on Robinhood Chain](smart-contracts.md) for the links and how to check it yourself.
+
 Robinhood Chain mainnet (4663). Every admin role is held by the founder's wallet
 `0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c` and can be moved to a multisig later; the deployer account holds no role.
 
@@ -48,7 +51,7 @@ Robinhood Chain mainnet (4663). Every admin role is held by the founder's wallet
 | `BuybackExecutor` (`$LOCK` buyback, live since 19 Dec 2026) | `0xAa22377DF1B3d715721e63a7213876aC79917af6` |
 | `BurnVerifier` (`$LOCK` burn) | `0x2289e5Ce0bDF0D4aACf1b0A577841ed8173aE401` |
 | `OmegaV3BuybackAdapter` (`$LOCK` / WETH Uniswap v3 market) | `0xD8D1f3640F6eE1F0A6D5a4512f09a74dF00Eb40A` |
-| `HoodLockEligibilityAdapter` | not deployed (it needs the `$OMEGA` token address) |
+| `HoodLockEligibilityAdapter` (`$OMEGA` lockers, deployed 19 Dec 2026) | `0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05` |
 | `PrivacyPoolRegistry` (privacy, live since 17 Dec 2026) | `0x45FEbFAE74530c2AC1bf13e59E1DD10dE5e22622` |
 | `OmegaPrivacyPool` ETH | `0x1F9Fc585dafAD327484F8ce517f98cCDb23215E4` |
 | `OmegaPrivacyPool` USDG | `0xE6a228015Ef3844C2cF3353433768b0Cf24C1e00` |

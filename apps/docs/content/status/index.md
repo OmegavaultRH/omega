@@ -35,7 +35,7 @@ Last updated: 2026-12-19.
 | Settlement | Not deployed |
 | Relayer (`relay.omegavault.tech`) | Hosted |
 | OMEGA contracts (Robinhood Chain 4663) | Deployed (see [Contracts](../developers/contracts.md)) |
-| Browser extension | Live: version 0.1.1 on the [official GitHub release](https://github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.1) for Chrome and Firefox |
+| Browser extension | Live: version 0.1.2 on the [official GitHub release](https://github.com/OmegavaultRH/omega/releases/tag/extension-v0.1.2) for Chrome and Firefox |
 | Mobile app (Omega Wallet) | Being prepared for the App Store and Google Play |
 
 ### External dependencies (shown for context, not monitored by OMEGA yet)

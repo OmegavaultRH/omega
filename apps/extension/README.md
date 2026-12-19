@@ -1,8 +1,8 @@
 # @omega/extension — OMEGA for Chromium (MV3)
 
-Status: **Live** as a direct download from the GitHub release `extension-v0.1.1` (Chrome and Firefox zips with SHA256SUMS);
-Chrome Web Store: submitted 2026-12-16; Firefox Add-ons: next. Release zips,
-listing text and images are in `store/`. The optional built-in wallet
+Status: **Live** as a direct download from the GitHub release `extension-v0.1.2` (Chrome and Firefox zips with SHA256SUMS);
+Chrome Web Store and Firefox Add-ons: version 0.1.2 is the store package; listing text, images and the step-by-step
+upload guide are in `store/` (`store/submit.md`). The optional built-in wallet
 signs only what the user approved in an Omega window: sends (ETH and tokens), swaps through the Omega swap contract
 (OmegaSwapRouter, exact-amount approvals), HoodLock actions and requests from sites the user allowed.
 
@@ -19,7 +19,7 @@ node e2e/firefox.mjs             # real Firefox (Marionette)
 
 ```sh
 pnpm install --prefer-offline
-pnpm --filter @omega/extension build          # release flavour → dist/ + omega-extension-0.1.1.zip (+ .sha256)
+pnpm --filter @omega/extension build          # release flavour → dist/ + omega-extension-0.1.2.zip (+ .sha256)
 pnpm --filter @omega/extension build:dev      # dev flavour: allows the localhost web-app handoff origin
 ```
 
@@ -35,7 +35,7 @@ The zip is deterministic (fixed timestamps, sorted entries): two clean builds ga
 Same features, same code, a second build target. Built with `--browser firefox`:
 
 ```sh
-pnpm --filter @omega/extension build:firefox     # → apps/extension/dist-firefox/ + omega-extension-firefox-0.1.1.zip (+ .sha256)
+pnpm --filter @omega/extension build:firefox     # → apps/extension/dist-firefox/ + omega-extension-firefox-0.1.2.zip (+ .sha256)
 pnpm package:extension:firefox                   # same build, then `web-ext lint` on the exact zip; fails on any lint error
 pnpm --filter @omega/extension e2e:firefox       # real Firefox, headless (below)
 ```
@@ -46,7 +46,7 @@ What differs from the Chromium build (everything is decided at build time; the C
 | --- | --- | --- |
 | Background | `background.service_worker` (ES module) | `background.scripts` event page (same ES module bundle). The worker was already stateless, so nothing else changed. |
 | Side view | `side_panel` + `sidePanel` permission | `sidebar_action` (no extra permission); "Open in sidebar" calls `sidebarAction.open()` inside the click |
-| Add-on id | derived from the store key | fixed `omega@omegavault.tech` in `browser_specific_settings.gecko` (+ `strict_min_version` 140.0, `data_collection_permissions: none`) |
+| Add-on id | derived from the store key | fixed `omega@omegavault.tech` in `browser_specific_settings.gecko` (+ `strict_min_version` 140.0, `data_collection_permissions` required `financialAndPaymentInfo`) |
 | Site access | per-site pattern `https://host:port/*` | per-site pattern without port (Firefox match patterns cannot carry one); the worker still checks the exact origin with port on every message |
 | "Sign with my other wallet" (web-app handoff) | Live | **Not available in Firefox yet.** It needs `externally_connectable`, which Firefox does not have. The sign sheet says so and offers the Omega wallet. |
 | `storage.session` | `setAccessLevel(TRUSTED_CONTEXTS)` | no `setAccessLevel`; Firefox never exposes `storage.session` to content scripts |
@@ -99,13 +99,13 @@ Release Firefox (and Beta) installs only add-ons **signed by Mozilla**. To ship:
 4. **Source code.** The package is bundled and minified (Vite), so Mozilla's policy requires the readable source and build
    steps with each version: upload a source archive (in the Developer Hub, or `--upload-source-code <archive>`), with
    these steps: `pnpm install` at the repo root, then `pnpm --filter @omega/extension build:firefox`. The build is
-   deterministic, so a reviewer gets the same files.
+   deterministic, so a reviewer gets the same files. Exact archive command and reviewer notes: `store/submit.md`.
 5. The add-on id `omega@omegavault.tech` becomes permanent with the first signed upload, and each upload needs a new
    `version` in `apps/extension/package.json`.
-6. Linter: `pnpm package:extension:firefox` runs the same linter AMO runs. Today: 0 errors, 4 warnings, all expected:
+6. Linter: `pnpm package:extension:firefox` runs the same linter AMO runs. Today: 0 errors, 5 warnings, all expected:
    `data_collection_permissions` is newer than the Firefox-for-Android version implied by `strict_min_version` (we do not
-   target Android); two `innerHTML` uses inside React DOM; `Function("")` in zod's feature probe (blocked by our CSP; zod
-   falls back).
+   target Android); two `innerHTML` uses inside React DOM; `Function("")` in zod's feature probe, in two bundles (blocked
+   by our CSP; zod falls back).
 
 Without signing, users of release Firefox can only load it temporarily (above). Developer Edition, Nightly and ESR can
 install unsigned builds after setting `xpinstall.signatures.required` to `false` in `about:config`; do not ask users to.
@@ -123,7 +123,7 @@ install unsigned builds after setting `xpinstall.signatures.required` to `false`
 | WalletConnect v2: pair an app on another device by link or QR image; its connection, messages, typed data and transactions open the same approval window; session list and disconnect | Coming soon (needs the project id; Live in builds that have one) |
 | Job tracking: idempotent jobs, read-only receipt polling by alarm, survives popup close and worker restart | Live |
 | Bridge: canonical ArbSys withdrawal job with challenge-period recovery steps; Across and Relay route comparison to the partner destinations (`PARTNER_DESTINATIONS`) for ETH, WETH and USDG (exact-amount approval first), each deposit checked before signing | Live |
-| Privacy: private address (stealth keys from the wallet, spending key never leaves the worker), privacy pool deposit / withdraw, private send and receive codes, shielded swap, private bridge-out, emergency exit. PLONK proofs are made in the extension (`'wasm-unsafe-eval'` only; proving keys pinned by sha256 at build time; one curve thread). Browser tests: `e2e/proveSelfTest.mjs`, `e2e/privacyFork.mjs` (deposit and emergency exit on a Robinhood Chain fork) | Live |
+| Privacy: private address (stealth keys from the wallet, spending key never leaves the worker), privacy pool deposit / withdraw, private send and receive codes, shielded swap, private bridge-out, emergency exit. PLONK proofs are made in the extension (`'wasm-unsafe-eval'` only; the circuit wasm ships in the package under `privacy/circuits/`, and only the proving keys, which are data, are downloaded, each pinned by sha256 at build time; one curve thread). Browser tests: `e2e/proveSelfTest.mjs`, `e2e/privacyFork.mjs` (deposit and emergency exit on a Robinhood Chain fork) | Live |
 | Security center: allowance scan (source + block), revoke job, decoded calls (confirmed vs heuristic), sites, activity log | Live |
 | Site review provider: EIP-6963 "Omega (review only)" on sites you add (when no built-in wallet exists) | Live |
 | Device key: ML-DSA-65 in an OMGK container, unlock, auto-lock, self-test, typed wipe. Signs only typed vault actions (`vault.signAction`) and possession proofs (`vault.signPossession`), never arbitrary bytes | Live |

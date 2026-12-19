@@ -43,7 +43,9 @@ const short = (e: unknown) => (e instanceof Error ? (e as { shortMessage?: strin
 export async function prepareTx(intent: TxIntent): Promise<PreparedTx> {
   const rc = readClientFor(intent.chainId);
   const c = rc.client;
-  const block = await c.getBlockNumber();
+  // Never a cached head (viem caches it for up to 4 s): the step after a confirmed one (deposit then withdraw, a vault
+  // withdrawal's fee step) must be simulated at a block that includes it.
+  const block = await c.getBlockNumber({ cacheTime: 0 });
   const [nonce, fees, balance] = await Promise.all([c.getTransactionCount({ address: intent.from, blockTag: 'pending' }), c.estimateFeesPerGas(), c.getBalance({ address: intent.from })]);
   let simulation: PreparedTx['simulation'] = { ok: true };
   let gas = 0n;

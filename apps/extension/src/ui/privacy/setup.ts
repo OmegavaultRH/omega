@@ -2,7 +2,8 @@
  * Privacy pools in the extension: the same shared code as the web app (@omega/privacy), wired to the extension.
  *  - Proving runs on this device in a module worker shipped with the extension (prover.worker.ts). The proving keys are
  *    the ones the Omega web app publishes; the manifest's sha256 is pinned at build time (scripts/build.mjs) and every
- *    key file is checked against it, so the server that serves them is not trusted.
+ *    key file is checked against it, so the server that serves them is not trusted. The circuit wasm ships inside the
+ *    extension (circuits.ts); only the proving and verification keys, which are data, are downloaded.
  *  - Relayer and ASP: the Omega relayer (also the approved-set service).
  *  - The extension needs host access to those two origins (the browser otherwise applies CORS to extension pages);
  *    `ensureServiceAccess` asks for exactly them, from a click, the first time a private action needs them.

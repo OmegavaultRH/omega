@@ -1,0 +1,444 @@
+{
+  "format": "omega-contract-sources/1",
+  "chainId": 4663,
+  "note": "Every OMEGA contract on Robinhood Chain (4663) and the Solidity source it was compiled from. Read by verify-sourcify.mjs and check-contract-sources.mjs. Addresses must match contracts/deployments/4663/*.json.",
+  "contracts": [
+    {
+      "key": "vaultFactory",
+      "area": "vault",
+      "label": "Vault factory (first)",
+      "address": "0x7F9886a33174c28678Ada1AAc27CB648c80aa331",
+      "contract": "src/vault/OmegaVaultFactory.sol:OmegaVaultFactory",
+      "sourceCommit": "4d0c7de2fd3f7d8beaac54dfef0bcaff3e2eb3ae",
+      "creationTx": "0x953541a5e2d16de769a03d57a111e1f3c6fd7223e634dc53f84a3307aeb5a31a",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "vaultFactoryV2",
+      "area": "vault",
+      "label": "Vault factory (second, used for new vaults)",
+      "address": "0x5ba37E1e0f05ccb07811c94ee0A69e72845aC152",
+      "contract": "src/vault/OmegaVaultFactory.sol:OmegaVaultFactory",
+      "creationTx": "0xbaa5d6fa04beed3c61ebee5d86f061ab54e011028312405711f16bf27c3940d2",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "mldsaVerifier",
+      "area": "vault",
+      "label": "ML-DSA-65 signature verifier",
+      "address": "0x51Fa24fa41d02C2d8E275a6C419953317CCF7a1E",
+      "contract": "src/vault/MLDSA65Verifier.sol:MLDSA65Verifier",
+      "aliases": [
+        "vaultFactoryVerifier"
+      ],
+      "creationTx": "0xe89d5722c6149eb95cea7ef8377bf5371b2ce9a334bef9fa224b34d8c32211f2",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "feeConfig",
+      "area": "fees",
+      "label": "Fee table",
+      "address": "0x63380b032F05Cfe174beb0e70C843870C8F67aD2",
+      "contract": "src/economics/OmegaFeeConfig.sol:OmegaFeeConfig",
+      "aliases": [
+        "relayFeeConfig"
+      ],
+      "creationTx": "0x498e5ae0572afb4e272e20676e0483d5dac3b0cb9c4e3703b4bb17ab61f890c2",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "feeCollector",
+      "area": "fees",
+      "label": "Fee collector",
+      "address": "0x94A4c869f80da278305D91D6D46985E10A89CD82",
+      "contract": "src/economics/FeeCollector.sol:FeeCollector",
+      "creationTx": "0x9368477424424f25ef2bc8be4c5e0df089dfc4094b2ab209a746f9717d344e93",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "assetRegistry",
+      "area": "fees",
+      "label": "Fee asset list",
+      "address": "0xb1e0523d4Df8d48D58F9a3D6AA8D94ab9F135294",
+      "contract": "src/economics/AssetRegistry.sol:AssetRegistry",
+      "creationTx": "0x21edacb867977c7e765446b4b72fe6bafc3eef3af3c4748ea79ecc1d54636e4b",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "paymentsFeeSink",
+      "area": "fees",
+      "label": "Fee sink (payments: swaps, sends, HoodLock, vaults)",
+      "address": "0xb5f35AA91708c4F545b3510ADAeb8b334f443A69",
+      "contract": "src/economics/OmegaFeeSink.sol:OmegaFeeSink",
+      "aliases": [
+        "swapRouterFeeSink"
+      ],
+      "creationTx": "0x37855238ab3ee09aa6609caf8f1d6e9bcae4a848c759a8b3cad08ebeec05cbdd",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "bridgeFeeSink",
+      "area": "fees",
+      "label": "Fee sink (bridges)",
+      "address": "0x187fd516686b65EdE81816F37dbA2091F4df2052",
+      "contract": "src/economics/OmegaFeeSink.sol:OmegaFeeSink",
+      "aliases": [
+        "relayFeeSink"
+      ],
+      "creationTx": "0xe501e141c5b7a736cd236effa7b8e227a669ddafb0d7c83a8c5fec5b49a25c95",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "privacyFeeSink",
+      "area": "fees",
+      "label": "Fee sink (privacy)",
+      "address": "0x2bd40eDd918bD1fc46bf80C9eBC5a0aCB13e597a",
+      "contract": "src/economics/OmegaFeeSink.sol:OmegaFeeSink",
+      "creationTx": "0x883c67f417207cba6e29633d101f531b78c8995d8d29fbd46c43dc3d0e8e6f6d",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "transferFeeRouter",
+      "area": "fees",
+      "label": "Send fee router",
+      "address": "0xF18d216AEF44a8694242787539A1e3BBFB1Ff30b",
+      "contract": "src/fees/OmegaTransferFeeRouter.sol:OmegaTransferFeeRouter",
+      "creationTx": "0xc1b0e7ad289a264c4abe6f67633b8a41d02114e811188821b2df189dc9dac85b",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "swapRouter",
+      "area": "swap",
+      "label": "Swap router",
+      "address": "0x87fAC6d157bbBfA79ff2Eaa1e09122e4cbB1058b",
+      "contract": "src/dex/OmegaSwapRouter.sol:OmegaSwapRouter",
+      "creationTx": "0x99e8684be08616c79af019fd4d9de4724fe351355527543ae219a28b62b9b5eb",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "swapRouterPonsV2Venue",
+      "area": "swap",
+      "label": "Pons curve venue (swap router)",
+      "address": "0x97D011787039e203b92545da7418c44fD26641E7",
+      "contract": "src/dex/venues/OmegaPonsV2Venue.sol:OmegaPonsV2Venue",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "universalSwapAdapter",
+      "area": "swap",
+      "label": "Any-token swap adapter (earlier, optional)",
+      "address": "0xdD17F1512e0613557eC0df630fC0ecFc8C747250",
+      "contract": "src/dex/OmegaUniversalSwapAdapter.sol:OmegaUniversalSwapAdapter",
+      "creationTx": "0xd0ca941911837cf023e4656fbec868fca3725c300a27428fee0a27f955e8a678",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "ponsV2Venue",
+      "area": "swap",
+      "label": "Pons curve venue (earlier adapter)",
+      "address": "0x1728A467904525084b0759793DAA34ccf7793D20",
+      "contract": "src/dex/venues/OmegaPonsV2Venue.sol:OmegaPonsV2Venue",
+      "creationTx": "0xbd1f106f7a45c2ea801180eeea3b44971e2d20aebdadd86ad78ff1a950e0b5ca",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "swapFeeAdapter",
+      "area": "swap",
+      "label": "Swap fee adapter (first, fixed fee)",
+      "address": "0x16cF8e2228a711B666BD7D82070cB2B9C6EA2076",
+      "contract": "src/dex/OmegaSwapFeeAdapter.sol:OmegaSwapFeeAdapter",
+      "creationTx": "0x0cc0c370dec0dd23eb63f028e85fbe68e525e751ffc5b57393b52b2f8ceab658",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "poolRegistry",
+      "area": "swap",
+      "label": "Pool registry",
+      "address": "0xe346E6D9726bc4F147a5AED06dF601b44b1688D4",
+      "contract": "src/dex/PoolRegistry.sol:PoolRegistry",
+      "creationTx": "0xe44d584dad5b3f8d4e59306df9eed1bb31b7d412e8ac569f7933bbe2dc61f231",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "canonicalWithdrawFeeWrapper",
+      "area": "bridge",
+      "label": "Official bridge fee wrapper",
+      "address": "0x904E810CA143dc14769256438B05E2D7364B98f2",
+      "contract": "src/fees/OmegaCanonicalWithdrawFeeWrapper.sol:OmegaCanonicalWithdrawFeeWrapper",
+      "creationTx": "0x7c0fceffd82afdc466f18b419b133e3318607da638f20e3e68cbcf83bc9fe50b",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "acrossFeeWrapper",
+      "area": "bridge",
+      "label": "Across fee wrapper",
+      "address": "0x4925669B7F9eF4B11FaB16e80d25d1768b10990B",
+      "contract": "src/fees/OmegaAcrossFeeWrapper.sol:OmegaAcrossFeeWrapper",
+      "creationTx": "0x45a1b62f2429a817edff6035ebffd363597a0c32ab6aea0bb805bf6a767dc3b1",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "relayFeeWrapper",
+      "area": "bridge",
+      "label": "Relay fee wrapper",
+      "address": "0xE5f2e610B0ca97e57E775F850e01e74AeCAc4b87",
+      "contract": "src/fees/OmegaRelayFeeWrapper.sol:OmegaRelayFeeWrapper",
+      "creationTx": "0x7885c3fb92868c99d1852f33f51c505f8a62c21d90466c04e77dbdcf02698d0e",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "privacyPoolRegistry",
+      "area": "privacy",
+      "label": "Privacy pool registry",
+      "address": "0x45FEbFAE74530c2AC1bf13e59E1DD10dE5e22622",
+      "contract": "src/privacy/PrivacyPoolRegistry.sol:PrivacyPoolRegistry",
+      "creationTx": "0xa9ea3ff4d5525ef38f9630c3431442097081c9001d5a1545d4db99b8246cdb28",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "privacyPoolFactory",
+      "area": "privacy",
+      "label": "Privacy pool factory",
+      "address": "0x868dB3aDc9EC7fEf340e5be3c51399F5673d19b9",
+      "contract": "src/privacy/PrivacyPoolFactory.sol:PrivacyPoolFactory",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "quantumPoolFactory",
+      "area": "privacy",
+      "label": "Quantum-bound privacy pool factory",
+      "address": "0xee79c1c27BFADE41c6d4d83d88511eea5635Db4f",
+      "contract": "src/privacy/QuantumPrivacyPoolFactory.sol:QuantumPrivacyPoolFactory",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "privacyPoolEth",
+      "area": "privacy",
+      "label": "Privacy pool, ETH",
+      "address": "0x1F9Fc585dafAD327484F8ce517f98cCDb23215E4",
+      "contract": "src/privacy/OmegaPrivacyPool.sol:OmegaPrivacyPool",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "privacyPoolUsdg",
+      "area": "privacy",
+      "label": "Privacy pool, USDG",
+      "address": "0xE6a228015Ef3844C2cF3353433768b0Cf24C1e00",
+      "contract": "src/privacy/OmegaPrivacyPool.sol:OmegaPrivacyPool",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "quantumPoolEth",
+      "area": "privacy",
+      "label": "Quantum-bound privacy pool, ETH",
+      "address": "0x869C2c254A8A17535f39803ebe7D045515189A6b",
+      "contract": "src/privacy/QuantumAuthPrivacyPool.sol:QuantumAuthPrivacyPool",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "quantumPoolUsdg",
+      "area": "privacy",
+      "label": "Quantum-bound privacy pool, USDG",
+      "address": "0x660736bdc4AcEB5DB0681280237D42870cF24e7C",
+      "contract": "src/privacy/QuantumAuthPrivacyPool.sol:QuantumAuthPrivacyPool",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "shieldedSendAdapter",
+      "area": "privacy",
+      "label": "Private send adapter",
+      "address": "0x3e62A4619de5B8Db82f1B5482A6F852ec436Ba75",
+      "contract": "src/privacy/actions/ShieldedSendAdapter.sol:ShieldedSendAdapter",
+      "creationTx": "0x72dc91e86faa2696ada0a9d4f1e18388b13c629c87a57f4accb26d5768ae46b4",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "shieldedBridgeAdapter",
+      "area": "privacy",
+      "label": "Private bridge-out adapter",
+      "address": "0x37D727F72d4E989B7Bc7d89fA6eF58da04435BCC",
+      "contract": "src/privacy/actions/ShieldedBridgeAdapter.sol:ShieldedBridgeAdapter",
+      "creationTx": "0x324062a34f9fcca7150b8d35ee3ac5f664d38393e9a6ea92ff85cd5daf5e7980",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "shieldedSwapAdapter",
+      "area": "privacy",
+      "label": "Private swap adapter",
+      "address": "0x672B81EECe0eC6dE9b9aa3C4fcE315b5Df141d92",
+      "contract": "src/privacy/actions/ShieldedSwapAdapter.sol:ShieldedSwapAdapter",
+      "creationTx": "0x9e16155a2e58aad815184b67834d82294401e2ce58494b135b901d6116f33bff",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "shieldedBatchSwap",
+      "area": "privacy",
+      "label": "Private batch swap",
+      "address": "0xD9bDB45386E246532631F7ABA5fDf36837e029B9",
+      "contract": "src/privacy/actions/ShieldedBatchSwap.sol:ShieldedBatchSwap",
+      "creationTx": "0xbbd2a96867a475bb3a3c3dae551a2902ec3e21e14c6c2ce92174b12e35f2dadd",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "withdrawVerifier",
+      "area": "privacy",
+      "label": "Withdrawal proof verifier (PLONK)",
+      "address": "0xd06aD18D987357eCC8B753C875a87FCDa1Cd6286",
+      "contract": "src/privacy/generated/WithdrawVerifier.sol:WithdrawVerifier",
+      "creationTx": "0x7d70ada8205409f071efccf251274fafe446a5cf8d240a52f85611377c086705",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "withdrawPQVerifier",
+      "area": "privacy",
+      "label": "Quantum-bound withdrawal proof verifier (PLONK)",
+      "address": "0xc77efcb4CADeE6a89f00c0673Cd309D9AF01ceF3",
+      "contract": "src/privacy/generated/WithdrawPQVerifier.sol:WithdrawPQVerifier",
+      "creationTx": "0xc10ebb881b3ac8c83cb8faa5c27eb1865e9a90c1a33c139c4e4c880b598fc3bc",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "ragequitVerifier",
+      "area": "privacy",
+      "label": "Emergency-exit proof verifier (PLONK)",
+      "address": "0x9Ff0eB54F42f96FDbd0e3201c45f715AcD114993",
+      "contract": "src/privacy/generated/RagequitVerifier.sol:RagequitVerifier",
+      "creationTx": "0xe1075eee5873b8b996a1df595cd4ab098770d2ea63024e0b5ace1f82e6464d83",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "revenueRouter",
+      "area": "economics",
+      "label": "Revenue splitter (40 / 50 / 10)",
+      "address": "0xa18CD8eb2505fa957Fd4B32a5fB21ca21E0293e2",
+      "contract": "src/economics/RevenueRouter.sol:RevenueRouter",
+      "creationTx": "0x4347cd4575857f51738b86bdccefae65ed021e878e239108da5b8aed19bf48cd",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "buybackReserve",
+      "area": "economics",
+      "label": "Buyback reserve",
+      "address": "0x4B0DDB35Fd1C1b4c9Aca3F2892bDbFCa886078EB",
+      "contract": "src/economics/BuybackReserve.sol:BuybackReserve",
+      "creationTx": "0x5f637694c885264855f3a9d992ac4da22d510907b3833707a412e3f979ff9447",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "buybackExecutor",
+      "area": "economics",
+      "label": "Buyback executor",
+      "address": "0xAa22377DF1B3d715721e63a7213876aC79917af6",
+      "contract": "src/economics/BuybackExecutor.sol:BuybackExecutor",
+      "creationTx": "0x223afd87df63ee0c9d5dbb853f2bfecb069f3e890971dc18707cd60633fdc512",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "burnVerifier",
+      "area": "economics",
+      "label": "Burn verifier",
+      "address": "0x2289e5Ce0bDF0D4aACf1b0A577841ed8173aE401",
+      "contract": "src/economics/BurnVerifier.sol:BurnVerifier",
+      "creationTx": "0x74edd1d3745a3b7ec5537c77fd38e80b8f2992b9fb05b952f239b0b6c6110a35",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "buybackAdapter",
+      "area": "economics",
+      "label": "$LOCK market adapter",
+      "address": "0xD8D1f3640F6eE1F0A6D5a4512f09a74dF00Eb40A",
+      "contract": "src/economics/OmegaV3BuybackAdapter.sol:OmegaV3BuybackAdapter",
+      "creationTx": "0x966453a4a9e26eee3a1b065cb2f57b0c404441d834e58624b73b8411cf318af2",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "rewardDistributor",
+      "area": "economics",
+      "label": "Reward distributor",
+      "address": "0x34205fC63e418e7a1C1E0561a3b048678e07bCBB",
+      "contract": "src/economics/RewardDistributor.sol:RewardDistributor",
+      "creationTx": "0xe79fc7078a209f7eac71e8a3c705f222b5a5aef8d49a5953d89ce9dd4280ddce",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "teamTreasuryLedger",
+      "area": "economics",
+      "label": "Team treasury ledger",
+      "address": "0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2",
+      "contract": "src/economics/TeamTreasuryLedger.sol:TeamTreasuryLedger",
+      "creationTx": "0x1856816151e9109695480f3e1d6697f5447ba5c491feb6657fdd79f4861e7c93",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "eligibilityAdapter",
+      "area": "economics",
+      "label": "HoodLock eligibility reader",
+      "address": "0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05",
+      "contract": "src/economics/HoodLockEligibilityAdapter.sol:HoodLockEligibilityAdapter",
+      "creationTx": "0x53aaeb290dacf1a309141741f43519af66af3e5d882d7f203316db9a3b5c684e",
+      "sourcify": "exact_match"
+    }
+  ],
+  "notVerifiable": [
+    {
+      "key": "poseidon1",
+      "area": "privacy",
+      "label": "Poseidon hash, 1 input",
+      "address": "0x33e298559b60eDF88259D787605Ed88447C1EA14",
+      "creationTx": "0xd307c9146ff5fc2774fc63c55e6d3a387d41909c10531cd20375bd84cd5b4236",
+      "bytecode": "src/privacy/generated/PoseidonBytecode.sol:POSEIDON_1",
+      "reason": "Raw EVM bytecode from circomlibjs poseidonContract.createCode(1), not compiled from Solidity, so there is no source or compiler metadata for Sourcify to match. The deployed code equals POSEIDON_1 in PoseidonBytecode.sol without its 12-byte constructor prefix."
+    },
+    {
+      "key": "poseidon2",
+      "area": "privacy",
+      "label": "Poseidon hash, 2 inputs",
+      "address": "0x4B59d48d7748b7675E4bD74fb15A028AfEA34535",
+      "creationTx": "0x9aae2dbc0d61cbbcb2ee7931058f8bf00aed5a472f7c92d394d43d140173cacf",
+      "bytecode": "src/privacy/generated/PoseidonBytecode.sol:POSEIDON_2",
+      "reason": "Raw EVM bytecode from circomlibjs poseidonContract.createCode(2), not compiled from Solidity, so there is no source or compiler metadata for Sourcify to match. The deployed code equals POSEIDON_2 in PoseidonBytecode.sol without its 12-byte constructor prefix."
+    },
+    {
+      "key": "poseidon3",
+      "area": "privacy",
+      "label": "Poseidon hash, 3 inputs",
+      "address": "0xFB8ae64f56BFbCD6607456F148bca4310A5E06e1",
+      "creationTx": "0x4dafbeb142194c109b8ecc28151596fd955fe20df8e2fc359e813ca1d9e542ed",
+      "bytecode": "src/privacy/generated/PoseidonBytecode.sol:POSEIDON_3",
+      "reason": "Raw EVM bytecode from circomlibjs poseidonContract.createCode(3), not compiled from Solidity, so there is no source or compiler metadata for Sourcify to match. The deployed code equals POSEIDON_3 in PoseidonBytecode.sol without its 12-byte constructor prefix."
+    }
+  ],
+  "external": [
+    {
+      "address": "0x4cD00E387622C35bDDB9b4c962C136462338BC31",
+      "label": "Relay depository (Relay protocol)",
+      "keys": [
+        "relayDepository"
+      ]
+    },
+    {
+      "address": "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+      "label": "WETH"
+    },
+    {
+      "address": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "label": "USDG token"
+    },
+    {
+      "address": "0xCaf681a66D020601342297493863E78C959E5cb2",
+      "label": "Uniswap SwapRouter02"
+    },
+    {
+      "address": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "label": "ERC-5564 stealth address announcer"
+    },
+    {
+      "address": "0x1E324B9316138CA9a73F960213621AD1aaf01B89",
+      "label": "Arbitrum L2 gateway router (official bridge)"
+    },
+    {
+      "address": "0x0000000000000000000000000000000000000064",
+      "label": "ArbSys precompile"
+    }
+  ]
+}

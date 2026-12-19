@@ -65,7 +65,7 @@ export default function PrivacyPolicy() {
         <p>Settings → “Erase local data” deletes the encrypted wallet, keys, settings and activity from the phone. Use it before you delete the app: on iPhone, items in the Keychain can stay on the phone after the app is deleted. Write down your recovery phrase and vault backup words first: without them nobody, including OMEGA, can restore your wallet.</p>
 
         <h2>The browser extension</h2>
-        <p>The extension is coming soon to the Chrome Web Store and Firefox Add-ons and is not offered for download yet. This section describes what it does once you install it.</p>
+        <p>The OMEGA browser extension for Chrome and Firefox (also offered as a download from OMEGA’s GitHub releases). This section describes what it does once you install it.</p>
         <h3>What it stores on your computer</h3>
         <p>Everything is kept in the browser’s extension storage on this computer only. Nothing is synced to a cloud account (the extension does not use <code>storage.sync</code>). Uninstalling the extension deletes all of it.</p>
         <div className="table-wrap">

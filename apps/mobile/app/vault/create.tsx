@@ -65,7 +65,7 @@ export default function CreateVault() {
           setErr(null);
           setTimeout(async () => {
             try {
-              const r = createDeviceKey({ passphrase: pass, chainId: 46630 });
+              const r = createDeviceKey({ passphrase: pass, chainId: PHONE_VAULT_CHAIN });
               await storeDeviceContainer(r.container, { requireBiometrics: useBio });
               r.container.fill(0);
               const now = Date.now();

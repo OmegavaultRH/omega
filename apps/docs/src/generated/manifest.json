@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19T19:57:09.726Z",
+ "generated": "2026-12-19T22:18:58.037Z",
  "statuses": [
   "Live",
   "Launching soon",
@@ -49,6 +49,7 @@
       "/developers/sdk",
       "/developers/api",
       "/developers/contracts",
+      "/developers/smart-contracts",
       "/developers/hoodlock-integration",
       "/developers/test-environments",
       "/developers/threat-models",
@@ -944,7 +945,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/official-support-and-anti-impersonation.md",
    "raw": "/raw/apps/docs/content/user/official-support-and-anti-impersonation.md",
-   "updated": "2026-12-19T19:56:38.177Z",
+   "updated": "2026-12-19T22:18:57.108Z",
    "headings": [
     {
      "id": "omega-support-will-never-ask-for",
@@ -986,7 +987,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/browser-extension.md",
    "raw": "/raw/apps/docs/content/user/browser-extension.md",
-   "updated": "2026-12-19T19:56:33.985Z",
+   "updated": "2026-12-19T22:18:57.108Z",
    "headings": [
     {
      "id": "what-it-does",
@@ -1261,7 +1262,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/contracts.md",
    "raw": "/raw/apps/docs/content/developers/contracts.md",
-   "updated": "2026-12-19T19:42:56.301Z",
+   "updated": "2026-12-19T22:04:46.498Z",
    "headings": [
     {
      "id": "deployment-registry",
@@ -1305,6 +1306,68 @@
     }
    ],
    "prev": "/developers/api",
+   "next": "/developers/smart-contracts"
+  },
+  "/developers/smart-contracts": {
+   "route": "/developers/smart-contracts",
+   "key": "developers__smart-contracts",
+   "title": "Smart contracts on Robinhood Chain",
+   "summary": "Every OMEGA contract on Robinhood Chain with its address, verified source code and how to check it yourself.",
+   "status": "Live",
+   "section": "developers",
+   "group": null,
+   "kind": "doc",
+   "source": "apps/docs/content/developers/smart-contracts.md",
+   "raw": "/raw/apps/docs/content/developers/smart-contracts.md",
+   "updated": "2026-12-19T22:04:46.499Z",
+   "headings": [
+    {
+     "id": "build-settings",
+     "text": "Build settings",
+     "depth": 2
+    },
+    {
+     "id": "vault",
+     "text": "Vault",
+     "depth": 2
+    },
+    {
+     "id": "fees",
+     "text": "Fees",
+     "depth": 2
+    },
+    {
+     "id": "swap",
+     "text": "Swap",
+     "depth": 2
+    },
+    {
+     "id": "bridge-fees",
+     "text": "Bridge fees",
+     "depth": 2
+    },
+    {
+     "id": "privacy",
+     "text": "Privacy",
+     "depth": 2
+    },
+    {
+     "id": "economics-and-rewards",
+     "text": "Economics and rewards",
+     "depth": 2
+    },
+    {
+     "id": "third-party-contracts-omega-uses",
+     "text": "Third-party contracts OMEGA uses",
+     "depth": 2
+    },
+    {
+     "id": "check-it-yourself",
+     "text": "Check it yourself",
+     "depth": 2
+    }
+   ],
+   "prev": "/developers/contracts",
    "next": "/developers/hoodlock-integration"
   },
   "/developers/hoodlock-integration": {
@@ -1318,7 +1381,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/hoodlock-integration.md",
    "raw": "/raw/apps/docs/content/developers/hoodlock-integration.md",
-   "updated": "2026-12-19T19:42:56.302Z",
+   "updated": "2026-12-19T22:04:46.498Z",
    "headings": [
     {
      "id": "the-contract-in-brief",
@@ -1351,7 +1414,7 @@
      "depth": 2
     }
    ],
-   "prev": "/developers/contracts",
+   "prev": "/developers/smart-contracts",
    "next": "/developers/test-environments"
   },
   "/developers/test-environments": {
@@ -1365,7 +1428,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/test-environments.md",
    "raw": "/raw/apps/docs/content/developers/test-environments.md",
-   "updated": "2026-12-19T19:42:56.302Z",
+   "updated": "2026-12-19T22:04:46.499Z",
    "headings": [
     {
      "id": "environments",
@@ -1397,7 +1460,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/threat-models.md",
    "raw": "/raw/apps/docs/content/developers/threat-models.md",
-   "updated": "2026-12-19T19:42:56.303Z",
+   "updated": "2026-12-19T22:04:46.499Z",
    "headings": [
     {
      "id": "cross-cutting-assumptions",
@@ -1419,7 +1482,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/known-limitations.md",
    "raw": "/raw/apps/docs/content/developers/known-limitations.md",
-   "updated": "2026-12-19T19:42:56.302Z",
+   "updated": "2026-12-19T22:04:46.498Z",
    "headings": [
     {
      "id": "current-state",
@@ -1456,7 +1519,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/security-contact-and-disclosure.md",
    "raw": "/raw/apps/docs/content/developers/security-contact-and-disclosure.md",
-   "updated": "2026-12-19T19:42:56.302Z",
+   "updated": "2026-12-19T22:04:46.498Z",
    "headings": [
     {
      "id": "scope",
@@ -1498,7 +1561,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/versioning-and-releases.md",
    "raw": "/raw/apps/docs/content/developers/versioning-and-releases.md",
-   "updated": "2026-12-17T16:56:46.925Z",
+   "updated": "2026-12-19T22:04:46.499Z",
    "headings": [
     {
      "id": "version-schemes",
@@ -2054,7 +2117,7 @@
    "kind": "doc",
    "source": "apps/docs/content/status/index.md",
    "raw": "/raw/apps/docs/content/status/index.md",
-   "updated": "2026-12-19T19:57:09.379Z",
+   "updated": "2026-12-19T22:18:57.108Z",
    "headings": [
     {
      "id": "current-state",

@@ -1,24 +1,29 @@
 # Store images
 
-Chrome Web Store images are in `store/images/`, rendered from the **release build in demo state** by
-`store/make-images.mjs` (Playwright loads `dist/` as an unpacked extension, chooses "Explore the demo", captures the
-popup at 380×600 and the full-page view at 1280×800, then composes them with the official Ω mark):
+Store images are in `store/assets/`, captured from the real extension by `scripts/store-shots.mjs`:
 
-    pnpm --filter @omega/extension build
-    node apps/extension/store/make-images.mjs
+    node apps/extension/scripts/store-shots.mjs            (builds the test flavour into a temp folder, then captures)
 
-| File | Size | Shows |
-| --- | --- | --- |
-| `images/screenshot-1.png` | 1280×800 | Popup home: balances, the riskiest approval first (DEMO stamps visible) |
-| `images/screenshot-2.png` | 1280×800 | A finding with its evidence: checked / best guess / don't know |
-| `images/screenshot-3.png` | 1280×800 | Full-page view: security checks for an address |
-| `images/screenshot-4.png` | 1280×800 | Full-page view: privacy, who can see what |
-| `images/screenshot-5.png` | 1280×800 | Full-page view: bridges explained (official bridge, Across, Relay) |
-| `images/promo-small-440x280.png` | 440×280 | Small promo tile (logo, name, one line) |
-| `images/marquee-1400x560.png` | 1400×560 | Marquee promo tile |
+Playwright Chromium loads the extension unpacked with a throw-away profile, creates a fresh wallet with a synthetic
+password (never funded, its words never shown), turns on the built-in demo data for the number screens, and opens a
+local test page that asks the wallet to connect, so the real approval window appears. Nothing is signed or broadcast.
+Each popup capture (380×600 at 2×) is framed at 1× on the Omega Glass background with the official mark and a caption.
 
-All PNG, no alpha. Every number shown is the extension's built-in demo data and keeps its DEMO stamp; no real
-address appears. Regenerate after UI changes; do not edit the images by hand. Do not crop maturity labels.
+| File | Size | Use | Shows |
+| --- | --- | --- | --- |
+| `assets/screenshot-1-home.png` | 1280×800 | Chrome + AMO screenshot | Home: balances and the first thing to check (DEMO) |
+| `assets/screenshot-2-bridge.png` | 1280×800 | Chrome + AMO screenshot | Bridge: official bridge and faster routes compared (DEMO) |
+| `assets/screenshot-3-privacy.png` | 1280×800 | Chrome + AMO screenshot | Privacy: private send, receive and balance (DEMO) |
+| `assets/screenshot-4-vault.png` | 1280×800 | Chrome + AMO screenshot | Vault: money only your devices can move (DEMO) |
+| `assets/screenshot-5-approval.png` | 1280×800 | Chrome + AMO screenshot | Approval window for a site connection (local test site) |
+| `assets/promo-small-440x280.png` | 440×280 | Chrome small promo tile | Mark, name, one line |
+| `assets/marquee-1400x560.png` | 1400×560 | Chrome marquee tile (optional) | Mark, line, home screen |
+| `assets/store-icon-128.png` | 128×128 | Chrome store icon | 96×96 mark tile with a transparent 16 px edge |
+| `assets/amo-icon-64.png` | 64×64 | AMO icon (spare; AMO uses the manifest icon) | Mark tile |
 
-The e2e run (`node e2e/run.mjs`) still writes its own review shots to `shots/` (380×600 popups, 1440×900 pages);
-those are for review, not for the store.
+Screenshots and tiles are PNG without alpha; the icons keep a transparent edge as Chrome asks. The screenshots show the
+example numbers with their DEMO stamps and a synthetic wallet address; no real or personal address appears.
+Regenerate after UI changes; do not edit the images by hand.
+
+The e2e runs (`node e2e/run.mjs`, `node e2e/shots-redesign.mjs`) write their own review shots to `shots/`; those are
+for review, not for the stores.

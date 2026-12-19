@@ -50,3 +50,7 @@ design/system-shots/
 
 # Vercel project ids (kept locally: infra/vercel/<site>/project.json or ~/.config/omega/vercel/<site>/)
 infra/vercel/*/project.json
+
+# store image script temp output
+apps/extension/.dist-store/
+apps/extension/store/assets/.raw/

@@ -4,6 +4,7 @@
  * published proving keys (served locally from apps/web/public/privacy/keys), checks each against the pin built into
  * the extension, makes a PLONK ragequit proof in its prover worker (WebAssembly under the extension CSP) and verifies
  * it against the pinned verification key. No chain needed. The on-chain verifier accepts the same proofs (web e2e).
+ * The circuit wasm must come from the extension's own files: any .wasm request to the network fails the run.
  *
  *   node e2e/proveSelfTest.mjs
  */
@@ -24,6 +25,9 @@ const extId = new URL(sw.url()).host;
 const P = await ctx.newPage();
 P.on('worker', (w) => { console.log(`  worker started: ${w.url().slice(-60)}`); w.on('close', () => console.log('  worker closed')); });
 const errors = [];
+const remoteWasm = [];
+ctx.on('request', (r) => /^https?:/.test(r.url()) && /\.wasm$/i.test(new URL(r.url()).pathname) && remoteWasm.push(r.url()));
+server.on('request', (req) => /\.wasm(\?|$)/i.test(req.url ?? '') && remoteWasm.push(`server: ${req.url}`));
 P.on('pageerror', (e) => errors.push(e.message));
 P.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 await P.goto(`chrome-extension://${extId}/dashboard.html#/privacy`);
@@ -37,6 +41,10 @@ try {
   console.log(`  ✗ proving failed — ${String(e?.message ?? e).split('\n')[0]}`);
 }
 if (errors.length) console.log(`  page errors: ${errors.slice(0, 5).join(' | ')}`);
+if (remoteWasm.length) {
+  console.log(`  ✗ circuit wasm was requested from the network: ${remoteWasm.join(', ')}`);
+  out = undefined;
+} else console.log('  ✓ no .wasm requested from the network (circuits read from the package)');
 await ctx.close();
 server.close();
 process.exit(out ? 0 : 1);
