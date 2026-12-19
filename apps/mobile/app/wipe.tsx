@@ -26,7 +26,7 @@ export default function Wipe() {
       <View style={{ backgroundColor: c.inverse, borderRadius: 20, padding: space[4], gap: space[2] }}>
         <Stamp tone="outline">CHECK YOUR BACKUP</Stamp>
         <T role="heading" color={c.onInverse}>
-          {vault || wallet ? 'This deletes the only copy of the keys on this phone.' : 'This deletes OMEGA’s settings and activity on this phone.'}
+          {vault || wallet ? 'This deletes the only copy of the keys on this phone.' : 'This deletes Omega Wallet’s settings and activity on this phone.'}
         </T>
         <T role="bodySm" color={c.onInverse}>
           {RECOVERY_LOSS_WARNING}
@@ -35,13 +35,9 @@ export default function Wipe() {
       <Row label="Wallet on this phone" value={wallet ? 'Yes — will be erased' : 'None'} sub={wallet ? (wallet.backedUp ? 'Recovery phrase checked' : 'Recovery phrase NOT backed up') : undefined} />
       {wallet && !wallet.backedUp ? <Btn kind="secondary" label="Back up the recovery phrase first" hint="Without it, the money in this wallet is lost after erasing." onPress={() => router.push('/wallet/backup')} /> : null}
       <Row label="Vault key on this phone" value={vault ? 'Yes — will be erased' : 'None'} />
-      <Row label="Recovery kit created" value={recovery ? 'Yes' : 'NO'} />
-      <Row label="Recovery kit verified" value={recovery?.verifiedAt ? 'Yes' : 'NO'} last />
-      {vault && !recovery?.verifiedAt ? (
-        <Btn kind="secondary" label="Check recovery kit first" hint="Please do this before erasing your key." onPress={() => router.push('/vault/recovery')} />
-      ) : null}
+      <Row label="Vault backup" value={vault?.backup === 'wallet' ? 'Your wallet’s 24 words' : vault?.backup === 'words' ? '24 backup words' : vault?.backup === 'kit' || recovery ? 'Recovery kit file' : 'NONE'} mono={false} sub={vault?.address ? 'Make sure you have it before erasing this key.' : undefined} last />
       <T role="bodySm" muted>
-        Nothing on the blockchain changes. Your other devices and recovery kit are not affected. To fully stop this phone approving for a vault, also remove it from another device.
+        Nothing on the blockchain changes. Your other devices and your backup words are not affected. To fully stop this phone approving for a vault, also remove it from another device.
       </T>
       <Toggle label="I understand this can't be undone" value={understood} onChange={setUnderstood} />
       <Field label={`TYPE “${PHRASE}” TO CONFIRM`} value={typed} onChangeText={setTyped} autoCapitalize="characters" />

@@ -32,6 +32,8 @@ On iOS the answer is "Data Not Collected": the RPC calls fetch public chain data
 | Microphone, location, contacts, photos | Never requested. Microphone, external storage and overlay are also explicitly blocked in app.json (Android). | — |
 
 ## Play Data safety answers
+Read `review-checklist.md` section 3 first: Google counts data the app sends to third-party servers (RPCs, bridge and quote APIs) as collected, so the safer Play answer declares the public wallet address and amounts. Counsel decides; keep this file and the form in sync.
+
 - Data collected: No
 - Data shared: No
 - Encrypted in transit: Yes (HTTPS RPC)

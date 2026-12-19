@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { getFeature } from '@omega/domain';
 import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
@@ -9,7 +8,7 @@ import { readClient, useLoad } from '../src/chain/reads';
 import { checkAddressInput } from '../src/lib/address';
 import { defaultScanFrom, demoStealthKeys, forgetKeys, keySetupMessage, lookupRegistered, receiveView, scanIncoming, STEALTH_PRIVACY_NOTES, type IncomingScan } from '../src/lib/stealthReceive';
 import { useTheme, space } from '../src/theme';
-import { AvailabilityTag, Btn, DemoStamp, Field, Note, Row, Screen, Section, Stamp, T } from '../src/ui';
+import { Btn, DemoStamp, Field, Note, Row, Screen, Section, Stamp, T } from '../src/ui';
 import { Qr } from '../src/ui/Qr';
 import { FeatureTag, HandOff, stepFrom } from '../src/ui/review';
 import { AuthSheet } from '../src/ui/walletKit';
@@ -157,10 +156,7 @@ export default function Stealth() {
                 <Btn label="Set up with my wallet" icon="key" hint="Your wallet on this phone signs the message above. The signature never leaves the phone." onPress={() => setAsk(true)} />
               )
             ) : (
-              <>
-                <AvailabilityTag state={getFeature('mobile').availability} />
-                <Btn label="Sign in wallet" disabled hint="Set up a wallet on this phone to sign this here. Signing with another wallet app (WalletConnect) is coming soon." />
-              </>
+              <Btn label="Set up a wallet on this phone" hint="Your wallet on this phone signs the message above. Then come back here." onPress={() => router.push('/wallet/create')} />
             )}
             <AuthSheet
               visible={ask}

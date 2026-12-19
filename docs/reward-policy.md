@@ -1,6 +1,6 @@
 # Reward policy — eligible `$OMEGA` lockers (50% bucket)
 
-**Status: proposed.** Live reward settlement starts once this policy is approved. Changes after approval apply prospectively only (to epochs that
+**Status: approved by the founder on 2026-12-19** (all 16 defaults below). Changes apply prospectively only (to epochs that
 have not started). Nothing here promises any return; rewards depend entirely on Omega's actual earnings
 and may be zero.
 
@@ -91,7 +91,7 @@ deployment; changing it means deploying a new distributor for future epochs.
 ### 10. Unclaimed rewards / expiry
 - Options: (a) no expiry, retained indefinitely; (b) expire after N days into the `retained` ledger;
   (c) expire into the next epoch.
-- **Recommendation (proposed default): (a) "retained, no expiry".** If an expiry is later approved,
+- **Approved: (a) "retained, no expiry".** If an expiry is later approved,
   ≥ 90 days, applied only to roots proposed after the change, and expired amounts go to `retained`
   (never to the team).
 - Code: explicit constructor param `initialUnclaimedExpiry` (0 = none), `setUnclaimedExpiry`
@@ -145,19 +145,19 @@ deployment; changing it means deploying a new distributor for future epochs.
 
 | # | Item | Proposed default | Approved |
 | --- | --- | --- | --- |
-| 1 | Epoch | UTC weekly, Monday 00:00 | ☐ |
-| 2 | Time-weighting | amount × seconds eligible | ☐ |
-| 3 | Minimum duration | none | ☐ |
-| 4 | Multipliers | none | ☐ |
-| 5 | Past-unlock, not withdrawn | ineligible | ☐ |
-| 6 | Extend / transfer | prospective; current owner | ☐ |
-| 7 | Cutoff | exact `epochEnd`, finalized blocks only | ☐ |
-| 8 | Payout asset | same asset as earned | ☐ |
-| 9 | Push vs claim | Merkle claim | ☐ |
-| 10 | Unclaimed expiry | retained, no expiry | ☐ |
-| 11 | Zero eligible supply | retained pending policy | ☐ |
-| 12 | Reorgs | finality-based snapshot + veto window | ☐ |
-| 13 | Late fees | fund epoch current at settlement | ☐ |
-| 14 | Delayed settlement | permissionless after 1 h | ☐ |
-| 15 | Rounding | floor; remainder stays in epoch | ☐ |
-| 16 | Dispute process | public bundle, 2-day window, guardian veto | ☐ |
+| 1 | Epoch | UTC weekly, Monday 00:00 | ✓ 2026-12-19 |
+| 2 | Time-weighting | amount × seconds eligible | ✓ 2026-12-19 |
+| 3 | Minimum duration | none | ✓ 2026-12-19 |
+| 4 | Multipliers | none | ✓ 2026-12-19 |
+| 5 | Past-unlock, not withdrawn | ineligible | ✓ 2026-12-19 |
+| 6 | Extend / transfer | prospective; current owner | ✓ 2026-12-19 |
+| 7 | Cutoff | exact `epochEnd`, finalized blocks only | ✓ 2026-12-19 |
+| 8 | Payout asset | same asset as earned | ✓ 2026-12-19 |
+| 9 | Push vs claim | Merkle claim | ✓ 2026-12-19 |
+| 10 | Unclaimed expiry | retained, no expiry | ✓ 2026-12-19 |
+| 11 | Zero eligible supply | retained pending policy | ✓ 2026-12-19 |
+| 12 | Reorgs | finality-based snapshot + veto window | ✓ 2026-12-19 |
+| 13 | Late fees | fund epoch current at settlement | ✓ 2026-12-19 |
+| 14 | Delayed settlement | permissionless after 1 h | ✓ 2026-12-19 |
+| 15 | Rounding | floor; remainder stays in epoch | ✓ 2026-12-19 |
+| 16 | Dispute process | public bundle, 2-day window, guardian veto | ✓ 2026-12-19 |

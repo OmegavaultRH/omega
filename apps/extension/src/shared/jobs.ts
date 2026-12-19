@@ -26,7 +26,7 @@ export type FinalityProbe = (chainId: number, hash: `0x${string}`) => Promise<{ 
 const hexId = (n: number) => Array.from(randomBytes(n), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export interface CreateJobInput {
-  kind: 'swap' | 'approve' | 'revoke' | 'transfer' | 'bridge' | 'bridge_claim' | 'bridge_redeem' | 'hoodlock_lock' | 'hoodlock_extend' | 'hoodlock_withdraw';
+  kind: 'swap' | 'approve' | 'revoke' | 'transfer' | 'bridge' | 'bridge_claim' | 'bridge_redeem' | 'hoodlock_lock' | 'hoodlock_extend' | 'hoodlock_withdraw' | 'vault_deposit' | 'vault_withdraw' | 'vault_action' | 'privacy_deposit' | 'privacy_withdraw';
   idempotencyKey: string;
   material: Material;
   tx: { to: string; data: string; value: string; chainId: number };

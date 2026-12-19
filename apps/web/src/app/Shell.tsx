@@ -23,6 +23,7 @@ import { crumbFor, isActive, TABS } from '../glass/nav.ts';
 import { installPullToRefresh, installSheetDrag, installTabSwipe } from '../glass/mobileGestures.ts';
 import { OmegaWalletHost } from '../components/OmegaWallet.tsx';
 import { BridgeWatch } from '../components/BridgeWatch.tsx';
+import { TRANSPARENCY_PAGE_OPEN } from './pageFlags.ts';
 import { ActivityTape, EnvChip, MoreSheet, SideNav, TabBar, ThemeButton, WalletCard, WalletPill, usePendingCount } from '../glass/ShellParts.tsx';
 
 function resolve(pathname: string) {
@@ -165,7 +166,7 @@ export function Shell() {
       { id: 'fees', label: 'Open fee table', group: 'Admin', hint: 'Signers only', run: () => navigate('/fees') },
       ...(team ? [{ id: 'deploy', label: 'Open contract deployment', group: 'Admin', hint: 'Team wallets only', run: () => navigate('/admin/deploy') }] : []),
       { id: 'states', label: 'Show every edge state', group: 'Help', hint: 'How screens look when empty, loading or broken', run: () => navigate('/states') },
-      { id: 'demo', label: s.demoDataset ? 'Hide transparency demo dataset' : 'Show transparency demo dataset', group: 'Look', hint: 'Made-up numbers, always marked DEMO', run: () => updateSettings({ demoDataset: !s.demoDataset }) },
+      ...(TRANSPARENCY_PAGE_OPEN ? [{ id: 'demo', label: s.demoDataset ? 'Hide transparency demo dataset' : 'Show transparency demo dataset', group: 'Look', hint: 'Made-up numbers, always marked DEMO', run: () => updateSettings({ demoDataset: !s.demoDataset }) }] : []),
     ],
     [s.motion, s.demoDataset, team],
   );

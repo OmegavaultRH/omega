@@ -136,13 +136,13 @@ export function useCoreModel(args: { mode: 'none' | 'demo' | 'watch'; scenario: 
           balance.status === 'error'
             ? 'We couldn\'t load the balance, so we show nothing instead of guessing. Pull down to try again.'
             : own
-              ? 'Your wallet on this phone, read live from Robinhood Chain. Sends, swaps and approvals are checked and signed here. Quantum vaults are live on the Omega website; a phone linked to a vault approves its withdrawals, devices and recovery here, and creating one from the phone comes later.'
+              ? 'Your wallet on this phone, read live from Robinhood Chain. Sends, swaps and approvals are checked and signed here. You can also create a quantum vault on this phone, or link this phone to a vault you already have.'
               : 'You are looking at a public address on Robinhood Chain. You can see it but not send from it.',
         demo: null,
         vaultRow: { value: 'None', unit: '', sub: 'No vault yet', state: 'none' },
         walletRow: ok ? { value: fmt(ok.raw), unit: 'ETH', sub: 'Normal wallet · not protected', state: 'known' } : { value: 'Unknown', unit: 'ETH', sub: balance.status === 'loading' ? 'Loading…' : 'Couldn\'t load', state: 'unknown' },
         primary: hasDeviceKey
-          ? { label: 'Check vault setup', hint: 'Your key is saved on this phone. Creating the vault from the phone is coming soon; vaults are live on the Omega website.', route: '/vault/create', tone: 'secondary' }
+          ? { label: 'Open your vault', hint: 'Your vault key is saved on this phone. Activate, check or use your vault here.', route: '/vault/manage', tone: 'secondary' }
           : { label: 'Create a vault key', hint: 'Makes a new key on this phone. Nothing leaves the phone.', route: '/vault/create', tone: 'primary' },
         freshness,
         proof: ok

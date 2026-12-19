@@ -38,7 +38,7 @@ export default function CreateWallet() {
                 <ListItem icon="key" title="Your keys, encrypted here" subtitle={`Made on this phone from a recovery phrase. Encrypted with your password (${WALLET_KDF.kind === 'argon2id' ? 'Argon2id' : 'scrypt'}) and kept in the phone's secure storage.`} />
                 <ListItem icon="face" title="Face ID or fingerprint" subtitle="Your phone checks it's you before every signature." />
                 <ListItem icon="shield" title="Checked before you sign" subtitle="Every transaction is tested first, with Omega's safety checks and the exact fee." />
-                <ListItem icon="doc" title="One paper backup" subtitle="The recovery phrase restores it on any phone. OMEGA never sees it and can't recover it." last />
+                <ListItem icon="doc" title="One paper backup" subtitle="The recovery phrase restores it on any phone. Omega never sees it and can't recover it." last />
               </View>
             </Card>
           </Rise>

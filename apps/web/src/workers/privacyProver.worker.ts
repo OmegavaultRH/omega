@@ -11,8 +11,7 @@
  */
 import * as snarkjs from 'snarkjs';
 import { buildBn128 } from 'ffjavascript';
-import type { ProveJob, ProveMsg } from '../privacy/prover.ts';
-import { plonkProofFromSnarkjs } from '../privacy/proof.ts';
+import { runProveJob, type ProveJob, type ProveMsg } from '@omega/privacy';
 
 const THREAD_URL = '/ceremony/ff-thread-0.2.63.js';
 const post = (m: ProveMsg) => (self as unknown as Worker).postMessage(m);
@@ -34,36 +33,5 @@ async function setupCurve(threads: number): Promise<void> {
   g.curve_bn128 = await buildBn128(true);
 }
 
-async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>));
-  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function pinned(f: { url: string; sha256: string }): Promise<Uint8Array> {
-  const r = await fetch(f.url, { credentials: 'omit' });
-  if (!r.ok) throw new Error(`could not download ${f.url} (HTTP ${r.status})`);
-  const b = new Uint8Array(await r.arrayBuffer());
-  const h = await sha256Hex(b);
-  if (h !== f.sha256) throw new Error(`${f.url} does not match its pinned fingerprint; it was not used`);
-  return b;
-}
-
-self.onmessage = async (ev: MessageEvent<ProveJob>) => {
-  const job = ev.data;
-  try {
-    post({ t: 'progress', step: 'download' });
-    const [wasm, zkey, vkeyBytes] = await Promise.all([pinned(job.files.wasm), pinned(job.files.zkey), pinned(job.files.vkey)]);
-    await setupCurve(job.threads);
-    post({ t: 'progress', step: 'prove' });
-    const t0 = performance.now();
-    const { proof, publicSignals } = await snarkjs.plonk.fullProve(job.input, { type: 'mem', data: wasm }, { type: 'mem', data: zkey });
-    const ms = Math.round(performance.now() - t0);
-    const vkey = JSON.parse(new TextDecoder().decode(vkeyBytes)) as unknown;
-    if (!(await snarkjs.plonk.verify(vkey, publicSignals, proof))) throw new Error('the proof did not verify against the pinned verification key');
-    // Solidity order: uint256[24] as snarkjs plonk.exportSolidityCallData.
-    const s = (x: unknown) => BigInt(x as string).toString();
-    post({ t: 'proved', proof: plonkProofFromSnarkjs(proof), publicSignals: publicSignals.map(s), ms });
-  } catch (e) {
-    post({ t: 'error', message: String((e as Error)?.message ?? e).slice(0, 300) });
-  }
-};
+// Steps (pinned download, prove, verify against the pinned key): @omega/privacy proverWorker.ts.
+self.onmessage = (ev: MessageEvent<ProveJob>) => void runProveJob(ev.data, { plonk: snarkjs.plonk as never, setupCurve }, post);

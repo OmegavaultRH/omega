@@ -267,6 +267,19 @@ export class WalletStore {
     });
   }
 
+  /**
+   * Run `fn` with the unlocked wallet phrase, inside the worker (vault backup words derived from the wallet's own 24
+   * words: src/shared/vaultWords.ts). Needs a live session. The phrase is never returned by this method's callers.
+   */
+  async withPhrase<T>(fn: (mnemonic: string) => T | Promise<T>): Promise<T> {
+    const r = await this.requireRecord();
+    if (!r.hasMnemonic) throw new MessageError('not_found', 'this wallet was imported from a private key and has no recovery phrase');
+    return this.withSecrets((s) => {
+      if (!s.mnemonic) throw new MessageError('not_found', 'no recovery phrase stored');
+      return fn(normalizeMnemonic(s.mnemonic));
+    });
+  }
+
   /** Requires the password again (not the session). */
   async revealPhrase(password: string): Promise<string[]> {
     const r = await this.requireRecord();

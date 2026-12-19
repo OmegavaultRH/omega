@@ -66,20 +66,12 @@ export default function Transparency() {
   );
 }
 
-function provenanceLine(d: TransparencyData): string {
-  const p = d.summary.provenance;
-  return `${d.mode === 'demo' ? 'Practice numbers' : d.source} · blocks ${p.fromBlock}–${p.toBlock} · confirmed up to ${p.finalizedBlock} · made ${fmtDate(Date.parse(p.generatedAt))}`;
-}
-
 function Explorer({ d, extras }: { d: TransparencyData; extras: LiveResult['extras'] }) {
   const isDemo = d.mode === 'demo';
   const empty = !isDemo && isEmptyLive(d);
   const registry = extras?.contracts;
   return (
     <>
-      <p className="w-fresh" data-testid="provenance">
-        {provenanceLine(d)} · {d.meta.indexerLagBlocks} blocks behind
-      </p>
       <Section n="01" title="Where the money goes · 40 / 50 / 10" aside={<span className="om-micro">{isDemo ? 'DEMO' : 'Confirmed only'}</span>}>
         {d.summary.byAsset.length === 0 ? (
           <EmptyState title="No money made yet" body={economicsState().split ? 'No confirmed fee records in this view yet. Omega product fees are charged, collected and split 40/50/10 on chain; anyone can settle a fee once it is an hour old. Only real, confirmed payments will ever show here.' : 'No confirmed fee records in this view yet. Omega product fees are charged and collected on chain; the 40/50/10 split starts when the $LOCK buyback is connected. Only real, confirmed payments will ever show here.'} />

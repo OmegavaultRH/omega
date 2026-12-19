@@ -18,6 +18,7 @@ const flows = () => import('./screens/Flows.tsx');
 const security = () => import('./screens/Security.tsx');
 const settings = () => import('./screens/Settings.tsx');
 const vault = () => import('./screens/Vault.tsx');
+const vaultHome = () => import('./screens/VaultHome.tsx');
 const hubs = () => import('./screens/Hubs.tsx');
 const wallet = () => import('./screens/Wallet.tsx');
 const wconnect = () => import('./screens/WalletConnect.tsx');
@@ -40,6 +41,7 @@ const Watch = L(settings, 'Watch');
 const Pair = L(vault, 'Pair');
 const Recovery = L(vault, 'Recovery');
 const VaultSetup = L(vault, 'VaultSetup');
+const VaultHome = L(vaultHome, 'VaultHome');
 const Pay = L(hubs, 'Pay');
 const More = L(hubs, 'More');
 const WalletHome = L(wallet, 'WalletHome');
@@ -426,7 +428,7 @@ function renderRoute(r: Route) {
     case 'activity': return <Activity />;
     case 'security': return <Security />;
     case 'proof': return <Proof />;
-    case 'swap': return <Swap />;
+    case 'swap': return <Swap {...(r.param ? { outAddress: r.param } : {})} />;
     case 'pay':
     case 'send':
     case 'receive': return <Pay initial={r.param === 'receive' || r.name === 'receive' ? 'receive' : 'send'} />;
@@ -436,6 +438,7 @@ function renderRoute(r: Route) {
     case 'missions': return <Missions />;
     case 'job': return <JobReview jobId={r.param ?? ''} />;
     case 'vault': return <VaultSetup />;
+    case 'vaults': return <VaultHome />;
     case 'recovery': return <Recovery />;
     case 'pair': return <Pair />;
     case 'sites': return <Sites />;

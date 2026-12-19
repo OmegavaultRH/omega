@@ -47,7 +47,7 @@ export default function PairScan() {
   const accept = (text: string) => {
     const k = classifyScan(text);
     if (k.kind === 'secret_refused' || k.kind === 'unknown') return setErr(k.message);
-    if (k.kind !== 'pair_offer') return setErr('This isn\'t a linking code from an OMEGA device.');
+    if (k.kind !== 'pair_offer') return setErr('This isn\'t a linking code from an Omega device.');
     try {
       const o = acceptOffer(k.text, { nowSeconds: nowS() });
       setCtx(o);
@@ -80,7 +80,7 @@ export default function PairScan() {
     return (
       <Screen title="Scan linking code" kicker="YOUR NEW DEVICE">
         <Section label="WHY WE NEED THE CAMERA" n="01">
-          <T role="body">OMEGA uses the camera only on this screen, only to read the code shown on your other device.</T>
+          <T role="body">Omega Wallet uses the camera only on this screen, only to read the code shown on your other device.</T>
           <Row label="What it sees" value="Read on this phone, never saved or uploaded" mono={false} />
           <Row label="When" value="Only on this screen" mono={false} />
           <Row label="Without it" value="Paste the code text instead (below)" mono={false} last />
@@ -126,7 +126,7 @@ export default function PairScan() {
             }}
           />
         </View>
-        {err ? <Note tone="signal" title="Can't use this">{err}</Note> : <T role="bodySm" muted>Nothing is saved. Only an OMEGA linking code works here.</T>}
+        {err ? <Note tone="signal" title="Can't use this">{err}</Note> : <T role="bodySm" muted>Nothing is saved. Only an Omega linking code works here.</T>}
       </Screen>
     );
   }

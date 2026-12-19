@@ -2,20 +2,20 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { erc20Abi, keccak256 } from 'viem';
-import { acrossSpender, bridgeTokenPair, resolveOmegaFee, CANONICAL_BRIDGE_INFO, canonicalBridgeDeployment, observeDeposit, observeWithdrawalClaim, PARTNER_BRIDGES, type DepositObservation, type WithdrawalClaimObservation } from '@omega/chain';
+import { bridgeTokenPair, resolveOmegaFee, CANONICAL_BRIDGE_INFO, canonicalBridgeDeployment, observeDeposit, observeWithdrawalClaim, PARTNER_BRIDGES, type DepositObservation, type WithdrawalClaimObservation } from '@omega/chain';
 import { parseUnits, AmountError } from '@omega/domain';
 import { formatFixed } from '@omega/design/geometry';
 import { useApp, recordError } from '../src/state/store';
 import { parentReadClient, readClient, readClientFor } from '../src/chain/reads';
 import { DEMO_ADDR } from '../src/lib/demoAddresses';
-import { assetDecimals, assetsFor, bestRoute, compareRoutes, depositSummary, describeDepositItem, describeWithdrawal, destinationsFrom, isTxHash, reviewPartnerDeposit, withdrawalPhase, withdrawalSummary, type BridgeAsset, type PartnerReview, type RouteRow } from '../src/lib/bridgeRoutes';
+import { assetDecimals, assetsFor, bestRoute, compareRoutes, depositSummary, describeDepositItem, describeWithdrawal, destinationsFrom, isTxHash, partnerSpender, reviewPartnerDeposit, routesForAccount, withdrawalPhase, withdrawalSummary, type BridgeAsset, type PartnerReview, type RouteRow } from '../src/lib/bridgeRoutes';
 import { buildReviewedJob } from '../src/lib/reviewJob';
 import { useTheme, space } from '../src/theme';
 import { Btn, Choice, Field, Hatch, Icon, Note, Pulse, Row, Screen, Section, Stamp, T, TokenIcon } from '../src/ui';
 import { verifiedBySymbol } from '../src/lib/tokenLogo';
 import { Receipt } from '../src/ui/print';
 import { Checks, FeatureTag, HandOff, stepFrom, type SignStep } from '../src/ui/review';
-import { buildExactApprovalTx } from '@omega/chain';
+import { STORE_BUILD_HIDES_UNFINISHED } from '../src/lib/storeBuild';
 
 type Tab = 'routes' | 'withdraw' | 'deposit';
 const PHASES: { state: string; label: string }[] = [
@@ -118,10 +118,14 @@ function Routes() {
             setErr(null);
             setReview(null);
             try {
-              // Omega fee on Across / the official bridge: read live where Omega's fee contracts are deployed on the origin chain (4663).
-              const fee = (p: 'BRIDGE_ACROSS' | 'BRIDGE_OFFICIAL') => resolveOmegaFee(readClientFor(origin), p).catch(() => null);
-              const [across, official] = await Promise.all([fee('BRIDGE_ACROSS'), fee('BRIDGE_OFFICIAL')]);
-              setRows(await compareRoutes({ originChainId: origin, destinationChainId: dest, asset, amount: amount!, depositor: who, recipient: who }, { omega: { across, official } }));
+              // Omega fees, read live from the deployed fee table on the origin chain (Across, official bridge, and Relay
+              // through the Omega Relay contract once deployed). A failed read adds no fee; nothing is guessed.
+              const rc = readClientFor(origin);
+              const fee = (p: 'BRIDGE_ACROSS' | 'BRIDGE_OFFICIAL' | 'BRIDGE_FAST') => resolveOmegaFee(rc, p).catch(() => null);
+              const [across, official, fast, code] = await Promise.all([fee('BRIDGE_ACROSS'), fee('BRIDGE_OFFICIAL'), fee('BRIDGE_FAST'), account ? rc.client.getCode({ address: account }).catch(() => undefined) : Promise.resolve(undefined)]);
+              const all = await compareRoutes({ originChainId: origin, destinationChainId: dest, asset, amount: amount!, depositor: who, recipient: who }, { omega: { across, official, fast } });
+              // A smart-contract account may have another owner on the other chain: no Relay route for it.
+              setRows(routesForAccount(all, code));
             } catch (e) {
               recordError(e);
               setErr(errText(e));
@@ -153,7 +157,13 @@ function Routes() {
                     {r.trustText} {r.feeText}
                   </T>
                   {r.id === 'canonical' ? (
-                    <Btn kind="secondary" label="Use the official bridge" disabled hint="Sending with the official bridge isn't in the phone app yet. Use it on app.omegavault.tech, or pick a fast option above. You can track one you already sent in the Track tabs." />
+                    // Sending with the official bridge isn't in the phone app: the store build shows the comparison
+                    // only (no greyed-out button). Tracking one already sent works in the Track tabs.
+                    STORE_BUILD_HIDES_UNFINISHED ? (
+                      <T role="bodySm" muted>Shown to compare. To send with the official bridge, use app.omegavault.tech; you can track it here in the Track tabs.</T>
+                    ) : (
+                      <Btn kind="secondary" label="Use the official bridge" disabled hint="Sending with the official bridge isn't in the phone app yet. Use it on app.omegavault.tech, or pick a fast option above. You can track one you already sent in the Track tabs." />
+                    )
                   ) : (
                     <Btn
                       kind="secondary"
@@ -164,7 +174,7 @@ function Routes() {
                         setErr(null);
                         try {
                           const pair = bridgeTokenPair({ originChainId: origin, destinationChainId: dest, asset });
-                          const spender = r.across && !r.across.native ? acrossSpender(r.across) : r.relay && r.relay.inputToken !== 'native' ? r.relay.spender : undefined;
+                          const spender = partnerSpender(r);
                           const allowance = spender ? await readClientFor(origin).client.readContract({ address: pair.inputToken, abi: erc20Abi, functionName: 'allowance', args: [account!, spender] }) : undefined;
                           setReview({ row: r, r: reviewPartnerDeposit(r, account!, allowance) });
                         } catch (e) {
@@ -237,7 +247,7 @@ function Withdrawals() {
   const reached = state ? withdrawalPhase(state) : -1;
   return (
     <>
-      <Section label="TRACK A WITHDRAWAL" n="01" right={<FeatureTag id="public-bridge" />}>
+      <Section label="TRACK A WITHDRAWAL" n="01" right={STORE_BUILD_HIDES_UNFINISHED ? undefined : <FeatureTag id="public-bridge" />}>
         <T role="bodySm">Moving money from Robinhood Chain to Ethereum with the official bridge ({CANONICAL_BRIDGE_INFO.name})? Paste the transaction code here. We check both networks. After the safety waiting period, we prepare the step to collect your money and check it first.</T>
         <Field label="ROBINHOOD CHAIN TRANSACTION CODE (TX HASH)" placeholder="0x…" autoCapitalize="none" value={hash} onChangeText={(t) => { setHash(t.trim()); setObs(null); }} error={hash && !isTxHash(hash) ? 'This should be 0x followed by 64 letters and numbers.' : null} />
         <Btn
@@ -339,7 +349,7 @@ function Deposits() {
   const [err, setErr] = useState<string | null>(null);
   return (
     <>
-      <Section label="TRACK A DEPOSIT" n="01" right={<FeatureTag id="public-bridge-deposits" />}>
+      <Section label="TRACK A DEPOSIT" n="01" right={STORE_BUILD_HIDES_UNFINISHED ? undefined : <FeatureTag id="public-bridge-deposits" />}>
         <T role="bodySm">Moved money from Ethereum to Robinhood Chain? Paste the Ethereum transaction code here. It usually arrives by itself in about 10 minutes. If a token transfer gets stuck, we prepare the step to finish it for your wallet.</T>
         <Field label="ETHEREUM TRANSACTION CODE (TX HASH)" placeholder="0x…" autoCapitalize="none" value={hash} onChangeText={(t) => { setHash(t.trim()); setObs(null); }} error={hash && !isTxHash(hash) ? 'This should be 0x followed by 64 letters and numbers.' : null} />
         <Btn
@@ -395,20 +405,12 @@ function Deposits() {
   );
 }
 
-/** Sign steps for a checked partner deposit: an exact-amount approval first when needed, then the deposit. */
-function partnerSteps(review: { row: RouteRow; r: ReturnType<typeof reviewPartnerDeposit> }, account: `0x${string}`): SignStep[] {
-  const r = review.r;
-  const base = { chainId: r.material.chainId, assetId: r.material.assetId, amountRaw: r.material.amountRaw, ...(r.material.destinationChainId ? { destinationChainId: r.material.destinationChainId } : {}), ...(r.material.recipient ? { recipient: r.material.recipient } : {}), providerId: review.row.id };
-  const out: SignStep[] = [];
-  if (r.needsApproval) {
-    const q = review.row.across ?? review.row.relay;
-    const token = review.row.across ? review.row.across.inputToken : review.row.relay!.inputToken;
-    const spender = review.row.across ? acrossSpender(review.row.across) : review.row.relay!.spender;
-    if (q && token !== 'native' && spender) {
-      const a = buildExactApprovalTx(token as `0x${string}`, spender, BigInt(r.material.amountRaw));
-      out.push(stepFrom(`Allow exactly this amount for ${review.row.name}`, 'approve', account, { chainId: r.tx.chainId, to: a.to, data: a.data, value: 0n }, base));
-    }
-  }
-  out.push(stepFrom(`${review.row.name} transfer`, 'bridge', account, { chainId: r.tx.chainId, to: r.tx.to, data: r.tx.data, value: r.tx.value }, base));
-  return out;
+/** Sign steps for a checked partner deposit, exactly as the shared planner built them: an exact-amount approval first when needed, then the deposit. */
+function partnerSteps(review: { row: RouteRow; r: PartnerReview }, account: `0x${string}`): SignStep[] {
+  return review.r.steps.map((st) => {
+    const m = st.material;
+    const base = { chainId: m.chainId, assetId: m.assetId, amountRaw: m.amountRaw, ...(m.destinationChainId ? { destinationChainId: m.destinationChainId } : {}), ...(m.recipient ? { recipient: m.recipient } : {}), providerId: review.row.id };
+    const title = st.id === 'approve' ? `Allow exactly this amount for ${review.row.name}` : `${review.row.name} transfer`;
+    return stepFrom(title, st.kind, account, { chainId: st.tx.chainId, to: st.tx.to, data: st.tx.data, value: st.tx.value }, base);
+  });
 }

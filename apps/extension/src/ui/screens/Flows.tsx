@@ -2,7 +2,7 @@ import { OmegaMark } from '@omega/design/glass';
 import { useFeeCap } from '../lib/fee.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { Address, AmountInput, Button, Field, QR, Receipt, Row, RuledList, Stamp, TxReview, type MaterialChange } from '@omega/design';
-import { canDeliverEth, universalAdapterFor, twapWarningText, type TwapCheck, ARBSYS_ADDRESS, ARBSYS_ABI, buildCanonicalWithdrawEthViaOmega, buildDepositEth, buildL1DepositEthViaOmega, buildPublicSendViaOmega, feeDeadline, omegaFeeLine, quoteEthRetryableGas, resolveOmegaFee, canonicalBridgeDeployment, confirmPeriodSeconds, explorerAddressUrl, explorerTxUrl, getChain, getReadableChain, observeDeposit, observeWithdrawalClaim, parentAccountHasCode, type BuiltCall, type CanonicalBridgeDeployment, type DepositObservation, type FeeTier, type WithdrawalClaimObservation } from '@omega/chain';
+import { buildExactApprovalTx, readErc20Allowance, canDeliverEth, universalAdapterFor, twapWarningText, type TwapCheck, ARBSYS_ADDRESS, ARBSYS_ABI, buildCanonicalWithdrawEthViaOmega, buildDepositEth, buildL1DepositEthViaOmega, buildPublicSendViaOmega, feeDeadline, omegaFeeLine, quoteEthRetryableGas, resolveOmegaFee, canonicalBridgeDeployment, confirmPeriodSeconds, explorerAddressUrl, explorerTxUrl, getChain, getReadableChain, observeDeposit, observeWithdrawalClaim, parentAccountHasCode, type BuiltCall, type CanonicalBridgeDeployment, type DepositObservation, type FeeTier, type WithdrawalClaimObservation } from '@omega/chain';
 import { assetId, materialDigest, type Asset, type Job } from '@omega/domain';
 import { encodeFunctionData, getAddress, isAddress, keccak256, type Hex } from 'viem';
 import { useApp, useLive, useNow, shortErr } from '../lib/state.tsx';
@@ -16,17 +16,17 @@ import { UnlockWallet } from './Wallet.tsx';
 import { BridgeRoutes } from './BridgeRoutes.tsx';
 import { HANDOFF_OFF_TEXT, REVIEW_NEXT_TEXT, SIGNING_TEXT } from '../lib/compat.ts';
 import { AnyTokenField, RiskBox } from '../AnyToken.tsx';
-import { TokenChip, TokenMark, TokenTag } from '../tokens.tsx';
+import { TokenChip, TokenMark, TokenPair, TokenTag } from '../tokens.tsx';
 import { jobTokens } from '../lib/tokenCall.ts';
 import { twapAllows, twapDisplay } from '../lib/twap.ts';
-import { ANY_TEXT, anyRoute, mergeTokens, needsCheck, omegaOpensText, omegaSwapStatus, registryTokens, riskAllows, riskReport, webSwapUrl, type AnyTokenDef } from '../lib/anyToken.ts';
+import { ANY_TEXT, anyRoute, mergeTokens, needsCheck, pastedToken, omegaOpensText, omegaSwapStatus, registryTokens, riskAllows, riskReport, webSwapUrl, type AnyTokenDef } from '../lib/anyToken.ts';
 import { prepareOmegaSwap } from '../lib/omegaSwap.ts';
 
 const WEB_APP: string | undefined = typeof __OMEGA_BUILD__ !== 'undefined' ? __OMEGA_BUILD__.webAppUrl : undefined;
 
 const SIGNING = SIGNING_TEXT;
 
-const KIND_WORD: Record<string, string> = { swap: 'Swap', transfer: 'Send', approve: 'Spending permission', revoke: 'Remove permission', bridge: 'Bridge', bridge_claim: 'Bridge claim', bridge_redeem: 'Bridge delivery', hoodlock_lock: 'Lock', hoodlock_extend: 'Extend lock', hoodlock_withdraw: 'Withdraw lock' };
+const KIND_WORD: Record<string, string> = { swap: 'Swap', transfer: 'Send', approve: 'Spending permission', revoke: 'Remove permission', bridge: 'Bridge', bridge_claim: 'Bridge claim', bridge_redeem: 'Bridge delivery', hoodlock_lock: 'Lock', hoodlock_extend: 'Extend lock', hoodlock_withdraw: 'Withdraw lock', vault_deposit: 'Vault deposit', vault_withdraw: 'Vault withdrawal', vault_action: 'Vault' };
 const kindWord = (k: string) => KIND_WORD[k] ?? k.replace(/_/g, ' ');
 const CLAIM_WORD: Record<string, string> = { claimed: 'claimed', claimable: 'ready to claim', waiting: 'waiting period', pending: 'waiting', not_found: 'not found', no_withdrawal: 'nothing to claim', reverted: 'failed' };
 
@@ -38,13 +38,13 @@ function omegaWithdrawAmount(v: bigint, l1Token: string): string {
 function needWatch() {
   return (
     <Note tone="dotted">
-      Add your address first. Then you can prepare things here and sign them in your own wallet on the Omega website.
+      Create or import an Omega wallet (or add an address to watch) first. Then you prepare, check and sign everything here.
     </Note>
   );
 }
 
 // ---------------------------------------------------------------------------------------------------- Swap
-export function Swap() {
+export function Swap({ outAddress }: { outAddress?: string } = {}) {
   const { snap } = useApp();
   const nav = useNav();
   const s = snap!;
@@ -62,6 +62,20 @@ export function Swap() {
   const [slip, setSlip] = useState(50);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Opened for a given token (e.g. "Buy $OMEGA"): look it up by address (checked like any pasted token), ETH in.
+  useEffect(() => {
+    if (!outAddress) return;
+    let live = true;
+    void pastedToken(chainId, outAddress).then((t) => {
+      if (!live) return;
+      addToken(t);
+      setOutId(t.id);
+      const eth = tokens.find((x) => x.address === 'native');
+      if (eth) setInId(eth.id);
+    }).catch((e) => live && setErr(`Couldn't load that token: ${shortErr(e)}`));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outAddress, chainId]);
   const tIn = tokens.find((t) => t.id === inId);
   const tOut = tokens.find((t) => t.id === outId);
   const [debounced, setDebounced] = useState(text);
@@ -190,7 +204,7 @@ export function Swap() {
             />
           ) : null,
         )}
-        {tIn ? <AmountInput value={text} onChange={(t) => setText(t)} decimals={tIn.decimals} symbol={tIn.symbol} {...(balIn !== undefined ? { balance: balIn } : {})} isNativeGasAsset={tIn.address === 'native'} gasReserve={tIn.address === 'native' ? 200_000_000_000_000n : 0n} /> : null}
+        {tIn ? <AmountInput value={text} onChange={(t) => setText(t)} decimals={tIn.decimals} symbol={tIn.symbol} symbolIcon={<TokenMark chainId={chainId} address={tIn.address} symbol={tIn.symbol} name={tIn.name} trusted={tIn.checked} size={22} />} {...(balIn !== undefined ? { balance: balIn } : {})} isNativeGasAsset={tIn.address === 'native'} gasReserve={tIn.address === 'native' ? 200_000_000_000_000n : 0n} /> : null}
         <div className="x-slip" role="radiogroup" aria-label="Slippage tolerance: how much the price may move before the swap stops">
           <span className="x-micro" title="Slippage tolerance">Price can move by</span>
           {[10, 50, 100].map((b) => (
@@ -247,10 +261,14 @@ export function Swap() {
               <p className="x-fine">{REVIEW_NEXT_TEXT}</p>
             </>
           ) : null}
-          <Button variant={aq.status === 'ok' && aq.data.mode === 'omega' ? 'outline' : 'ink'} onClick={continueOnWeb} disabled={!WEB_APP || !pairOk || !gate.allowed || !tGate.allowed || (aq.status === 'ok' && !aq.data.direct)} arrow data-testid="x-swap-web">
-            Continue on the Omega website
-          </Button>
-          {aq.status === 'ok' && aq.data.mode === 'omega' ? null : <p className="x-fine">{WEB_APP ? 'The website opens with these two tokens and the amount. You check everything and sign there in your own wallet.' : "This version can't open the Omega website yet."}</p>}
+          {aq.status === 'ok' && aq.data.mode === 'direct' ? (
+            <>
+              <Button variant="ink" onClick={continueOnWeb} disabled={!WEB_APP || !pairOk || !gate.allowed || !tGate.allowed} arrow data-testid="x-swap-web">
+                Continue on the Omega website
+              </Button>
+              <p className="x-fine">{WEB_APP ? 'Until the Omega swap contract opens, this route runs straight on Uniswap from the website. You check everything and sign there.' : "This version can't open the Omega website yet."}</p>
+            </>
+          ) : null}
         </div>
       ) : (
       <div className="x-actions">
@@ -558,6 +576,8 @@ function SignSheet({ open, onClose, job, handoff, onWebsite, err }: { open: bool
     }
   };
   const sent = !!job.txHash || !!hash;
+  const sentry = s.jobs.find((x) => x.job.id === job.id);
+  const stoks = jobTokens(job.material, sentry?.display);
   return (
     <Sheet open={open} onClose={onClose} title={sent ? 'Sent' : mode === 'web' ? 'Sign on the website' : mode === 'wallet' ? 'Sign with Omega wallet' : 'How do you want to sign?'} testId="sign-sheet">
       {sent ? (
@@ -569,6 +589,12 @@ function SignSheet({ open, onClose, job, handoff, onWebsite, err }: { open: bool
         </>
       ) : mode === 'pick' ? (
         <>
+          {sentry ? (
+            <div className="x-signsum">
+              {stoks.length >= 2 ? <TokenPair a={stoks[0]!} b={stoks[1]!} size={34} /> : stoks.length === 1 ? <TokenMark {...stoks[0]!} size={30} /> : null}
+              <b>{sentry.summary}</b>
+            </div>
+          ) : null}
           <button type="button" className={`g-opt ${own ? 'g-opt--ink' : ''}`} disabled={!own} onClick={() => setMode('wallet')} data-testid="sign-wallet">
             <span className="g-opt__ic"><Icon name="wallet" /></span>
             <span>
@@ -682,6 +708,7 @@ export function Send({ embedded }: { embedded?: boolean } = {}) {
   const [text, setText] = useState('');
   const [raw, setRaw] = useState<bigint | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [bal] = useLive(watch ? `bal:${chainId}:${watch}` : null, () => readBalances(chainId, watch!));
   const held = bal.status === 'ok' && asset ? bal.data.items.find((i) => i.token.id === asset.id)?.raw ?? undefined : undefined;
   const isNative = !asset || asset.address === 'native';
@@ -697,8 +724,30 @@ export function Send({ embedded }: { embedded?: boolean } = {}) {
       // Omega fee on a plain send (PUBLIC_SEND, starts at 0): a direct transfer unless the live rate is above 0.
       const f = await resolveOmegaFee(rc(chainId), 'PUBLIC_SEND');
       const line = omegaFeeLine({ product: 'PUBLIC_SEND', amount: raw, bps: f.bps, deployed: f.deployed, format: (x) => `${fmt(x, dec, 8)} ${sym}` });
-      if (line.charged && !isNative) throw new Error(`Token sends with an Omega fee need a spending permission first. Send ${sym} from the Omega website for now.`);
-      const via = line.charged && f.charger ? buildPublicSendViaOmega(chainId, f.charger, { asset: null, amount: raw, to: recipient, maxFeeBps: f.bps, deadline: feeDeadline() }) : null;
+      if (line.charged && !f.charger) throw new Error('The Omega send contract is not known on this network, so this send cannot run.');
+      if (line.charged && !isNative) {
+        // Token send with an Omega fee: the send contract pulls the token, so it needs an exact permission first.
+        const token = getAddress(asset.address);
+        const spender = getAddress(f.charger!);
+        const allowance = (await readErc20Allowance(rc(chainId), token, getAddress(watch), spender)).raw;
+        if (allowance < raw) {
+          const ap = buildExactApprovalTx(token, spender, raw);
+          const r = await send<{ job: Job }>('jobs.create', {
+            kind: 'approve',
+            idempotencyKey: newId('send_approve_x'),
+            material: { chainId, from: getAddress(watch), to: token, recipient: spender, assetId: `${chainId}:${asset.address.toLowerCase()}`, amountRaw: raw.toString(), valueRaw: '0', calldataHash: keccak256(ap.data) },
+            tx: { to: token, data: ap.data, value: '0', chainId },
+            summary: `Let the Omega send contract spend exactly ${fmt(raw, dec)} ${sym}`,
+            display: { amount: `Permission to spend exactly ${fmt(raw, dec, 8)} ${sym}`, permissions: `Omega send contract (${spender}) may spend exactly this much ${sym}, never unlimited`, feeProvider: 'None', feeOmega: `None for this step. On the send: ${line.text}`, route: `Step 1 of 2 · then: send ${sym} to ${recipient}` },
+          });
+          if (r.job.state !== 'review') await send('jobs.event', { jobId: r.job.id, event: { type: 'OPEN_REVIEW' } });
+          setErr(null);
+          setNote('Step 1 of 2: allow the Omega send contract to spend exactly this amount. Once it has gone through, tap Review transfer again.');
+          nav.go({ name: 'job', param: r.job.id });
+          return;
+        }
+      }
+      const via = line.charged && f.charger ? buildPublicSendViaOmega(chainId, f.charger, { asset: isNative ? null : getAddress(asset.address), amount: raw, to: recipient, maxFeeBps: f.bps, deadline: feeDeadline() }) : null;
       const tx = via
         ? { to: getAddress(via.to), data: via.data as Hex, value: via.value }
         : isNative
@@ -726,7 +775,8 @@ export function Send({ embedded }: { embedded?: boolean } = {}) {
       {assets.length > 1 ? (
         <div className="x-slip" role="radiogroup" aria-label="What to send">
           {assets.map((t) => (
-            <button key={t.id} type="button" role="radio" aria-checked={t.id === asset?.id} className="x-seg" onClick={() => { setAssetId(t.id); setText(''); setRaw(null); }} data-testid={`x-send-asset-${t.symbol}`}>
+            <button key={t.id} type="button" role="radio" aria-checked={t.id === asset?.id} className="x-seg x-seg--tok" onClick={() => { setAssetId(t.id); setText(''); setRaw(null); }} data-testid={`x-send-asset-${t.symbol}`} {...(t.address !== 'native' ? { title: t.address } : {})}>
+              <TokenMark chainId={chainId} address={t.address} symbol={t.symbol} name={t.name} size={18} />
               {t.symbol}
             </button>
           ))}
@@ -736,7 +786,8 @@ export function Send({ embedded }: { embedded?: boolean } = {}) {
         {(p) => <input {...p} className="om-input om-data" value={to} onChange={(e) => setTo(e.target.value)} spellCheck={false} autoComplete="off" placeholder="0x" data-testid="x-send-to" />}
       </Field>
       {validTo ? <Address address={to.trim()} label="Recipient" full copy={false} /> : null}
-      <AmountInput key={asset?.id} value={text} onChange={(t, p) => { setText(t); setRaw(p.error ? null : p.raw); }} decimals={asset?.decimals ?? 18} symbol={asset?.symbol ?? 'ETH'} {...(held !== undefined ? { balance: held } : {})} isNativeGasAsset={isNative} gasReserve={isNative ? 200_000_000_000_000n : 0n} />
+      <AmountInput key={asset?.id} value={text} onChange={(t, p) => { setText(t); setRaw(p.error ? null : p.raw); }} decimals={asset?.decimals ?? 18} symbol={asset?.symbol ?? 'ETH'} {...(asset ? { symbolIcon: <TokenMark chainId={chainId} address={asset.address} symbol={asset.symbol} name={asset.name} size={22} /> } : {})} {...(held !== undefined ? { balance: held } : {})} isNativeGasAsset={isNative} gasReserve={isNative ? 200_000_000_000_000n : 0n} />
+      {note ? <Note tone="dotted">{note}</Note> : null}
       {err ? <Note tone="signal">{err}</Note> : null}
       <div className="x-actions">
         <Button variant="ink" arrow disabled={!watch || !validTo || !raw || !!self || s.profile.demo} onClick={() => void prepare()} data-testid="x-send-review">
@@ -763,6 +814,14 @@ export function Receive({ embedded }: { embedded?: boolean } = {}) {
       ) : (
         <div className="x-receive">
           <QR value={addr} caption={`${chain?.name} (${chain?.id})`} size={176} />
+          <span className="x-recvtoks" aria-label={`Tokens on ${chain?.name ?? 'this network'}`}>
+            {tokensFor(s.profile.chainId).map((t) => (
+              <span key={t.id} className="x-recvtok" {...(t.address !== 'native' ? { title: t.address } : {})}>
+                <TokenMark chainId={s.profile.chainId} address={t.address} symbol={t.symbol} name={t.name} size={18} />
+                {t.symbol}
+              </span>
+            ))}
+          </span>
           <Address address={addr} label={s.profile.demo ? 'Demo address, do not send to it' : 'Your address'} full />
           <Note>
             Only send money on <b>{chain?.name}</b> ({chain?.id}) to this address. It is your normal wallet, not the Omega safe, so Omega does not protect what arrives here.
@@ -851,7 +910,7 @@ export function Bridge() {
       </RuledList>
       {d.l2ChainId === 4663 ? <BridgeRoutes watch={watch} demo={s.profile.demo} challengeSeconds={confirmPeriodSeconds(d)} handoffAvailable={s.handoffAvailable} /> : null}
       <Section title={`Move ETH to ${cname(d.l1ChainId)} (official bridge)`}>
-        {!watch ? needWatch() : <AmountInput value={text} onChange={(t, p) => { setText(t); setRaw(p.error ? null : p.raw); }} decimals={18} symbol="ETH" isNativeGasAsset />}
+        {!watch ? needWatch() : <AmountInput value={text} onChange={(t, p) => { setText(t); setRaw(p.error ? null : p.raw); }} decimals={18} symbol="ETH" symbolIcon={<TokenMark chainId={d.l2ChainId} address="native" symbol="ETH" name="Ether" size={22} />} isNativeGasAsset />}
         {err ? <Note tone="signal">{err}</Note> : null}
         <div className="x-actions">
           <Button variant="ink" arrow disabled={!watch || !raw || s.profile.demo} onClick={() => void prepare()}>
@@ -918,7 +977,7 @@ function DepositEthForm({ d, watch, demo }: { d: CanonicalBridgeDeployment; watc
     <Section title={`Bring ETH from ${cname(d.l1ChainId)}`}>
       {!watch ? needWatch() : (
         <>
-          <AmountInput value={text} onChange={(t, p) => { setText(t); setRaw(p.error ? null : p.raw); }} decimals={18} symbol="ETH" isNativeGasAsset {...(acct.status === 'ok' ? { balance: acct.data.wei } : {})} />
+          <AmountInput value={text} onChange={(t, p) => { setText(t); setRaw(p.error ? null : p.raw); }} decimals={18} symbol="ETH" symbolIcon={<TokenMark chainId={d.l1ChainId} address="native" symbol="ETH" name="Ether" size={22} />} isNativeGasAsset {...(acct.status === 'ok' ? { balance: acct.data.wei } : {})} />
           <p className="x-fine">Balance on {cname(d.l1ChainId)}: {acct.status === 'ok' ? `${fmt(acct.data.wei, 18, 8)} ETH · ${acct.data.provider}` : acct.status === 'error' ? 'unavailable' : 'loading…'}. It arrives at the same address on {cname(d.l2ChainId)}. To bring other tokens, use the Omega website.</p>
         </>
       )}
@@ -982,7 +1041,7 @@ function TrackWithdrawal({ d, watch, demo }: { d: CanonicalBridgeDeployment; wat
                   <Button variant="ink" arrow disabled={demo} onClick={() => void claim(st.call, st.message.destination, st.message.callvalue)}>
                     Review claim
                   </Button>
-                  <p className="x-fine">We built the claim and checked it. You sign it on {cname(d.l1ChainId)} through the Omega website.</p>
+                  <p className="x-fine">We built the claim and checked it. You sign it on {cname(d.l1ChainId)} with your Omega wallet here, or with your own wallet on the Omega website.</p>
                 </div>
               ) : null}
               {st.kind === 'claimed' ? <p className="x-fine">Already claimed.</p> : null}

@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID_NOT_SET.tech.omegavault.app"],
+        "components": [
+          { "/": "/app/*", "comment": "Omega Wallet links: /app/<route> only (apps/mobile/src/lib/deeplink.ts). Replace APPLE_TEAM_ID_NOT_SET with the Apple Developer Team ID before switching links on." }
+        ]
+      }
+    ]
+  }
+}

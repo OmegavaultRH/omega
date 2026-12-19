@@ -36,8 +36,8 @@ export function assessRecipient(raw: string, opts: { addressBook: readonly Addre
       out.substitution = { copied: copied.address, pasted: input.address, samePrefixSuffix };
       messages.push(
         samePrefixSuffix
-          ? 'The pasted address starts and ends like the one OMEGA copied, but the middle is different. Your clipboard may have been altered.'
-          : 'The pasted address is not the one OMEGA copied for you. Check where it came from.',
+          ? 'The pasted address starts and ends like the one Omega Wallet copied, but the middle is different. Your clipboard may have been altered.'
+          : 'The pasted address is not the one Omega Wallet copied for you. Check where it came from.',
       );
       level = 'block';
     }

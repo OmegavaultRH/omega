@@ -1,4 +1,4 @@
-# OMEGA mobile (iOS + Android)
+# Omega Wallet: the mobile app (iOS + Android)
 
 Status: **Coming soon** (store release). Connecting another wallet app (WalletConnect) is not available in the phone app; WalletConnect is live only in the web app. The app is written and type-checks. The JS bundles compile to Hermes bytecode for both platforms (`npx expo export`, checked 2026-12-17). Sends and swaps are signed on the phone; swaps go through the Omega swap contract (OmegaSwapRouter) with the same shared builder and calldata check as the extension (`src/lib/omegaRouterSwap.ts`).
 
@@ -14,7 +14,7 @@ Standalone Expo project: Expo SDK 58.1.3, React Native 0.88.2, React 19.3, expo-
 cd apps/mobile
 npm install                 # one install, ~640 MB node_modules
 npm run typecheck           # tsc --noEmit
-npm test                    # vitest: deep links, pairing, clipboard, lock timer, job store, redaction, crypto runtime, bridge routes, HoodLock plans, swap comparison, stealth, receive codes
+npm test                    # vitest: store config (ids, icons, EAS, link switch), store build (hidden token promotion and teasers, availability override, privacy policy link, app name), deep links, pairing, clipboard, lock timer, job store, redaction, crypto runtime, bridge routes (Relay fee contract), HoodLock plans, swap comparison, sends (Omega send contract), stealth, receive codes, vault (create, activate, withdraw, recovery, backup words; fork test)
 npm run export:ios          # Hermes bytecode bundle → dist-ios/
 npm run export:android      # Hermes bytecode bundle → dist-android/
 npm run export:web          # web PREVIEW only → dist-web/
@@ -24,19 +24,77 @@ node scripts/shots.mjs      # screenshots of the web preview → shots/  (needs 
 `npx expo start` works with a development build (below). Expo Go is not supported: the app needs `expo-secure-store`
 options, fonts and permissions that are configured at build time.
 
-## Build a binary (needs a Mac with Xcode, or the Android SDK, or EAS)
+## App identity
 
-No `eas.json` is committed, because no Expo account or Apple/Google team has been approved. With approval:
+| | |
+| --- | --- |
+| Store name | **Omega Wallet** (App Store and Google Play) |
+| iOS bundle id / Android package | `tech.omegavault.app` (both; it cannot change after the first upload) |
+| Version | `1.0.0`, iOS build `1`, Android versionCode `1` (`app.json`) |
+| URL scheme | `omega://` (allowlisted routes only, `src/lib/deeplink.ts`) |
+| Icons | `assets/icon.png` (1024×1024, no alpha), `assets/adaptive-icon*.png`, `assets/splash-icon*.png`. Regenerate with `node scripts/gen-app-icons.mjs`; they are drawn from the official mark in `packages/design/src/glass/mark.ts`. |
+
+`test/storeConfig.test.ts` checks the ids, the icon formats, the EAS profiles (no secrets) and the link switch below.
+
+## Build a binary (needs a Mac with Xcode, or the Android SDK, or EAS)
 
 ```sh
 npx expo prebuild                       # generates ios/ and android/ (git-ignored)
 npx expo run:ios --device               # local dev client on a physical iPhone (Xcode version per Expo SDK 58 docs)
 npx expo run:android --device           # local dev client on a physical Android phone (Android SDK + JDK per Expo SDK 58 docs)
-# or, with an EAS project:
-npx eas build --profile development --platform ios|android
 ```
 
-Development bundle id: `space.omega.mobile.dev` (iOS and Android). Universal links and app links use the omegavault.tech domain; they are switched on together with the AASA / assetlinks files and the https link allowlist (`associatedDomains` and the allowlist are empty in this build).
+Or the manual GitHub workflow (`.github/workflows/mobile-build.yml`), or EAS with `eas.json`:
+
+| Profile | What you get | Command |
+| --- | --- | --- |
+| `development` | Dev client (`expo-dev-client`), internal install: Android APK, iOS ad hoc for registered iPhones | `npx eas-cli build --profile development --platform ios\|android` |
+| `development-simulator` | Same, as an iOS Simulator build | `npx eas-cli build --profile development-simulator --platform ios` |
+| `preview` | Release build for testers: Android APK, iOS ad hoc | `npx eas-cli build --profile preview --platform ios\|android` |
+| `production` | Store build: Android AAB, iOS App Store; build number raised automatically (`autoIncrement`, remote version source) | `npx eas-cli build --profile production --platform ios\|android` |
+
+Then `npx eas-cli submit --profile production --platform ios|android`. The dev launcher is compiled out of release
+builds and its Info.plist keys are removed by its own Release build phase.
+
+### What the founder fills in (never in the repo)
+
+1. **Expo account**: create an organization on expo.dev, then `cd apps/mobile && npx eas-cli init`. This writes
+   `extra.eas.projectId` and `owner` into `app.json`: commit that change (they are ids, not secrets).
+2. **Version numbers**: `appVersionSource` is `remote`, so EAS keeps the build counters. Before the first EAS store build
+   run `npx eas-cli build:version:set` for each platform (start at 1). Upload to a store from one pipeline only (EAS or
+   the GitHub workflow), or the build numbers collide.
+3. **Apple**: Apple Developer Program enrolled **as an organization** (crypto wallets, App Review 3.1.5). Register the
+   bundle id `tech.omegavault.app`, create the App Store Connect app "Omega Wallet" (SKU e.g. `omega-wallet-ios`). On the
+   first `eas build`/`eas submit` EAS asks for the Apple login and manages certificates and profiles. For non-interactive
+   submits, add `ascAppId` (App Store Connect → App Information → Apple ID) and `appleTeamId` to `submit.production.ios`
+   in `eas.json`; both are ids, not secrets.
+4. **Google Play**: create the app "Omega Wallet" in Play Console with package `tech.omegavault.app`. Create a Google Cloud
+   service account with Play Console access ("Release" permissions), download its JSON key to
+   `apps/mobile/.secrets/play-service-account.json` (git-ignored; never commit it). The first AAB must be uploaded by hand
+   once (Play rule); after that `eas submit` uploads to the internal track as a draft.
+5. **Store text and answers**: `store/metadata.md`, `store/privacy-label.md`, `store/review-checklist.md`.
+
+### Universal links / app links (off in 1.0.0)
+
+The app accepts `https://<host>/app/<route>` only for hosts in `VERIFIED_LINK_HOSTS` (`src/lib/deeplink.ts`, empty).
+The site files are ready with placeholders:
+
+- `apps/web/public/.well-known/apple-app-site-association` and `assetlinks.json` (app.omegavault.tech)
+- `apps/marketing/public/.well-known/…` (omegavault.tech)
+- `infra/vercel/omega-app/vercel.json` and `infra/vercel/omega/vercel.json` serve both as `application/json`. Files that
+  exist are served before the web app's SPA rewrite, so the rewrite does not swallow them.
+
+Switch on all at once, in one change:
+
+1. Replace `APPLE_TEAM_ID_NOT_SET` with the Apple Team ID (developer.apple.com → Membership) in both AASA files.
+2. Replace `PLAY_APP_SIGNING_SHA256_NOT_SET` with the **app signing** key SHA-256 from Play Console → Test and release →
+   App integrity (not the upload key) in both `assetlinks.json` files.
+3. `app.json`: `ios.associatedDomains` → `["applinks:app.omegavault.tech", "applinks:omegavault.tech"]`, and an
+   `android.intentFilters` entry with `"autoVerify": true`, action `VIEW`, categories `BROWSABLE` and `DEFAULT`, data
+   `{ "scheme": "https", "host": "<host>", "pathPrefix": "/app/" }` for each host.
+4. `src/lib/deeplink.ts`: `VERIFIED_LINK_HOSTS = ['app.omegavault.tech', 'omegavault.tech']`, and extend the link tests.
+5. Deploy the sites, check `curl -sI https://app.omegavault.tech/.well-known/apple-app-site-association` shows
+   `content-type: application/json`, then build. `test/storeConfig.test.ts` fails while only part of this is done.
 
 ## Shared packages (Metro)
 
@@ -88,23 +146,43 @@ Same design as the extension's built-in wallet, adapted to the phone (`src/walle
 
 ## What is real, what is not
 
+### Store build switches
+
+`src/lib/storeBuild.ts` is the one place that says what the App Store / Google Play build leaves out, checked by
+`test/storeBuild.test.ts`:
+
+- `STORE_BUILD_HIDES_TOKEN_PROMOTION`: no "Buy $OMEGA" button, no Pons link, no earnings or fee-share text, no $OMEGA
+  prefilled in HoodLock (Apple 3.1.5(iv), Play blockchain content).
+- `STORE_BUILD_HIDES_UNFINISHED`: no "Coming soon" buttons or tabs (Apple 2.1): Privacy tab, Private send, private receive
+  code, WalletConnect, notifications, the official-bridge send button and demo-only approve buttons.
+- `STORE_BUILD_READY_ON_PHONE`: features built and tested in this app (phone wallet sends and swaps, vault, recovery,
+  pairing, partner bridges, HoodLock, stealth addresses) show as available, although the shared registry keeps
+  `mobile-wallet-send` at "Coming soon" for the website and extension until the app is in the stores. Each entry names
+  its screen and test.
+- `PRIVACY_POLICY_URL`, `TERMS_URL`: linked from Settings and the onboarding footer (Apple 5.1.1(i)).
+
+
 | Area | State |
 | --- | --- |
 | Home | Glass hero with the balance (tabular, hide toggle), vault and wallet split, live chain head (block number polled every 4 s), quick actions, the honest status line with its next step, assets read at one block (ETH, USDG, WETH), shortcuts with registry availability, recent activity. States: welcome (no wallet), demo, own wallet, watched address, loading, error (never shown as zero), risk. |
 | Watch address | **Live**: balance, HoodLock locks and approvals via `@omega/chain` on 4663. EIP-55 checks. Failed reads show `unknown`, never 0. |
-| Device key | **Launching soon** (opens with vaults): ML-DSA-65 created on the phone, sealed in an OMGK container, wrapped and stored with expo-secure-store (biometrics optional). Unlock and lock timers. |
-| Recovery kit | **Launching soon** (opens with vaults): separate ML-DSA-65 key, Argon2id 256 MiB t=4, encrypted kit as a QR code, verify without revealing. |
-| Vault creation / deposit / send | **Launching soon** on the phone: payloads and receipts are built and reviewed; submit is disabled in the app. Vaults are Live on Robinhood Chain and are created on the website. |
-| Pairing | **Launching soon** (opens with vaults): QR offer, proof of possession, matching 6-digit code on both screens, expiry countdown, single-use session, animated response frames, camera on both sides. Tested in unit tests only. |
+| Device key | **Live** in the store build: ML-DSA-65 created on the phone, sealed in an OMGK container, wrapped and stored with expo-secure-store (biometrics optional). Unlock and lock timers. |
+| Vault backup | **Live**: 24 words, either the wallet's own words or 24 new words, checked before the vault is set up (shared `@omega/security` code). Older vaults may still use a recovery kit file. |
+| Vault creation | **Live**: set-up signs both proofs on the phone and keeps them; one tap on "Activate vault" sends the `createVault` call from the built-in wallet after a read-back and a test run (no Omega fee). A recovery wait of None is offered only on `vaultFactoryV2`; any known factory counts as genuine. |
+| Vault withdraw | **Live** (Your vault): signed by this phone's key, sent by the built-in wallet after the shared review. The Omega fee comes out of the amount typed (a second signed transfer), so Max works. |
+| Vault recovery | **Live**: start a recovery with the 24 words on a new phone, countdown on Your vault, cancel from a linked phone, finish after the wait; "New backup words" replaces the backup (the old words stop working). |
+| Vault deposit | Put ETH in by sending it to the vault address from any wallet. The demo deposit and demo vault send are labeled demo and send nothing. |
+| Pairing | **Live**: QR offer, proof of possession, matching 6-digit code on both screens, expiry countdown, single-use session, animated response frames, camera on both sides. A linked phone approves and removes devices after the same review. |
 | Approvals | Scan of spending permissions. Revoke builds `approve(spender, 0)` / `setApprovalForAll(false)` and signs it with the built-in wallet after a review. |
 | Swap | Live read-only quote (Uniswap v3 QuoterV2 on 4663): min received, fees, expiry. Compared with Uniswap v4, KyberSwap and ParaSwap, which are **quotes only** (never prepared for signing). The built-in wallet signs the swap through the Omega swap contract (`OmegaSwapRouter`, `src/lib/omegaRouterSwap.ts`; exact-amount approval first when paying with a token); "Continue on the Omega website" stays as a second option. |
-| Bridge | Canonical vs Across vs Relay compared (amount received, fee, time, trust model). A partner deposit is built (Across) or accepted (Relay) and decoded and checked against the request; one failed check blocks the hand-off. Canonical withdrawals: claim status read from both chains, claim built from a checked Outbox proof. Canonical deposits: ETH credit and retryable-ticket tracking, manual redeem built if needed. Each step (exact-amount approval, deposit, claim on Ethereum, redeem) is signed with the built-in wallet after its review. |
-| Privacy | **Coming soon**: pool choice (incl. Quantum Privacy Pools), visibility table, shielded actions (swap, private send, bridge out) with what stays public, receive-code inspection (omega-rc2), note inspection. The pools are Live on Robinhood Chain and used on the website (app.omegavault.tech/privacy); this app cannot deposit yet. |
+| Bridge | Canonical vs Across vs Relay compared (amount received, fee, time, trust model). A partner deposit is built (Across) or accepted (Relay) and decoded and checked against the request; one failed check blocks the hand-off. Relay goes through the Omega Relay fee contract once it is deployed (the Omega fee on top, shown in the review). Sending with the official bridge is not in the phone app: the store build shows it only for comparison, with no button. Canonical withdrawals: claim status read from both chains, claim built from a checked Outbox proof. Canonical deposits: ETH credit and retryable-ticket tracking, manual redeem built if needed. Each step (exact-amount approval, deposit, claim on Ethereum, redeem) is signed with the built-in wallet after its review. |
+| Send | **Live**: public and stealth sends from the built-in wallet, checked (typos, clipboard swaps, lookalike contacts), simulated and signed after a review. When the send fee is above 0, the send goes through the Omega send contract (exact-amount approval first for a token). |
+| Privacy pools | **Not in the store build**: the Privacy tab, the Private send kind and the private receive code are hidden (`STORE_BUILD_HIDES_UNFINISHED`); an old link to the Privacy tab opens Stealth addresses. The screens stay in the code for a later release. The pools are Live on the website. |
 | Stealth addresses | **Live** (read-only scan on the phone): registered meta-address lookup (ERC-6538, read-only) with QR, key setup signed by the built-in wallet (EIP-712, on the phone), optional registry publish, stealth sends (payment + announcement) from the Send tab, read-only scan of every announcement matched on the phone with the viewing key. Demo uses synthetic keys in memory only. |
 | HoodLock | **Live** (per `@omega/domain`): lock / extend / withdraw on HoodLock's own locker. Fee, allowance and balances read at one block, eth_call simulation, independent decode, exact-amount approvals, exact terms printed. Each step is signed with the built-in wallet. |
-| Rewards & proof | HoodLock locks for the watched address. $OMEGA launches on Pons. "Where the money goes" reads the live public API (api.omegavault.tech /v1/revenue/summary) and shows an empty state when the API reports no fees. |
+| Your HoodLock locks (`/rewards`) | HoodLock locks for the watched address and the way to lock, extend or take out. The store build hides the $OMEGA purchase, the Pons link, the earnings and fee-split text, and does not fetch the revenue summary (`STORE_BUILD_HIDES_TOKEN_PROMOTION`). |
 | Activity | Persisted jobs (schema-checked, sensitive text refused), redacted by default, survive restart. |
-| Profile | Lock and session timeouts, biometrics (only if hardware is present), motion and haptics, notification preference (no notification module is shipped), chains, version, diagnostics preview with secret scan, local wipe with typed confirmation. |
+| Settings | Lock and session timeouts, biometrics (only if hardware is present), motion and haptics, chains, app name and version, diagnostics preview with secret scan, Privacy policy and Terms links (also in the onboarding footer), local wipe with typed confirmation. The notification switches are hidden in the store build (no notification module is shipped). |
 | Missions | Factual checklist from `@omega/domain`; no points or rewards. |
 
 **Demo mode** uses synthetic, visibly patterned addresses (`src/lib/demoAddresses.ts`), labeled "demo address". It never uses a real protocol, token or locker address.
@@ -149,9 +227,9 @@ Before any "works on phone" claim:
 ## Layout
 
 ```
-app/            expo-router screens ((tabs)/ = Home · Swap · Send (move) · Privacy · More)
+app/            expo-router screens ((tabs)/ = Home · Swap · Send (move) · More; the Privacy tab file stays but the store build hides it)
 src/core/       RN-SVG Core + model
-src/lib/        pure logic with tests (deeplink, pairingFlow, clipboard, lockTimer, jobStore, redaction, vaultSetup, qr)
+src/lib/        pure logic with tests (deeplink, pairingFlow, clipboard, lockTimer, jobStore, redaction, vaultSetup, qr); storeBuild.ts holds every store-build switch
 src/platform/   polyfills, secure storage, biometrics, haptics, screen capture
 src/state/      persisted app state (zod-validated)
 src/ui/         printed UI kit (stamps, rules, receipts, quick strip)

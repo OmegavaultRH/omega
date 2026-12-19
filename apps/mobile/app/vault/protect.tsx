@@ -3,7 +3,7 @@ import { phoneAvailability } from '../../src/lib/phoneAvailability';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { parseUnits, AmountError, getFeature } from '@omega/domain';
-import { omegaDeployment } from '@omega/chain';
+import { phoneVaultFactory } from '../../src/vault/phoneVault';
 import { formatFixed } from '@omega/design/geometry';
 import { useApp } from '../../src/state/store';
 import { demoState } from '../../src/lib/demo';
@@ -30,9 +30,8 @@ export default function Protect() {
           <View style={{ gap: space[2] }}>
             {[
               ['A key on this phone', !!vault],
-              ['Recovery kit created', !!recovery],
-              ['Recovery kit checked', !!recovery?.verifiedAt],
-              ['Vaults live on the network', !!omegaDeployment(4663, 'vaultFactory')],
+              ['Backup words set (24 words)', !!vault?.create || !!vault?.address || !!recovery?.verifiedAt],
+              ['Vaults live on the network', !!phoneVaultFactory()],
               ['A wallet on this phone to send from', !!wallet],
             ].map(([label, ok]) => (
               <View key={String(label)} style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
@@ -47,10 +46,11 @@ export default function Protect() {
             ))}
           </View>
         </Section>
-        <Note tone="dotted">Sending money to a normal address doesn't protect it. Only a vault, controlled by your device key, does. Vaults are live on the Omega website. Creating one from the phone comes with the app's store release; a phone linked to a vault can already approve its withdrawals, devices and recovery steps.</Note>
+        <Note tone="dotted">Sending money to a normal address doesn't protect it. Only a vault, controlled by your device key, does. Create one on this phone: your phone's key controls it and 24 words back it up. A phone linked to a vault approves its withdrawals, devices and recovery steps.</Note>
         {vault?.address ? <Btn label="Open your vault on this phone" onPress={() => router.push('/vault/manage')} /> : null}
         {!vault ? <Btn label="Create vault key" onPress={() => router.replace('/vault/create')} /> : null}
-        {!vault ? <Btn kind="secondary" label="Recover a vault with my kit" onPress={() => router.push('/vault/recover')} /> : null}
+        {vault && !vault.address ? <Btn label="Create your vault" onPress={() => router.push('/vault/create')} /> : null}
+        {!vault ? <Btn kind="secondary" label="Recover a vault" onPress={() => router.push('/vault/recover')} /> : null}
         <Btn kind="secondary" label="Try it with demo numbers" onPress={() => router.push('/?scenario=demo')} />
       </Screen>
     );
@@ -113,7 +113,7 @@ export default function Protect() {
               { label: 'Wallet after', value: `${formatFixed(demo.wallet.ethRaw - raw, 18, 4).text} ETH (minus network fee)` },
               { label: 'Vault after (once confirmed)', value: `${formatFixed(demo.vault.ethRaw + raw, 18, 4).text} ETH` },
               { label: 'Network fee', value: 'Estimated by your wallet' },
-              { label: 'OMEGA fee', value: 'None' },
+              { label: 'Omega fee', value: 'None' },
               { label: 'Approved with', value: 'Your normal wallet' },
             ]}
           >
@@ -123,7 +123,7 @@ export default function Protect() {
             </View>
           </Receipt>
           <Note tone="dotted">Your vault balance only changes once the deposit is confirmed. Until then it's shown striped, as waiting.</Note>
-          <Btn label="Sign in wallet" disabled hint="Demo only: nothing is sent. Deposits work on the Omega website; on the phone they're coming soon." />
+          <Note tone="dotted" title="Demo: nothing is sent">With your own vault, you put ETH in by sending it to the vault's address from your wallet. Open Your vault to see its address.</Note>
           <Btn kind="secondary" label="Change amount" onPress={() => setReview(false)} />
         </>
       ) : null}

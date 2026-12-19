@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatFixed } from '@omega/design/geometry';
 import { getFeature, type FeatureId } from '@omega/domain';
 import { phoneAvailability } from '../../src/lib/phoneAvailability';
+import { APP_NAME, STORE_BUILD_HIDES_UNFINISHED } from '../../src/lib/storeBuild';
 import { setDemo, setPrefs, useApp } from '../../src/state/store';
 import { useCoreModel } from '../../src/core/model';
 import { readPortfolio, readWatchedBalance, useChainHead, useLoad } from '../../src/chain/reads';
@@ -103,7 +104,7 @@ export default function Home() {
           <Rise>
             <Card hero style={{ alignItems: 'center', paddingVertical: space[8], gap: space[3] }}>
               <OmegaBlocks size={84} assemble />
-              <Text style={[gType('display'), { color: g.text, textAlign: 'center', marginTop: space[2] }]}>Welcome to OMEGA</Text>
+              <Text style={[gType('display'), { color: g.text, textAlign: 'center', marginTop: space[2] }]}>Welcome to {APP_NAME}</Text>
               <Text style={[gType('callout'), { color: g.text2, textAlign: 'center', maxWidth: 300 }]}>A wallet that checks every transaction before you sign, on Robinhood Chain.</Text>
             </Card>
           </Rise>
@@ -223,7 +224,7 @@ export default function Home() {
         <Rise index={4} style={{ gap: space[2] }}>
           <SectionHeader label="Explore" action="All" onAction={() => router.push('/more')} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
-            <Tile icon="privacy" title="Privacy" feature="stealth-addresses" onPress={() => router.push('/privacy')} />
+            <Tile icon={STORE_BUILD_HIDES_UNFINISHED ? 'stealth' : 'privacy'} title={STORE_BUILD_HIDES_UNFINISHED ? 'Stealth addresses' : 'Privacy'} feature="stealth-addresses" onPress={() => router.push(STORE_BUILD_HIDES_UNFINISHED ? '/stealth' : '/privacy')} />
             <Tile icon="vault" title="Quantum vault" feature="pq-vault" onPress={() => router.push('/vault/create')} />
             <Tile icon="lock" title="HoodLock" feature="hoodlock-actions" onPress={() => router.push('/hoodlock')} />
             <Tile icon="shield" title="Security" feature="allowance-review" onPress={() => router.push('/security')} dot={!!riskN} />

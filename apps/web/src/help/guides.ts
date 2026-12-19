@@ -7,6 +7,7 @@
  */
 import { OMEGA_TOKEN_PAGE, omegaScamWarning, omegaToken } from '@omega/domain';
 import type { IconName } from '../glass/icons.tsx';
+import { TRANSPARENCY_PAGE_OPEN } from '../app/pageFlags.ts';
 
 /** Set once $OMEGA has launched (OMEGA_TOKEN[4663] in @omega/domain): the token lines below flip with it. */
 const OMEGA = omegaToken();
@@ -400,7 +401,7 @@ before taking money out makes you harder to spot.
     summary: 'What OMEGA charges, what is free, and where the fees go.',
     icon: 'fees',
     group: 'know',
-    open: { to: '/transparency', label: 'See where fees go' },
+    ...(TRANSPARENCY_PAGE_OPEN ? { open: { to: '/transparency', label: 'See where fees go' } } : {}),
     body: `
 ## Free
 
@@ -436,9 +437,7 @@ and ordinary sends have **no Omega fee**.
 | 40% | Buying and burning \`$LOCK\` (HoodLock's token) |
 | 50% | People who lock \`$OMEGA\` on HoodLock (once rewards start) |
 | 10% | The team and running costs |
-
-You can follow it live on [Transparency](/transparency).
-`,
+${TRANSPARENCY_PAGE_OPEN ? '\nYou can follow it live on [Transparency](/transparency).\n' : ''}`,
   },
   {
     slug: 'troubleshooting',

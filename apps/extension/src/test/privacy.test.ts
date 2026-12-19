@@ -3,7 +3,7 @@ import { keccak256 } from 'viem';
 import { stealthKeysFromSecrets, viewerOf } from '@omega/crypto';
 import { formatReceiveCode, parseReceiveCode as sdkParse } from '../../../../packages/sdk/src/shielded.ts';
 import { formatScanKey } from '../../../../packages/sdk/src/scanKey.ts';
-import { parsePrivateDestination, parseReceiveCode, parseScanKey, stealthJobs, webPrivacyUrl, webSendUrl } from '../ui/lib/privacy.ts';
+import { parsePrivateDestination, parseReceiveCode, parseScanKey, stealthJobs, encodeRouteText, decodeRouteText } from '../ui/lib/privacy.ts';
 
 // Synthetic values only.
 const POOL = '0x00000000000000000000000000000000000a0011';
@@ -28,12 +28,12 @@ describe('extension private payments', () => {
     expect(parsePrivateDestination('hello', 4663)).toMatchObject({ kind: 'invalid' });
     expect(parsePrivateDestination('x'.repeat(500), 4663)).toMatchObject({ kind: 'invalid' });
   });
-  it('hands receive codes to the web app in the fragment only', () => {
-    const u = webSendUrl('http://127.0.0.1:4317/anything?q=1', code);
-    expect(u.startsWith('http://127.0.0.1:4317/privacy#send=')).toBe(true);
-    expect(new URL(u).search).toBe('');
-    expect(decodeURIComponent(u.split('#send=')[1]!)).toBe(code);
-    expect(webPrivacyUrl('http://127.0.0.1:4317', 'receive')).toBe('http://127.0.0.1:4317/privacy#tab=receive');
+  it('hands a receive code from the popup to the full page inside the route (base64url, round trip)', () => {
+    const p = encodeRouteText(code);
+    expect(p).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(decodeRouteText(p)).toBe(code);
+    expect(decodeRouteText('not/valid')).toBeNull();
+    expect(decodeRouteText('x'.repeat(1300))).toBeNull();
   });
   it('scanning key parser mirrors the SDK format (view-only)', () => {
     const v = parseScanKey(formatScanKey(viewerOf(keys)));

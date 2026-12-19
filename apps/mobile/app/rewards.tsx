@@ -6,6 +6,7 @@ import { formatFixed } from '@omega/design/geometry';
 import { HOODLOCK_DEPLOYMENTS, explorerAddressUrl } from '@omega/chain';
 import { getFeature, OMEGA_TOKEN_TEXT, omegaToken, ponsTokenUrl } from '@omega/domain';
 import { webSwapUrl } from '../src/lib/anyToken';
+import { APP_NAME, STORE_BUILD_HIDES_TOKEN_PROMOTION } from '../src/lib/storeBuild';
 import { setState, useApp } from '../src/state/store';
 import { readLocks, readTransparencySummary, useLoad, API_BASE } from '../src/chain/reads';
 import { useTheme, space } from '../src/theme';
@@ -22,15 +23,17 @@ export default function Rewards() {
   const mode = useApp((s) => s.mode);
   const watched = useApp((s) => s.watch);
   const [locks, reloadLocks] = useLoad(mode === 'watch' && watched ? `locks-${watched.address}` : null, () => readLocks(watched!.address as `0x${string}`));
-  const [api, reloadApi] = useLoad('api', () => readTransparencySummary());
-  const token = getFeature('omega-token');
+  const [api, reloadApi] = useLoad(STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : 'api', () => readTransparencySummary());
   const omega = omegaToken(4663);
   const [copied, setCopied] = useState(false);
   const now = BigInt(Math.floor(Date.now() / 1000));
 
   return (
-    <Screen title="Rewards & proof" kicker="LOCK $OMEGA · WEEKLY REWARDS · WHERE THE MONEY GOES">
-      <Section label="GET $OMEGA" n="00" right={<AvailabilityTag state={omega ? 'Live' : token.availability} />}>
+    <Screen {...(STORE_BUILD_HIDES_TOKEN_PROMOTION ? { title: 'Your HoodLock locks', kicker: 'LOCKS HELD BY THE ADDRESS YOU LOOK AT' } : { title: 'Rewards & proof', kicker: 'LOCK $OMEGA · WEEKLY REWARDS · WHERE THE MONEY GOES' })}>
+      {/* Store build: no token purchase, no earnings or fee-share text (src/lib/storeBuild.ts). */}
+      {STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : (
+      <>
+      <Section label="GET $OMEGA" n="00" right={<AvailabilityTag state={omega ? 'Live' : getFeature('omega-token').availability} />}>
         {omega ? (
           <View style={{ gap: space[3] }}>
             <AddressBlock label="OFFICIAL $OMEGA ADDRESS" address={omega.address} />
@@ -38,7 +41,7 @@ export default function Rewards() {
             <Btn
               kind="secondary"
               label={copied ? 'Copied' : 'Copy address'}
-              hint="If you later paste a different address, OMEGA will warn you."
+              hint={`If you later paste a different address, ${APP_NAME} will warn you.`}
               onPress={async () => {
                 await Clipboard.setStringAsync(omega.address);
                 setState({ lastCopiedByApp: omega.address }, false);
@@ -55,10 +58,12 @@ export default function Rewards() {
       </Section>
 
       <Section label="WHO EARNS" n="01" right={<AvailabilityTag state={getFeature('weekly-rewards').availability} />}>
-        <T role="bodySm">{OMEGA_TOKEN_TEXT.earn} Paid out every week once rewards start. {token.availabilityText} {omega ? OMEGA_TOKEN_TEXT.noEarningsYet : 'So nobody can earn yet, and nothing has been paid or estimated.'}</T>
+        <T role="bodySm">{OMEGA_TOKEN_TEXT.earn} Paid out every week once rewards start. {getFeature('omega-token').availabilityText} {omega ? OMEGA_TOKEN_TEXT.noEarningsYet : 'So nobody can earn yet, and nothing has been paid or estimated.'}</T>
       </Section>
+      </>
+      )}
 
-      <Section label="YOUR HOODLOCK LOCKS" n="02" right={<AvailabilityTag state={getFeature('hoodlock-read').availability} />}>
+      <Section label="YOUR HOODLOCK LOCKS" n={STORE_BUILD_HIDES_TOKEN_PROMOTION ? '01' : '02'} right={<AvailabilityTag state={getFeature('hoodlock-read').availability} />}>
         <Row label="Locker contract" value={short(HOODLOCK_DEPLOYMENTS[4663]!.address)} sub="HoodLock's contract on Robinhood Chain" />
         {mode !== 'watch' || !watched ? (
           <Note tone="dotted">Look up an address to see its HoodLock locks.</Note>
@@ -89,6 +94,8 @@ export default function Rewards() {
         <Btn kind="secondary" label="Lock, lock longer or take out →" hint="We prepare and check each step. Your wallet approves it." onPress={() => router.push('/hoodlock' as never)} />
       </Section>
 
+      {STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : (
+
       <Section label="WHERE THE MONEY GOES" n="03" right={<AvailabilityTag state={getFeature('revenue-split').availability} />}>
         {api.status === 'ok' && api.data.kind === 'empty' ? (
           <View style={{ borderRadius: 20, backgroundColor: c.paperSunk, padding: space[4], gap: space[2], alignItems: 'flex-start' }}>
@@ -115,6 +122,7 @@ export default function Rewards() {
           {SPLIT_LINE}
         </T>
       </Section>
+      )}
     </Screen>
   );
 }

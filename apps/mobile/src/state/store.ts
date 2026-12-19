@@ -29,6 +29,18 @@ export type Prefs = z.infer<typeof PrefsSchema>;
 const hash32 = z.string().regex(/^0x[0-9a-f]{64}$/);
 const addr = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
 
+const hexBytes = z.string().regex(/^0x([0-9a-f]{2})+$/);
+const proof = z.object({ publicKey: hexBytes, signature: hexBytes });
+export const VaultCreateSchema = z.object({
+  factory: z.string().regex(/^0x[0-9a-f]{40}$/),
+  recoveryKeyHash: hash32,
+  recoveryDelay: z.string().regex(/^\d{1,10}$/),
+  userSalt: hash32,
+  challengeHash: hash32,
+  proofs: z.object({ device: proof, recovery: proof }),
+});
+export type VaultCreateRecord = z.infer<typeof VaultCreateSchema>;
+
 const PersistedSchema = z.object({
   v: z.literal(1),
   onboarded: z.boolean().default(false),
@@ -41,10 +53,18 @@ const PersistedSchema = z.object({
       deviceLabel: z.string().max(64),
       createdAt: z.number(),
       kdf: z.string(),
-      recoveryDelayDays: z.number().int().min(2).max(90).default(7),
-      /** The vault this key belongs to (set when the phone is linked or recovers a vault; public). */
+      /** 0 = no waiting time ("None", only on vaultFactoryV2 vaults). */
+      recoveryDelayDays: z.number().int().min(0).max(90).default(7),
+      /** The vault this key belongs to (set when the phone is linked, creates or recovers a vault; public). */
       address: addr.optional(),
       chainId: z.number().int().optional(),
+      /** What brings the vault back: the wallet's own 24 words, 24 separate backup words, or a kit file (older vaults). */
+      backup: z.enum(['wallet', 'words', 'kit']).optional(),
+      /**
+       * The vault set-up made on this phone: the factory inputs and BOTH signed proofs of possession (public data, no
+       * secret). Kept so "Activate vault" builds the same createVault call again with one tap, without the words.
+       */
+      create: VaultCreateSchema.optional(),
     })
     .nullable()
     .default(null),

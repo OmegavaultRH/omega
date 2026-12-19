@@ -4,7 +4,8 @@
  * Synthetic addresses only: no network, no real keys, nothing signed or sent.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { phoneAvailability } from '../src/lib/phoneAvailability';
+import { phoneAvailability, phoneWalletAvailability } from '../src/lib/phoneAvailability';
+import { STORE_BUILD_READY_ON_PHONE } from '../src/lib/storeBuild';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeFunctionData, encodeAbiParameters, erc20Abi, pad, toHex, type Hex } from 'viem';
@@ -224,19 +225,21 @@ describe('labels and wording on screen', () => {
   it('phone-wallet sends and swaps take their label from the mobile-wallet registry entries, never a hard-coded Live', () => {
     const move = code(readFileSync(path.join(ROOT, 'app/(tabs)/move.tsx'), 'utf8'));
     const swap = code(readFileSync(path.join(ROOT, 'app/(tabs)/swap.tsx'), 'utf8'));
-    expect(move).toContain("getFeature('mobile-wallet-send')");
+    expect(move).toContain('phoneSendAvailability');
     expect(move).not.toMatch(/availability: ['"]Live['"]/);
     expect(swap).toContain('<FeatureTag id="mobile-wallet-swap" />');
     expect(swap).not.toContain('<FeatureTag id="public-swap" />');
-    // Inside an app that is itself Coming soon, a phone-wallet action can never be shown as more available than the app.
+    // In the registry, a phone-wallet action is never shown as more available than the app itself.
     const rank = (id: FeatureId) => AVAILABILITY_LABELS.indexOf(getFeature(id).availability);
     for (const id of ['mobile-wallet-send', 'mobile-wallet-swap'] as const) expect(rank(id)).toBeGreaterThanOrEqual(rank('mobile'));
-    // Vaults are Live on the website; on the phone they open with the store release, never shown as more available.
-    expect(phoneAvailability('pq-vault')).toBe(getFeature('mobile-wallet-send').availability);
+    // The store build is the release those entries wait for: the phone wallet and its vault are available in it
+    // (src/lib/storeBuild.ts), never more available than the website's own entry.
+    expect(phoneWalletAvailability()).toBe(STORE_BUILD_READY_ON_PHONE.has('mobile-wallet-send') ? 'Live' : getFeature('mobile-wallet-send').availability);
+    expect(phoneAvailability('pq-vault')).toBe(getFeature('pq-vault').availability);
   });
 
   it('phone vault approvals: labels from the registry, capped like every phone-signed action; every step goes through the shared review', () => {
-    for (const id of ['device-authorization', 'vault-recovery'] as const) expect(phoneAvailability(id)).toBe(getFeature('mobile-wallet-send').availability);
+    for (const id of ['device-authorization', 'vault-recovery'] as const) expect(phoneAvailability(id)).toBe(STORE_BUILD_READY_ON_PHONE.has(id) ? getFeature(id).availability : getFeature('mobile-wallet-send').availability);
     const files = ['app/vault/manage.tsx', 'app/vault/recover.tsx', 'app/devices.tsx', 'app/pair/show.tsx'].map((f) => [f, code(readFileSync(path.join(ROOT, f), 'utf8'))] as const);
     for (const [f, s] of files) {
       expect([f, /phoneAvailability\('(pq-vault|device-authorization|vault-recovery)'\)/.test(s)]).toEqual([f, true]);

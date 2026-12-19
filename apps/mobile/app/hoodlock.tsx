@@ -9,6 +9,7 @@ import { useApp, recordError } from '../src/state/store';
 import { readClient, readLocks, useLoad } from '../src/chain/reads';
 import { checkAddressInput } from '../src/lib/address';
 import { DEMO_ADDR } from '../src/lib/demoAddresses';
+import { STORE_BUILD_HIDES_TOKEN_PROMOTION } from '../src/lib/storeBuild';
 import { liveOmegaFeeText } from '../src/lib/omegaFee';
 import { useOmegaFee } from '../src/chain/omegaFeeLive';
 import { isoUtc, parseUnlockDate, planExtend, planLock, planReady, planWithdraw, type HoodLockPlan } from '../src/lib/hoodlockPlan';
@@ -170,8 +171,9 @@ function LockCard({ lock, busy, onWithdraw, onExtend, demo }: { lock: HoodLock; 
 }
 
 function NewLock({ busy, demo, onReview }: { busy: boolean; demo: boolean; onReview: (token: `0x${string}`, amount: string, date: string) => void }) {
-  // Prefilled with the official $OMEGA once it has launched (packages/domain/src/omegaToken.ts).
-  const [token, setToken] = useState(demo ? DEMO_ADDR.token : (omegaToken(4663)?.address ?? ''));
+  // Prefilled with the official $OMEGA once it has launched (packages/domain/src/omegaToken.ts), except in the store
+  // build, which never suggests a token to lock (src/lib/storeBuild.ts).
+  const [token, setToken] = useState(demo ? DEMO_ADDR.token : STORE_BUILD_HIDES_TOKEN_PROMOTION ? '' : (omegaToken(4663)?.address ?? ''));
   const [amount, setAmount] = useState(demo ? '100' : '');
   const [date, setDate] = useState('');
   const t = checkAddressInput(token);

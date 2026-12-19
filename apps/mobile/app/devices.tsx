@@ -39,7 +39,7 @@ export default function Devices() {
       const a = buildPhoneRevokeAction({ deviceKeyHash: linked.keyHash, revokeKeyHash: t.keyHash, nonce: st.nonce, expiry: st.chainNow + 900n });
       const tx = buildPhoneRevokeTx(linked.chainId, linked.address, a, await phoneSigner({ chainId: linked.chainId, vault: linked.address }, pw)(a));
       setState((s) => ({ devices: s.devices.map((x) => (x.keyHash === t.keyHash ? { ...x, status: 'revoke-prepared' } : x)) }));
-      setReview([{ title: `Remove device “${t.label}”`, tx, checks: checkPhoneRevokeTx(tx, linked.address, { revokeKeyHash: t.keyHash, nonce: st.nonce, signerKeyHash: linked.keyHash }) }]);
+      setReview([{ title: `Remove device “${t.label}”`, tx, checks: checkPhoneRevokeTx(tx, linked.address, { revokeKeyHash: t.keyHash, nonce: st.nonce, signerKeyHash: linked.keyHash, activeDeviceCount: st.activeDeviceCount }) }]);
     } catch (e) {
       recordError(e);
       setErr(e instanceof Error ? (/passphrase|decrypt|auth|tag/i.test(e.message) ? 'Wrong passphrase.' : e.message) : String(e));
@@ -86,7 +86,7 @@ export default function Devices() {
         </Section>
       ) : null}
       <Btn kind="secondary" label={linked ? 'Approve a new device' : 'Link this phone'} onPress={() => router.push(linked ? '/pair/show' : '/pair')} />
-      <Note title="Lost a device?">Remove it from another device you still have. If you have none, use your recovery kit. Recovery has a waiting time, so your devices can cancel a recovery you didn't start.</Note>
+      <Note title="Lost a device?">Remove it from another device you still have. If you have none, recover the vault with your 24 backup words. Recovery has a waiting time, so your devices can cancel a recovery you didn't start.</Note>
     </Screen>
   );
 }

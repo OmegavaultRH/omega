@@ -43,7 +43,7 @@ export default function Recovery() {
           <Section label="WHAT YOU WILL MAKE" n="01">
             <Row label="Recovery key" value="A brand-new key (ML-DSA-65)" sub="Separate from this phone's key and from any wallet phrase" />
             <Row label="Kit" value="Locked file or printed code" sub="Slow to unlock on purpose, so guessing is hard (Argon2id 256 MiB, t=4)" />
-            <Row label="Passphrase" value="Written separately, on paper" sub="Never stored by OMEGA, never in a code or link" last />
+            <Row label="Passphrase" value="Written separately, on paper" sub="Never stored by Omega Wallet, never in a code or link" last />
           </Section>
           <Section label="HOW RECOVERY WORKS" n="02">
             <Row label="Start" value="From your kit, on the Omega website or on this phone" mono={false} sub="Your kit names a new device key for the vault" />
@@ -118,7 +118,7 @@ export default function Recovery() {
       {step === 'verify' ? (
         <>
           <Section label="CHECK IT WORKS" n="02">
-            <T role="bodySm">Type your recovery passphrase. OMEGA opens the kit for a moment, checks it's the right key, then wipes it. Nothing is signed or sent.</T>
+            <T role="bodySm">Type your recovery passphrase. Omega Wallet opens the kit for a moment, checks it's the right key, then wipes it. Nothing is signed or sent.</T>
             {!kit.current ? <Note tone="dotted">The kit is gone from this screen (we never save it). To check a printed kit you'd scan it with the camera on a real phone. Here you can check it right after creating it.</Note> : null}
             <Field label="RECOVERY PASSPHRASE" value={verifyPass} onChangeText={setVerifyPass} secureTextEntry autoComplete="off" importantForAutofill="no" />
             <Btn

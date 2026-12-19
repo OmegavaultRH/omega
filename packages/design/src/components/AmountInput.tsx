@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AmountError, maxWithGasReserve, parseUnits, type AmountErrorCode, type AmountLocale } from '@omega/domain/amount';
 import { formatFixed } from '../core/geometry.ts';
 import { Field } from './Field.tsx';
@@ -60,13 +60,15 @@ export interface AmountInputProps {
   disabled?: boolean;
   id?: string;
   className?: string;
+  /** Optional picture shown before the symbol (a token logo). Display only. */
+  symbolIcon?: ReactNode;
 }
 
 /**
  * Amount entry. Strict parsing (no exponents, no silent rounding, explicit locale). Max keeps the gas reserve
  * back for the native asset and says so. Errors are printed inline.
  */
-export function AmountInput({ label = 'Amount', reserveHint = true, value, onChange, decimals, symbol, locale = 'en', balance, gasReserve = 0n, isNativeGasAsset = false, fiat, disabled, id, className }: AmountInputProps) {
+export function AmountInput({ label = 'Amount', reserveHint = true, value, onChange, decimals, symbol, locale = 'en', balance, gasReserve = 0n, isNativeGasAsset = false, fiat, disabled, id, className, symbolIcon }: AmountInputProps) {
   const parsed = useMemo(
     () => parseAmountInput(value, decimals, { locale, ...(balance !== undefined ? { balance } : {}), gasReserve, isNativeGasAsset }),
     [value, decimals, locale, balance, gasReserve, isNativeGasAsset],
@@ -118,7 +120,7 @@ export function AmountInput({ label = 'Amount', reserveHint = true, value, onCha
             disabled={disabled}
             onChange={(e) => emit(e.target.value, parseAmountInput(e.target.value, decimals, { locale, ...(balance !== undefined ? { balance } : {}), gasReserve, isNativeGasAsset }))}
           />
-          <span className="om-amount__sym">{symbol}</span>
+          <span className={cx('om-amount__sym', symbolIcon ? 'has-icon' : undefined)}>{symbolIcon}{symbol}</span>
           <button type="button" className="om-amount__max" onClick={setMax} disabled={disabled || !max || max.spendable === 0n}>
             Max
           </button>

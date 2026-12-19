@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
+import { STORE_BUILD_HIDES_UNFINISHED } from '../../src/lib/storeBuild';
 import { FEE_SCHEDULE, formatFeeBps, getFeature, type FeatureId } from '@omega/domain';
 
 const feeOf = (k: string) => FEE_SCHEDULE.find((f) => f.key === k)!.startingBps;
@@ -84,7 +85,16 @@ function PrivacyHub() {
   );
 }
 
+/**
+ * The store build has no Privacy tab: privacy pools can't be used from the phone, so an old link here opens the
+ * stealth addresses screen, which works (src/lib/storeBuild.ts).
+ */
 export default function Privacy() {
+  if (STORE_BUILD_HIDES_UNFINISHED) return <Redirect href="/stealth" />;
+  return <PrivacyPools />;
+}
+
+function PrivacyPools() {
   const { g } = useTheme();
   const p = useLocalSearchParams<{ step?: string }>();
   const [pool, setPool] = useState<Pool>('omega');

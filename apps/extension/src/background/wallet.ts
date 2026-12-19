@@ -13,8 +13,9 @@
  */
 import { analyzeTransaction, analyzeTypedData, type AddressBookEntry, type AnalysisReport, type TypedDataInput } from '@omega/security';
 import { getReadableChain } from '@omega/chain';
+import { stealthKeysFromWalletSignature, stealthKeysTypedData, viewerOf, wipe, wipeStealthKeys } from '@omega/crypto';
 import { materialDigest } from '@omega/domain';
-import { getAddress, isAddress, keccak256, type Hex } from 'viem';
+import { bytesToHex, getAddress, isAddress, keccak256, type Hex } from 'viem';
 import type { BackgroundApp } from './app.ts';
 import { MAX_CALLDATA_HEX, WALLET_REQUEST_TTL_MS, WALLET_RESULT_TTL_MS, WALLET_SIGN_CHAINS } from '../shared/constants.ts';
 import { MessageError, type PayloadOf, type RequestType } from '../shared/messages.ts';
@@ -26,7 +27,7 @@ import { RpcError, WalletRpc, fillTx, type FetchLike } from '../shared/walletRpc
 
 export const WALLET_INTERNAL_TYPES: ReadonlySet<RequestType> = new Set<RequestType>([
   'wallet.create', 'wallet.import', 'wallet.unlock', 'wallet.lock', 'wallet.revealPhrase', 'wallet.backupVerify', 'wallet.addAccount', 'wallet.importKey',
-  'wallet.selectAccount', 'wallet.renameAccount', 'wallet.remove', 'wallet.connections.list', 'wallet.connections.revoke', 'walletRequest.get', 'walletRequest.decide', 'jobs.signLocal', 'wallet.feeQuote',
+  'wallet.selectAccount', 'wallet.renameAccount', 'wallet.remove', 'wallet.stealthKeys', 'wallet.connections.list', 'wallet.connections.revoke', 'walletRequest.get', 'walletRequest.decide', 'jobs.signLocal', 'wallet.feeQuote',
   'dapp.rpc', 'dapp.poll', 'wc.pair', 'wc.sessions', 'wc.disconnect',
 ]);
 
@@ -251,6 +252,23 @@ export class WalletService {
         const ok = await this.store.backupVerify(answers);
         await this.app.audit('wallet', ok ? 'Recovery phrase backup confirmed' : 'Recovery phrase check did not match');
         return { ok };
+      }
+      case 'wallet.stealthKeys': {
+        if (info.kind !== 'internal') throw new MessageError('forbidden_sender', 'extension pages only');
+        const account = getAddress((p as PayloadOf<'wallet.stealthKeys'>).account);
+        // The typed data is built here from the account alone; withAccount refuses an address this wallet does not hold.
+        const signature = await this.store.withAccount(account, (acct) => acct.signTypedData(stealthKeysTypedData(account) as never));
+        await this.store.touch();
+        const keys = await stealthKeysFromWalletSignature(account, signature);
+        try {
+          const v = viewerOf(keys);
+          const out = { account, viewingKey: bytesToHex(v.viewingKey), spendingPublicKey: bytesToHex(v.spendingPublicKey), metaAddress: keys.stealthMetaAddress };
+          wipe(v.viewingKey);
+          await this.app.audit('wallet', 'Private address keys made on this device (the spending key was not kept)');
+          return out;
+        } finally {
+          wipeStealthKeys(keys);
+        }
       }
       case 'wallet.addAccount': {
         const { label } = p as PayloadOf<'wallet.addAccount'>;

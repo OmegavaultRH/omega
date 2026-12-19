@@ -91,7 +91,7 @@ export function LockPanel({ chainId, owner }: { chainId: number; owner: `0x${str
         ))}
       </div>
       <span className="x-tok__full om-data" data-testid="hl-lock-address">{t.symbol} contract {t.address}</span>
-      <AmountInput label="Amount to lock" value={text} onChange={(v) => setText(v)} decimals={t.decimals} symbol={t.symbol} />
+      <AmountInput label="Amount to lock" value={text} onChange={(v) => setText(v)} decimals={t.decimals} symbol={t.symbol} symbolIcon={<TokenMark chainId={chainId} address={t.address} symbol={t.symbol} name={t.name} size={22} />} />
       <Field label="Unlock (local time)" hint={when !== null ? `${new Date(Number(when) * 1000).toISOString().replace('.000Z', ' UTC')} · nobody can take the tokens out before this, not even you` : 'Pick a date and time'}>
         {(p) => <input {...p} type="datetime-local" className="om-input" value={unlock} onChange={(e) => setUnlock(e.target.value)} />}
       </Field>

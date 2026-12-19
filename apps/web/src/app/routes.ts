@@ -1,3 +1,4 @@
+import { TRANSPARENCY_PAGE_OPEN } from './pageFlags.ts';
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 export interface RouteDef {
@@ -25,7 +26,8 @@ export const ROUTES: readonly RouteDef[] = [
   { path: '/security', title: 'Security', group: 'Check', hint: 'Check who can spend your tokens', nav: true, key: 'X', component: page(() => import('../pages/Security.tsx')) },
   { path: '/activity', title: 'Activity', group: 'Check', hint: 'Everything you sent, newest first', nav: true, component: page(() => import('../pages/Activity.tsx')) },
   { path: '/rewards', title: 'Rewards', group: 'Proof', hint: 'HoodLock locks today; $OMEGA rewards coming soon', nav: true, component: page(() => import('../pages/Rewards.tsx')) },
-  { path: '/transparency', title: 'Transparency', group: 'Proof', hint: 'Where the fees go, no wallet needed', nav: true, component: page(() => import('../pages/Transparency.tsx')) },
+  // Hidden until Omega has users and has earned fees (app/pageFlags.ts).
+  ...(TRANSPARENCY_PAGE_OPEN ? [{ path: '/transparency', title: 'Transparency', group: 'Proof', hint: 'Where the fees go, no wallet needed', nav: true, component: page(() => import('../pages/Transparency.tsx')) } as const] : []),
   { path: '/fees', title: 'Fees', group: 'System', hint: 'Fee table and multisig fee changes (signers only)', nav: false, component: page(() => import('../pages/Fees.tsx')) },
   { path: '/ceremony', title: 'Proof setup', group: 'System', hint: 'Why privacy-pool proofs need no setup ceremony', nav: false, component: page(() => import('../pages/Ceremony.tsx')) },
   { path: '/admin/activate', title: 'Switch on swap routes', group: 'System', hint: 'Switch on Omega swap routes once their public waiting period is over (any wallet)', nav: false, component: page(() => import('../pages/AdminActivate.tsx')) },

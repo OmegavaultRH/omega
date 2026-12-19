@@ -1,25 +1,21 @@
 /**
  * Bridge route comparison (canonical vs Across vs Relay) and canonical-bridge tracking summaries for the mobile Bridge
- * screen. Same rules as the web app (apps/web/src/flows/partnerBridge.ts), rebuilt here because apps do not import
- * each other:
+ * screen. The quotes, the Omega fee per route and the transactions come from the shared planner in @omega/security
+ * (compareRoutes, planAcross, planRelay, partnerSpender), the same code the web app and the extension use, so all
+ * three build identical transactions. This file only maps the shared rows to the phone's plain-language texts:
  *   - quotes are read-only HTTP requests; a provider that fails or names an unpinned contract gets its own row state;
- *   - a partner deposit is built (Across) or accepted (Relay) and then decoded and checked in @omega/security against
- *     what the user asked for. One failed check blocks the hand-off to the wallet.
+ *   - every partner step (an exact-amount approval when needed, then the deposit) is decoded and checked in
+ *     @omega/security against what the user asked for. One failed check blocks the hand-off to the wallet.
  * Nothing here signs or sends.
  */
-import { keccak256 } from 'viem';
 import {
   AcrossTargetMismatchError,
-  bridgeTokenPair,
-  buildAcrossDeposit,
   canonicalBridgeDeployment,
   confirmPeriodSeconds,
   feeChargerFor,
   omegaFeeLine,
   PARTNER_DESTINATIONS,
-  quoteAcross,
-  quoteRelay,
-  RELAY_DEPLOYMENTS,
+  relayFeeWrapperAddress,
   RelayTargetMismatchError,
   type AcrossQuote,
   type DepositItem,
@@ -32,7 +28,18 @@ import {
   type WithdrawalClaimObservation,
   type WithdrawalClaimState,
 } from '@omega/chain';
-import { verifyPartnerDeposit, type PartnerCheck, type PartnerDepositExpectation } from '@omega/security';
+import {
+  acrossRow as sharedAcrossRow,
+  compareRoutes as sharedCompareRoutes,
+  partnerSpender as sharedPartnerSpender,
+  planAcross,
+  planRelay,
+  relayRow as sharedRelayRow,
+  type PartnerCheck,
+  type PartnerStep,
+  type RelayOmegaRoute,
+  type RouteRow as SharedRouteRow,
+} from '@omega/security';
 import type { Material } from '@omega/domain';
 import { FEE_READ_FAILED } from './omegaFee';
 
@@ -53,15 +60,19 @@ export interface RouteRow {
   eta: string;
   /** Expected amount on the destination (same decimals as the input for every offered pair), when known. */
   receive: bigint | null;
-  /** Provider fee in input-token base units; null for canonical (gas only). */
+  /** Middleman fee in input-token base units, including any Omega fee on a fast route; null for canonical (gas only). */
   fee: bigint | null;
   feeText: string;
+  /** Omega fee in input-token base units, as the shared planner computed it (0 = none on this route, null = unknown). */
+  omegaFee: bigint | null;
   /** "Omega fee" line: e.g. "0.10% (0.0001 ETH)" or "None on this route yet." */
   omegaFeeText: string;
   status: 'ok' | 'unavailable' | 'refused';
   reason?: string;
   across?: AcrossQuote;
   relay?: RelayQuote;
+  /** Relay through the Omega Relay contract (deposit Relay was quoted for, the Omega fee on top, the contract). */
+  relayOmega?: RelayOmegaRoute;
 }
 
 export function destinationsFrom(originChainId: number): readonly { chainId: number; name: string }[] {
@@ -92,10 +103,30 @@ export function canonicalChallengeSeconds(l2ChainId = 4663): number {
 export interface RouteOmegaFees {
   across?: ResolvedOmegaFee | null;
   official?: ResolvedOmegaFee | null;
+  /** BRIDGE_FAST: charged on Relay through the Omega Relay contract, once that contract is deployed. */
+  fast?: ResolvedOmegaFee | null;
 }
 
-/** No Omega fee contract sits on this route (e.g. Relay, or a route from Ethereum, where Omega's fee contracts are not deployed). */
+/** No Omega fee contract sits on this route (e.g. Relay before the Omega Relay contract, or a route from Ethereum). */
 const NONE_YET = 'None on this route yet.';
+const pct = (bps: number) => `${(bps / 100).toFixed(2)}%`;
+
+/**
+ * Omega fee options for the shared compareRoutes, exactly as the extension derives them: Across through the Omega
+ * Across contract when deployed with a live rate; Relay through the Omega Relay contract when that contract exists
+ * and the fee table was read on-chain; the official bridge fee only when deployed. A failed read adds nothing.
+ */
+export function partnerFeeOptions(originChainId: number, omega: RouteOmegaFees = {}): { acrossFee?: { wrapper: `0x${string}`; bps: number }; relayFee?: { wrapper: `0x${string}`; bps: number }; officialFeeBps?: number } {
+  const fa = omega.across;
+  const ff = omega.fast;
+  const fo = omega.official;
+  const relayWrapper = relayFeeWrapperAddress(originChainId);
+  return {
+    ...(fa && fa.deployed && fa.bps > 0 && fa.charger ? { acrossFee: { wrapper: fa.charger, bps: fa.bps } } : {}),
+    ...(ff && ff.table.source === 'onchain' && relayWrapper && ff.bps > 0 ? { relayFee: { wrapper: relayWrapper, bps: ff.bps } } : {}),
+    ...(fo && fo.deployed ? { officialFeeBps: fo.bps } : {}),
+  };
+}
 
 export function canonicalRow(r: Pick<PartnerBridgeRequest, 'originChainId' | 'destinationChainId' | 'asset' | 'amount'>, challengeSeconds = canonicalChallengeSeconds(), official?: ResolvedOmegaFee | null): RouteRow {
   const t = TRUST_TEXT.canonical;
@@ -103,7 +134,7 @@ export function canonicalRow(r: Pick<PartnerBridgeRequest, 'originChainId' | 'de
   // Where Omega's official-bridge fee contract is deployed (4663 → Ethereum), a missing rate is "reading" or "failed", never "none".
   const charged = !!feeChargerFor(r.originChainId, 'BRIDGE_OFFICIAL');
   const fallback = !charged ? NONE_YET : official === null ? FEE_READ_FAILED : 'Reading the live Omega fee…';
-  const base = { id: 'canonical' as const, name: 'Official bridge', trustModel: t.model, trustText: t.plain, fee: null, omegaFeeText: line?.text ?? fallback };
+  const base = { id: 'canonical' as const, name: 'Official bridge', trustModel: t.model, trustText: t.plain, fee: null, omegaFee: line?.fee ?? 0n, omegaFeeText: line?.text ?? fallback };
   const pairOk = r.asset === 'ETH' && ((r.originChainId === 4663 && r.destinationChainId === 1) || (r.originChainId === 1 && r.destinationChainId === 4663));
   if (!pairOk) return { ...base, eta: 'n/a', receive: null, feeText: 'n/a', status: 'unavailable', reason: 'The official bridge here only moves ETH between Ethereum and Robinhood Chain.' };
   const out = r.originChainId === 4663;
@@ -116,31 +147,48 @@ export function canonicalRow(r: Pick<PartnerBridgeRequest, 'originChainId' | 'de
   };
 }
 
+/** Phone texts on a shared partner row; the numbers, quotes and status are the shared planner's, unchanged. */
+function phoneRow(s: SharedRouteRow): RouteRow {
+  const id = s.id as 'across' | 'relay';
+  const t = TRUST_TEXT[id];
+  const out: RouteRow = { id, name: s.name, trustModel: t.model, trustText: t.plain, eta: s.eta, receive: s.receive, fee: s.fee, feeText: 'n/a', omegaFee: s.omegaFee, omegaFeeText: 'n/a', status: s.status === 'soon' ? 'unavailable' : s.status, ...(s.reason !== undefined ? { reason: s.reason.split('\n')[0]!.slice(0, 240) } : {}), ...(s.across ? { across: s.across } : {}), ...(s.relay ? { relay: s.relay } : {}), ...(s.relayOmega ? { relayOmega: s.relayOmega } : {}) };
+  if (out.status !== 'ok') return out;
+  if (s.across) {
+    const v = s.across.viaOmega && s.across.omegaFee > 0n;
+    return { ...out, feeText: `Middleman fee, taken from the amount${v ? ', including the Omega fee' : ''}. Plus the network fee.`, omegaFeeText: v ? `${pct(s.across.viaOmega!.bps)}, included in the fee above` : NONE_YET };
+  }
+  if (s.relayOmega) {
+    return { ...out, feeText: 'Middleman fee, taken from the amount, plus the Omega fee on top, taken by the Omega Relay contract. Plus the network fee.', omegaFeeText: `${pct(s.relayOmega.bps)}, included in the fee above` };
+  }
+  return { ...out, feeText: 'Middleman fee, taken from the amount. Plus the network fee.', omegaFeeText: s.relay && s.relay.omegaFee > 0n ? 'Included in the fee above' : NONE_YET };
+}
+
 export function errRow(id: 'across' | 'relay', e: unknown): RouteRow {
   const t = TRUST_TEXT[id];
   const refused = e instanceof AcrossTargetMismatchError || e instanceof RelayTargetMismatchError || (e as { code?: string } | null)?.code === 'target_mismatch';
-  return { id, name: id === 'across' ? 'Across' : 'Relay', trustModel: t.model, trustText: t.plain, eta: 'n/a', receive: null, fee: null, feeText: 'n/a', omegaFeeText: 'n/a', status: refused ? 'refused' : 'unavailable', reason: ((e as Error | null)?.message ?? String(e)).split('\n')[0]!.slice(0, 240) };
+  return { id, name: id === 'across' ? 'Across' : 'Relay', trustModel: t.model, trustText: t.plain, eta: 'n/a', receive: null, fee: null, feeText: 'n/a', omegaFee: null, omegaFeeText: 'n/a', status: refused ? 'refused' : 'unavailable', reason: ((e as Error | null)?.message ?? String(e)).split('\n')[0]!.slice(0, 240) };
 }
 
-export function acrossRow(q: AcrossQuote): RouteRow {
-  const t = TRUST_TEXT.across;
-  const omegaFeeText = q.viaOmega ? `${(q.viaOmega.bps / 100).toFixed(2)}%, included in the fee above` : NONE_YET;
-  return { id: 'across', name: 'Across', trustModel: t.model, trustText: t.plain, eta: `${fmtSecs(q.estimatedFillTimeSec)} (Across estimate)`, receive: q.outputAmount, fee: q.totalFee, feeText: `Middleman fee, taken from the amount${q.viaOmega ? ', including the Omega fee' : ''}. Plus the network fee.`, omegaFeeText, status: 'ok', across: q };
-}
+export const acrossRow = (q: AcrossQuote): RouteRow => phoneRow(sharedAcrossRow(q));
+export const relayRow = (q: RelayQuote, viaOmega?: RelayOmegaRoute): RouteRow => phoneRow(sharedRelayRow(q, viaOmega));
 
-export function relayRow(q: RelayQuote): RouteRow {
-  const t = TRUST_TEXT.relay;
-  return { id: 'relay', name: 'Relay', trustModel: t.model, trustText: t.plain, eta: `${fmtSecs(q.timeEstimateSec)} (Relay estimate)`, receive: q.expectedOutput, fee: q.totalFee, feeText: 'Middleman fee, taken from the amount. Plus the network fee.', omegaFeeText: q.omegaFee > 0n ? 'Included in the fee above' : NONE_YET, status: 'ok', relay: q };
-}
-
-/** Quotes every route. Never throws: each provider row carries its own state. */
+/**
+ * Quotes every route with the shared planner. Never throws: each provider row carries its own state. The canonical row
+ * keeps the phone's own Omega fee wording ("reading", "couldn't read"); its amounts equal the shared row's.
+ */
 export async function compareRoutes(r: PartnerBridgeRequest, opts: { challengeSeconds?: number; fetchFn?: FetchLike; now?: number; omega?: RouteOmegaFees } = {}): Promise<RouteRow[]> {
-  const o = { ...(opts.fetchFn ? { fetchFn: opts.fetchFn } : {}), ...(opts.now !== undefined ? { now: opts.now } : {}) };
-  const relayOffered = !!RELAY_DEPLOYMENTS[r.originChainId];
-  const fa = opts.omega?.across;
-  const acrossFee = fa && fa.deployed && fa.bps > 0 && fa.charger ? { omegaFee: { wrapper: fa.charger, bps: fa.bps } } : {};
-  const [a, rl] = await Promise.allSettled([quoteAcross(r, { ...o, ...acrossFee }), relayOffered ? quoteRelay(r, o) : Promise.reject(new Error(`Relay deposits are offered from Robinhood Chain only (no pinned Relay depository on chain ${r.originChainId}).`))]);
-  return [canonicalRow(r, opts.challengeSeconds, opts.omega?.official), a.status === 'fulfilled' ? acrossRow(a.value) : errRow('across', a.reason), rl.status === 'fulfilled' ? relayRow(rl.value) : errRow('relay', rl.reason)];
+  const challengeSeconds = opts.challengeSeconds ?? canonicalChallengeSeconds();
+  const rows = await sharedCompareRoutes(r, { challengeSeconds, ...(opts.fetchFn ? { fetchFn: opts.fetchFn } : {}), ...(opts.now !== undefined ? { now: opts.now } : {}), ...partnerFeeOptions(r.originChainId, opts.omega) });
+  return rows.map((s) => (s.id === 'canonical' ? canonicalRow(r, challengeSeconds, opts.omega?.official) : phoneRow(s)));
+}
+
+/**
+ * A smart-contract account may not be owned by the same party on the destination chain: Relay is not offered for it
+ * (same rule as the web app and the extension). `code` is the account's code on the origin chain.
+ */
+export function routesForAccount(rows: readonly RouteRow[], code: string | undefined): RouteRow[] {
+  const smartAccount = !!code && code !== '0x' && !/^0xef0100/i.test(code);
+  return smartAccount ? rows.filter((x) => x.id !== 'relay') : [...rows];
 }
 
 /** Best available row by amount received (ties: canonical first, it has no third party). */
@@ -152,63 +200,50 @@ export function bestRoute(rows: readonly RouteRow[]): RouteRow | null {
 
 // ------------------------------------------------------------------------------------------------ partner deposit review
 
+/** Spender whose allowance must cover an ERC-20 partner deposit (undefined for ETH): the Omega contract when one is used. */
+export function partnerSpender(row: RouteRow): `0x${string}` | undefined {
+  return sharedPartnerSpender(row as unknown as SharedRouteRow);
+}
+
 export interface PartnerReview {
   provider: 'across' | 'relay';
+  /** The deposit transaction (the last step). */
   tx: PartnerCall;
+  /** Every step to sign, in order, from the shared planner: an exact-amount approval when needed, then the deposit. */
+  steps: PartnerStep[];
+  /** Checks of every step (approval checks first). */
   checks: PartnerCheck[];
   ok: boolean;
   /** True when an ERC-20 approval (exact amount) must come first. Omega never builds an unlimited approval. */
   needsApproval: boolean;
+  /** Reviewed material of the deposit. */
   material: Material;
   quote: { quoteId: string; expiresAt: number; providerId: string };
 }
 
-const lc = (a: string) => a.toLowerCase() as `0x${string}`;
-
 /**
- * The partner deposit the wallet would sign, decoded and checked against the request. `allowance` is the current
- * allowance to the spender (undefined for ETH). Throws when the quote is stale or made for another account.
+ * The partner steps the wallet would sign, planned and checked by the shared planner. `allowance` is the current
+ * allowance to partnerSpender(row) (undefined for ETH). Throws when the quote is stale or made for another account.
  */
 export function reviewPartnerDeposit(row: RouteRow, account: `0x${string}`, allowance: bigint | undefined, now = Date.now()): PartnerReview {
   const q = row.across ?? row.relay;
   if (!q) throw new Error('this route has no partner quote');
-  if (lc(account) !== lc(q.request.depositor)) throw new Error('quote was made for another account; quote again');
+  if (account.toLowerCase() !== q.request.depositor.toLowerCase()) throw new Error('quote was made for another account; quote again');
   if (now >= q.expiresAt) throw new Error(`${row.name} quote expired; quote again`);
-  const r = q.request;
-  const pair = bridgeTokenPair(r);
-  let tx: PartnerCall;
-  let exp: PartnerDepositExpectation;
-  let needsApproval: boolean;
-  let quoteId: string;
-  if (row.across) {
-    const a = row.across;
-    tx = buildAcrossDeposit(a, now);
-    exp = { provider: 'across', chainId: r.originChainId, from: account, recipient: r.recipient, destinationChainId: r.destinationChainId, inputToken: a.native ? 'native' : a.inputToken, outputToken: a.outputToken, amount: a.inputAmount, minOutput: a.outputAmount, nowSec: Math.floor(now / 1000), ...(a.viaOmega ? { viaOmega: { wrapper: a.viaOmega.wrapper, maxFeeBps: a.viaOmega.bps } } : {}) };
-    needsApproval = !a.native && (allowance ?? 0n) < a.inputAmount;
-    quoteId = a.quoteId ?? `across-${a.quoteTimestamp}`;
-  } else {
-    const rq = row.relay!;
-    tx = rq.deposit;
-    exp = {
-      provider: 'relay',
-      chainId: r.originChainId,
-      from: account,
-      recipient: r.recipient,
-      destinationChainId: r.destinationChainId,
-      inputToken: rq.inputToken,
-      outputToken: rq.outputCurrency,
-      amount: rq.inputAmount,
-      minOutput: rq.minimumOutput,
-      relayOrder: { orderId: rq.orderId, recipient: r.recipient, destinationChainId: r.destinationChainId, outputCurrency: rq.outputCurrency, minimumAmount: rq.minimumOutput, ...(rq.orderDeposit ? { deposit: { currency: rq.orderDeposit.currency, amount: rq.orderDeposit.amount } } : {}) },
-      nowSec: Math.floor(now / 1000),
-    };
-    needsApproval = rq.inputToken !== 'native' && (allowance ?? 0n) < rq.inputAmount;
-    quoteId = rq.orderId;
-  }
-  const v = verifyPartnerDeposit(tx, exp);
-  const asset = pair.native ? `${r.originChainId}:native` : `${r.originChainId}:${lc(pair.inputToken)}`;
-  const material: Material = { chainId: tx.chainId, destinationChainId: r.destinationChainId, from: lc(account), to: lc(tx.to), assetId: asset, amountRaw: r.amount.toString(), valueRaw: tx.value.toString(), calldataHash: keccak256(tx.data), recipient: lc(r.recipient), providerId: row.id };
-  return { provider: row.id as 'across' | 'relay', tx, checks: v.checks, ok: v.ok, needsApproval, material, quote: { quoteId, expiresAt: q.expiresAt, providerId: row.id } };
+  const steps = row.across ? planAcross(row.across, account, allowance, now) : planRelay(row.relay!, account, allowance, now, row.relayOmega);
+  const deposit = steps[steps.length - 1]!;
+  const checks = steps.flatMap((s) => s.checks);
+  const quoteId = row.across ? (row.across.quoteId ?? `across-${row.across.quoteTimestamp}`) : row.relay!.orderId;
+  return {
+    provider: row.id as 'across' | 'relay',
+    tx: { chainId: deposit.tx.chainId, to: deposit.tx.to, data: deposit.tx.data, value: deposit.tx.value },
+    steps,
+    checks,
+    ok: checks.every((c) => c.ok),
+    needsApproval: steps.some((s) => s.id === 'approve'),
+    material: deposit.material,
+    quote: { quoteId, expiresAt: q.expiresAt, providerId: row.id },
+  };
 }
 
 // ------------------------------------------------------------------------------------------------ canonical tracking

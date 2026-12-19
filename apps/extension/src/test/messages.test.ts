@@ -56,7 +56,26 @@ describe('schema', () => {
     const all = [...Object.keys(InternalRequests), ...Object.keys(ContentRequests), ...Object.keys(ExternalRequests)];
     // The built-in wallet signs only a reviewed job by id (jobs.signLocal) or a dApp request the user approved by id
     // (walletRequest.decide). Neither carries bytes to sign, and both are internal-only (extension pages).
-    expect(all.filter((t) => /sign|eval|exec|personal|eth_|raw/i.test(t))).toEqual(['jobs.signLocal']);
+    expect(all.filter((t) => /sign|eval|exec|personal|eth_|raw/i.test(t)).sort()).toEqual(['jobs.signLocal', 'vault.signAction', 'vault.signPossession', 'vault.signRecoveryPossession', 'vault.signRecoveryRequest']);
+    // The device key signs only typed vault structures, never bytes: an action (fixed fields, re-validated per action
+    // type in the worker) or a proof of possession (vault + 32-byte challenge). Both internal-only.
+    expect(Object.keys(InternalRequests['vault.signAction'].shape).sort()).toEqual(['action', 'chainId', 'vault']);
+    expect(Object.keys(InternalRequests['vault.signPossession'].shape).sort()).toEqual(['chainId', 'challengeHash', 'vault']);
+    expect(() => InternalRequests['vault.signAction'].parse({ chainId: 4663, vault: '0x0000000000000000000000000000000000000001', action: { digest: '0x' + '11'.repeat(32) } })).toThrow();
+    expect(Object.keys(ContentRequests)).not.toContain('vault.signAction');
+    expect(Object.keys(ExternalRequests)).not.toContain('vault.signAction');
+    // The recovery key made from the 24 backup words signs the same two typed structures and nothing else: a proof of
+    // possession (vault + challenge; words from the wallet or new checked words held in the worker, never bytes) and a
+    // recovery request (fixed fields; the worker insists on this browser's device key and the vault's recovery key).
+    expect(Object.keys(InternalRequests['vault.signRecoveryPossession'].shape).sort()).toEqual(['chainId', 'challengeHash', 'source', 'vault']);
+    expect(Object.keys(InternalRequests['vault.signRecoveryRequest'].shape).sort()).toEqual(['chainId', 'recoveryKeyHash', 'request', 'source', 'vault']);
+    expect(Object.keys(InternalRequests['vault.signRecoveryRequest'].shape.request.shape).sort()).toEqual(['challengeHash', 'expiry', 'newDeviceKeyHash', 'recoveryNonce']);
+    expect(() => InternalRequests['vault.signRecoveryPossession'].parse({ chainId: 4663, vault: '0x0000000000000000000000000000000000000001', challengeHash: '0x' + '11'.repeat(32), source: 'wallet', digest: '0x' + '11'.repeat(32) })).toThrow();
+    expect(() => InternalRequests['vault.signRecoveryRequest'].parse({ chainId: 4663, vault: '0x0000000000000000000000000000000000000001', recoveryKeyHash: '0x' + '11'.repeat(32), request: { digest: '0x' + '11'.repeat(32) }, source: 'wallet' })).toThrow();
+    for (const t of ['vault.signRecoveryPossession', 'vault.signRecoveryRequest']) {
+      expect(Object.keys(ContentRequests)).not.toContain(t);
+      expect(Object.keys(ExternalRequests)).not.toContain(t);
+    }
     // Deliberate, strict: the only signing message names a reviewed job by id plus the fee ceiling the user approved.
     // No bytes, no address, no calldata: the worker re-checks the stored payload against the reviewed digest.
     expect(Object.keys(InternalRequests['jobs.signLocal'].shape)).toEqual(['jobId', 'maxFeeWei']);

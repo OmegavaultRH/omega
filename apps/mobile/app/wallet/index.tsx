@@ -103,7 +103,7 @@ export default function WalletHome() {
         </Section>
       </Rise>
 
-      <Note tone="dotted" title="What OMEGA can and can't do">Your keys are made and kept on this phone. OMEGA has no copy and no server that can sign. If you lose the phone and the recovery phrase, nobody can get the money back.</Note>
+      <Note tone="dotted" title="What Omega Wallet can and can't do">Your keys are made and kept on this phone. Omega has no copy and no server that can sign. If you lose the phone and the recovery phrase, nobody can get the money back.</Note>
 
       <Btn kind="quiet" icon="trash" label="Remove wallet from this phone" onPress={() => setRemoving(true)} />
 
@@ -128,7 +128,7 @@ export default function WalletHome() {
       </Sheet>
 
       <Sheet visible={removing} onClose={() => { setRemoving(false); setTyped(''); setAck(false); }} title="Remove wallet">
-        <Note tone="signal" n={1} title="This deletes the keys from this phone">Without your recovery phrase the money in these accounts is lost for good. OMEGA can't bring it back.</Note>
+        <Note tone="signal" n={1} title="This deletes the keys from this phone">Without your recovery phrase the money in these accounts is lost for good. Omega can't bring it back.</Note>
         <Toggle label="I have my recovery phrase written down" value={ack} onChange={setAck} />
         <Field label='Type REMOVE to confirm' value={typed} onChangeText={setTyped} autoCapitalize="characters" />
         <Btn

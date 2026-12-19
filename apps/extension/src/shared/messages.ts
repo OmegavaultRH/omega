@@ -1,7 +1,9 @@
 /**
  * Versioned, typed message schema (zod). Every message between extension contexts goes through `parseRequest`.
- * There is deliberately NO generic "sign" or "eval" message: the extension never signs arbitrary bytes for a page,
- * and wallet signatures happen in the user's wallet (see DECISIONS.md D-EXT-01).
+ * There is deliberately NO generic "sign" or "eval" message: the extension never signs arbitrary bytes for a page
+ * (see DECISIONS.md D-EXT-01). The only signing messages name a reviewed job (jobs.signLocal), carry a typed vault
+ * structure for the device key (vault.signAction, vault.signPossession), or a typed vault structure for the recovery key
+ * made from the 24 backup words (vault.signRecoveryPossession, vault.signRecoveryRequest); all are for extension pages only.
  */
 import { z } from 'zod';
 import { isAddress } from 'viem';
@@ -16,6 +18,52 @@ const chainId = z.number().int().positive().max(2 ** 32);
 const id = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 /** A non-negative integer amount in wei, as a decimal string (no float rounding). */
 const weiString = z.string().regex(/^\d{1,40}$/);
+
+const b32 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
+const plainAddress = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
+const VaultActionInput = z
+  .object({
+    actionType: z.number().int().min(1).max(32),
+    deviceKeyHash: b32,
+    asset: plainAddress,
+    amount: decimal,
+    recipient: plainAddress,
+    target: plainAddress,
+    dataHash: b32,
+    extra: b32,
+    maxFee: decimal,
+    feeRecipient: plainAddress,
+    nonce: decimal,
+    expiry: decimal,
+  })
+  .strict();
+const proof = z.object({ publicKey: z.string().regex(/^0x[0-9a-f]{3904}$/), signature: z.string().regex(/^0x[0-9a-f]{6618}$/) }).strict();
+/** Where the vault backup words come from: the built-in wallet's own 24, new ones made in the worker, or typed in. */
+const typedWords = z.object({ words: z.string().min(1).max(400) }).strict();
+const RecoveryRequestInput = z.object({ newDeviceKeyHash: b32, challengeHash: b32, recoveryNonce: decimal, expiry: decimal }).strict();
+export const VaultLinkInput = z
+  .object({
+    chainId,
+    address: z.string().regex(/^0x[0-9a-f]{40}$/),
+    label: z.string().trim().min(1).max(40),
+    origin: z.enum(['created', 'linked', 'recovered', 'added']),
+    /** Creation inputs, kept until the vault exists on chain (all public). */
+    create: z
+      .object({
+        factory: z.string().regex(/^0x[0-9a-f]{40}$/),
+        recoveryKeyHash: z.string().regex(/^0x[0-9a-f]{64}$/),
+        recoveryDelay: z.string().regex(/^\d{1,20}$/),
+        userSalt: z.string().regex(/^0x[0-9a-f]{64}$/),
+        challengeHash: z.string().regex(/^0x[0-9a-f]{64}$/),
+        jobId: z.string().max(64).optional(),
+        /** Both createVault possession proofs (public), kept so "Activate vault" works again without a secret. */
+        proofs: z.object({ device: proof, recovery: proof }).strict().optional(),
+      })
+      .strict()
+      .optional(),
+    backup: z.enum(['kit', 'words', 'wallet']).optional(),
+  })
+  .strict();
 
 const MaterialInput = z
   .object({
@@ -64,11 +112,40 @@ export const InternalRequests = {
    */
   'vault.pairAnswer': z.object({ offer: z.string().min(1).max(512), label: z.string().min(1).max(64) }).strict(),
   'vault.wipe': z.object({ confirmText: z.string().max(64), backupAcknowledged: z.literal(true) }).strict(),
+  /**
+   * Device authorization of ONE vault action (docs/key-lifecycle.md §6.1), for the vault screens of this extension.
+   * The page shows the decoded action first. The worker validates the action again, refuses one that names another
+   * device key, signs the vault digest (chain id + vault in the domain) and verifies it locally. Public output only.
+   */
+  'vault.signAction': z.object({ chainId, vault: addressSchema, action: VaultActionInput }).strict(),
+  /** Proof of possession of this device key for a vault and challenge (§6.2): vault creation and recovery. */
+  'vault.signPossession': z.object({ chainId, vault: addressSchema, challengeHash: b32 }).strict(),
+  // ---- vault backup words (src/shared/vaultWords.ts). The words stay in the worker; only vault.words.new shows them.
+  /** 24 new backup words, shown once to be written down. The worker keeps them (storage.session) until used. */
+  'vault.words.new': z.object({}).strict(),
+  /** Three of the new words typed back; compared in the worker. Signing with new words needs this first. */
+  'vault.words.check': z.object({ answers: z.array(z.object({ index: z.number().int().min(0).max(23), word: z.string().max(32) }).strict()).length(3) }).strict(),
+  'vault.words.clear': z.object({}).strict(),
+  /** Public key hash of the recovery key some words make on a chain. Signs nothing. */
+  'vault.recoveryKey': z.object({ chainId, source: z.union([z.literal('wallet'), z.literal('pending'), typedWords]) }).strict(),
+  /**
+   * Proof of possession (role RECOVERY) for a vault and challenge, with the recovery key made from the wallet's own 24
+   * words or from new, checked words: createVault and ROTATE_RECOVERY. Same typed structure as vault.signPossession.
+   */
+  'vault.signRecoveryPossession': z.object({ chainId, vault: addressSchema, challengeHash: b32, source: z.enum(['wallet', 'pending']) }).strict(),
+  /**
+   * Recovery request (OmegaVaultRecovery) signed with the 24 words: typed fields only, the new device must be THIS
+   * browser's device key and the words must make the vault's current recovery key (both checked in the worker).
+   */
+  'vault.signRecoveryRequest': z.object({ chainId, vault: addressSchema, recoveryKeyHash: b32, request: RecoveryRequestInput, source: z.union([z.literal('wallet'), typedWords]) }).strict(),
+  /** Remember a vault this device key belongs to (public data only: address, chain, and the creation inputs). */
+  'vaults.save': VaultLinkInput,
+  'vaults.remove': z.object({ chainId, address: addressSchema }).strict(),
   'recovery.recordKit': z.object({ recoveryKeyHash: z.string().regex(/^0x[0-9a-f]{64}$/) }).strict(),
   'recovery.recordVerified': z.object({ result: z.enum(['match', 'mismatch']) }).strict(),
   'jobs.list': z.object({}).strict(),
   'jobs.create': z
-    .object({ kind: z.enum(['swap', 'approve', 'revoke', 'transfer', 'bridge', 'bridge_claim', 'bridge_redeem', 'hoodlock_lock', 'hoodlock_extend', 'hoodlock_withdraw']), idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/), material: MaterialInput, tx: TxPayload, quote: z.object({ quoteId: z.string().max(300), expiresAt: z.number().int(), providerId: z.string().max(64).optional() }).strict().optional(), summary: z.string().max(200), display: z.record(z.string().max(40), z.string().max(400)).refine((r) => Object.keys(r).length <= 24, 'too many display fields').optional() })
+    .object({ kind: z.enum(['swap', 'approve', 'revoke', 'transfer', 'bridge', 'bridge_claim', 'bridge_redeem', 'hoodlock_lock', 'hoodlock_extend', 'hoodlock_withdraw', 'vault_deposit', 'vault_withdraw', 'vault_action', 'privacy_deposit', 'privacy_withdraw']), idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/), material: MaterialInput, tx: TxPayload, quote: z.object({ quoteId: z.string().max(300), expiresAt: z.number().int(), providerId: z.string().max(64).optional() }).strict().optional(), summary: z.string().max(200), display: z.record(z.string().max(40), z.string().max(400)).refine((r) => Object.keys(r).length <= 24, 'too many display fields').optional() })
     .strict(),
   'jobs.event': z.object({ jobId: id, event: UiEvent }).strict(),
   'jobs.handoff': z.object({ jobId: id }).strict(),
@@ -108,6 +185,13 @@ export const InternalRequests = {
   'wallet.selectAccount': z.object({ address: addressSchema }).strict(),
   'wallet.renameAccount': z.object({ address: addressSchema, label: z.string().trim().min(1).max(40) }).strict(),
   'wallet.remove': z.object({ confirmText: z.string().max(64), backupAcknowledged: z.literal(true) }).strict(),
+  /**
+   * Private address (stealth keys, ERC-5564/6538) for one of this wallet's accounts. The worker signs OMEGA's FIXED
+   * EIP-712 key message (@omega/crypto stealthKeysTypedData: no field comes from the caller except which own account)
+   * and returns only the scanning half: viewing key, spending PUBLIC key and the meta-address. The spending key is
+   * wiped in the worker and never leaves it. Internal channel only: a site can neither ask for this nor see the result.
+   */
+  'wallet.stealthKeys': z.object({ account: addressSchema }).strict(),
   'wallet.connections.list': z.object({}).strict(),
   'wallet.connections.revoke': z.object({ origin }).strict(),
   'walletRequest.get': z.object({ id }).strict(),
@@ -158,8 +242,8 @@ export type PayloadOf<T extends RequestType> = T extends InternalType
 
 /** Mutating types are recorded in the request ledger so a replayed id never runs twice. */
 export const MUTATING: ReadonlySet<RequestType> = new Set<RequestType>([
-  'onboarding.complete', 'demo.set', 'watch.set', 'watch.clear', 'chain.select', 'vault.create', 'vault.unlock', 'vault.reencrypt', 'vault.lock', 'vault.wipe',
-  'recovery.recordKit', 'recovery.recordVerified', 'jobs.create', 'jobs.event', 'jobs.handoff', 'jobs.dismiss', 'permissions.grant', 'permissions.revoke',
+  'onboarding.complete', 'demo.set', 'watch.set', 'watch.clear', 'chain.select', 'vault.create', 'vault.unlock', 'vault.reencrypt', 'vault.lock', 'vault.wipe', 'vault.words.check', 'vault.words.clear',
+  'recovery.recordKit', 'recovery.recordVerified', 'vaults.save', 'vaults.remove', 'jobs.create', 'jobs.event', 'jobs.handoff', 'jobs.dismiss', 'permissions.grant', 'permissions.revoke',
   'review.decide', 'settings.update', 'missions.mark', 'addressBook.add', 'addressBook.remove', 'dapp.review', 'handoff.report', 'handoff.reject',
   'wallet.create', 'wallet.import', 'wallet.unlock', 'wallet.lock', 'wallet.backupVerify', 'wallet.addAccount', 'wallet.importKey', 'wallet.selectAccount', 'wallet.renameAccount',
   'wallet.remove', 'wallet.connections.revoke', 'walletRequest.decide', 'jobs.signLocal', 'dapp.rpc',
@@ -167,7 +251,7 @@ export const MUTATING: ReadonlySet<RequestType> = new Set<RequestType>([
 ]);
 
 /** Requests whose response must never be cached in the ledger (would duplicate secrets or be large). */
-export const NO_LEDGER_PAYLOAD: ReadonlySet<RequestType> = new Set<RequestType>(['vault.create', 'vault.unlock', 'vault.reencrypt', 'wallet.create', 'wallet.import', 'wallet.unlock', 'wallet.revealPhrase', 'wallet.importKey', 'wallet.backupVerify',
+export const NO_LEDGER_PAYLOAD: ReadonlySet<RequestType> = new Set<RequestType>(['vault.signAction', 'vault.signPossession', 'vault.signRecoveryPossession', 'vault.signRecoveryRequest', 'vault.words.new', 'vault.words.check', 'vault.recoveryKey', 'vault.create', 'vault.unlock', 'vault.reencrypt', 'wallet.create', 'wallet.import', 'wallet.unlock', 'wallet.revealPhrase', 'wallet.importKey', 'wallet.backupVerify', 'wallet.stealthKeys',
   // Not mutating (never recorded), listed so the large answer is never cached even if that changes.
   'vault.pairAnswer']);
 

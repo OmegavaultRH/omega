@@ -121,13 +121,14 @@ install unsigned builds after setting `xpinstall.signatures.required` to `false`
 | Site wallet: EIP-6963 "Omega" on sites you add; every connection / transaction / message opens an approval window | Live |
 | WalletConnect v2: pair an app on another device by link or QR image; its connection, messages, typed data and transactions open the same approval window; session list and disconnect | Coming soon (needs the project id; Live in builds that have one) |
 | Job tracking: idempotent jobs, read-only receipt polling by alarm, survives popup close and worker restart | Live |
-| Bridge: canonical ArbSys withdrawal job with challenge-period recovery steps; Across and Relay route comparison to the partner destinations (`PARTNER_DESTINATIONS`), each deposit checked before signing | Live |
+| Bridge: canonical ArbSys withdrawal job with challenge-period recovery steps; Across and Relay route comparison to the partner destinations (`PARTNER_DESTINATIONS`) for ETH, WETH and USDG (exact-amount approval first), each deposit checked before signing | Live |
+| Privacy: private address (stealth keys from the wallet, spending key never leaves the worker), privacy pool deposit / withdraw, private send and receive codes, shielded swap, private bridge-out, emergency exit. PLONK proofs are made in the extension (`'wasm-unsafe-eval'` only; proving keys pinned by sha256 at build time; one curve thread). Browser tests: `e2e/proveSelfTest.mjs`, `e2e/privacyFork.mjs` (deposit and emergency exit on a Robinhood Chain fork) | Live |
 | Security center: allowance scan (source + block), revoke job, decoded calls (confirmed vs heuristic), sites, activity log | Live |
 | Site review provider: EIP-6963 "Omega (review only)" on sites you add (when no built-in wallet exists) | Live |
-| Device key: ML-DSA-65 in an OMGK container, unlock, auto-lock, self-test, typed wipe | Launching soon (opens with vaults) |
-| Recovery kit: create (Argon2id 256 MiB file), verify from file without exposing it | Launching soon (opens with vaults) |
+| Device key: ML-DSA-65 in an OMGK container, unlock, auto-lock, self-test, typed wipe. Signs only typed vault actions (`vault.signAction`) and possession proofs (`vault.signPossession`), never arbitrary bytes | Live |
+| Vault backup: 24 words (the wallet's own or new ones, 3 typed back), no file; recovery with the words; new backup words. Older vaults keep their recovery kit file | Live |
 | Rewards & proof: HoodLock locks for the watched address | Live; $OMEGA token coming soon |
-| Pair a device | Launching soon (opens with vaults) |
+| Vaults (Robinhood Chain): create through the factory, put ETH / USDG / WETH in, take money out (device-signed TRANSFER, plus the Omega fee step), link a device by code, remove a device. Fork test: `e2e/vaultFork.mjs` | Live |
 | Demo mode: isolated synthetic fixtures, every block stamped DEMO, nothing can be authorized | Demo |
 
 ## Permissions (and why)
@@ -136,10 +137,12 @@ Install: `storage`, `sidePanel`, `alarms`. Nothing else. No host permissions.
 Optional: `scripting` and `https://<site>/*`, requested one site at a time from **Sites**, after an explanation page,
 and removed on revoke (the last revoke also removes `scripting`). RPC reads need no host permission: the Robinhood Chain
 RPCs answer with `access-control-allow-origin: *`, and `connect-src` allows only the hosts in `src/shared/csp.ts`
-(RPCs, Across, Relay, and `https://api.omegavault.tech` for creator token pictures).
+(RPCs, Across, Relay, `https://api.omegavault.tech` for creator token pictures, and `https://app.omegavault.tech` /
+`https://relay.omegavault.tech` for the privacy proving keys and relayer; the first private action asks for host access to
+exactly those two).
 Full table: `store/permissions.md`.
 
-CSP (extension pages): `script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; img-src 'self' data:; connect-src 'self' <RPCs, partner APIs, Omega API>`.
+CSP (extension pages): `script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; img-src 'self' data:; connect-src 'self' <RPCs, partner APIs, Omega API>`.
 
 ## Token pictures
 

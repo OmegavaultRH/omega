@@ -6,7 +6,8 @@
  * What lives where (and nothing else):
  *   local   : settings, profile (watch address, demo flag), vault container (OMGK, encrypted only), recovery
  *             metadata (public key hash only), site grants, jobs (non-sensitive), dApp review requests, audit log,
- *             address book (labels the user typed; local only)
+ *             address book (labels the user typed; local only), privacy notes file (sealed OMGS ciphertext only,
+ *             written by extension pages: ui/privacy/notes.ts)
  *   session : unlocked session (seed wrapped with a random session key; memory-only storage, cleared on browser
  *             exit; TRUSTED_CONTEXTS), request-id ledger
  */
@@ -98,6 +99,33 @@ export const AuditEntrySchema = z.object({ at: z.number(), kind: z.string(), tex
 export const AuditSchema = z.object({ entries: z.array(AuditEntrySchema).default([]) });
 export type AuditEntry = z.infer<typeof AuditEntrySchema>;
 
+const ProofSchema = z.object({ publicKey: z.string().regex(/^0x[0-9a-f]{3904}$/), signature: z.string().regex(/^0x[0-9a-f]{6618}$/) });
+
+/** Vaults this device key belongs to (public data only). */
+export const VaultLinkSchema = z.object({
+  chainId: z.number().int(),
+  address: z.string().regex(/^0x[0-9a-f]{40}$/),
+  label: z.string(),
+  origin: z.enum(['created', 'linked', 'recovered', 'added']),
+  addedAt: z.number(),
+  create: z
+    .object({
+      factory: z.string(),
+      recoveryKeyHash: z.string(),
+      recoveryDelay: z.string(),
+      userSalt: z.string(),
+      challengeHash: z.string(),
+      jobId: z.string().optional(),
+      /** Both createVault possession proofs, signed at set-up (public data), so the vault can be activated again later. */
+      proofs: z.object({ device: ProofSchema, recovery: ProofSchema }).optional(),
+    })
+    .optional(),
+  /** What brings the vault back without a device: a kit file (older vaults), 24 backup words, or the wallet's own 24 words. */
+  backup: z.enum(['kit', 'words', 'wallet']).optional(),
+});
+export type VaultLink = z.infer<typeof VaultLinkSchema>;
+export const VaultLinksSchema = z.object({ vaults: z.array(VaultLinkSchema).max(16).default([]) });
+
 export const MissionsSchema = z.object({ steps: z.record(z.string(), z.number()).default({}) });
 
 export const SessionSchema = z.object({
@@ -113,6 +141,14 @@ export const SessionSchema = z.object({
 });
 export type SessionRecord = z.infer<typeof SessionSchema>;
 
+/**
+ * New vault backup words waiting to be written down and checked (storage.session only, never local). Wrapped under a
+ * random session key like the device seed. `verified` once three of them were typed back. Removed after use, on lock,
+ * after PENDING_WORDS_TTL_MS, and on browser exit.
+ */
+export const PendingWordsSchema = z.object({ sessionKey: z.string(), nonce: z.string(), wrapped: z.string(), createdAt: z.number(), verified: z.boolean() });
+export type PendingWordsRecord = z.infer<typeof PendingWordsSchema>;
+
 export const KEYS = {
   settings: 'omega.settings',
   profile: 'omega.profile',
@@ -124,7 +160,11 @@ export const KEYS = {
   audit: 'omega.audit',
   missions: 'omega.missions',
   addressBook: 'omega.addressBook',
+  privacyNotes: 'omega.privacyNotes',
   session: 'omega.session',
+  vaults: 'omega.vaults',
+  /** storage.session only: new vault backup words before they are used (src/shared/vaultWords.ts). */
+  pendingWords: 'omega.pendingWords',
 } as const;
 
 /**
@@ -237,7 +277,7 @@ export const WalletSigningSchema = z.object({ jobs: z.record(z.string(), z.objec
 export const FAIL_CLOSED_KEYS: ReadonlySet<string> = new Set([KEYS.vault, KEYS.jobs, KEYS.grants, KEYS.addressBook, KEYS.recovery, WALLET_KEYS.wallet, WALLET_KEYS.connections, WALLET_KEYS.wcSessions]);
 
 /** Allow-list of keys that may exist in storage.local. Tests assert nothing else is ever written there. */
-export const LOCAL_KEYS: ReadonlySet<string> = new Set([KEYS.settings, KEYS.profile, KEYS.vault, KEYS.recovery, KEYS.grants, KEYS.jobs, KEYS.reviews, KEYS.audit, KEYS.missions, KEYS.addressBook, WALLET_KEYS.wallet, WALLET_KEYS.connections, WALLET_KEYS.wcSessions, WALLET_KEYS.wcStore]);
+export const LOCAL_KEYS: ReadonlySet<string> = new Set([KEYS.settings, KEYS.profile, KEYS.vault, KEYS.vaults, KEYS.recovery, KEYS.grants, KEYS.jobs, KEYS.reviews, KEYS.audit, KEYS.missions, KEYS.addressBook, KEYS.privacyNotes, WALLET_KEYS.wallet, WALLET_KEYS.connections, WALLET_KEYS.wcSessions, WALLET_KEYS.wcStore]);
 
 class Mutex {
   private tail: Promise<unknown> = Promise.resolve();

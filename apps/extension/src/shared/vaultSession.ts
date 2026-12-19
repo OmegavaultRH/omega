@@ -36,9 +36,15 @@ import {
   upgradeContainer,
   parseContainerHeader,
   verifyVaultDigest,
+  possessionDigest,
+  deviceKeyHash,
+  validateVaultAction,
+  vaultAuthDigest,
   wipe,
   type KdfParams,
+  type VaultAction,
 } from '@omega/crypto';
+import { bytesToHex, hexToBytes } from 'viem';
 import type { AlarmsApi } from '../platform/ext.ts';
 import { ABSOLUTE_LOCK_MS_MAX, ALARM_AUTOLOCK, WIPE_CONFIRM_TEXT } from './constants.ts';
 import { MessageError } from './messages.ts';
@@ -269,6 +275,55 @@ export class VaultSession {
         }
         if (r.keyHash.toLowerCase() !== rec.keyHash.toLowerCase()) throw new MessageError('internal', 'unlocked key does not match the stored device key');
         return { sas: r.sas, fingerprint: r.fingerprint, keyHash: r.keyHash, frames, text: pairingAnswerText(frames), vault: offer.vault, chainId: offer.chainId, expiry: Number(offer.expiry) };
+      } finally {
+        wipe(kp.secretKey);
+      }
+    });
+  }
+
+  /**
+   * Device authorization of a vault action (docs/key-lifecycle.md §6.1). The extension page that asks has shown the
+   * decoded action first; here the action is validated again (field rules per action type), bound to THIS device key,
+   * signed over the vault's EIP-712-style digest (chain id + vault address in the domain) and verified locally before
+   * anything is returned. Only the public key and the signature leave; the secret key is wiped.
+   */
+  async signAction(domain: { chainId: number; vault: `0x${string}` }, action: VaultAction): Promise<{ publicKey: `0x${string}`; signature: `0x${string}`; digest: `0x${string}`; keyHash: `0x${string}` }> {
+    const rec = await this.record();
+    if (!rec) throw new MessageError('not_found', 'no device key on this device');
+    if (action.deviceKeyHash.toLowerCase() !== rec.keyHash.toLowerCase()) throw new MessageError('invalid_payload', 'this action names another device key');
+    try {
+      validateVaultAction(action);
+    } catch (e) {
+      throw new MessageError('invalid_payload', (e as Error).message);
+    }
+    const digest = vaultAuthDigest(domain, action);
+    return this.withSeed((seed) => {
+      const kp = mldsaKeygen(seed);
+      try {
+        const d = hexToBytes(digest);
+        const sig = signVaultDigest(kp.secretKey, d);
+        if (!verifyVaultDigest(kp.publicKey, d, sig)) throw new MessageError('internal', 'local verification of the signature failed');
+        if (deviceKeyHash(kp.publicKey).toLowerCase() !== rec.keyHash.toLowerCase()) throw new MessageError('internal', 'unlocked key does not match the stored device key');
+        return { publicKey: bytesToHex(kp.publicKey), signature: bytesToHex(sig), digest, keyHash: rec.keyHash as `0x${string}` };
+      } finally {
+        wipe(kp.secretKey);
+      }
+    });
+  }
+
+  /** Proof that this device holds its key (role DEVICE), bound to a vault and a challenge (§6.2): vault creation, recovery. */
+  async signPossession(domain: { chainId: number; vault: `0x${string}` }, challengeHash: `0x${string}`): Promise<{ publicKey: `0x${string}`; signature: `0x${string}`; keyHash: `0x${string}` }> {
+    const rec = await this.record();
+    if (!rec) throw new MessageError('not_found', 'no device key on this device');
+    const digest = possessionDigest(domain, 1, rec.keyHash as `0x${string}`, challengeHash);
+    return this.withSeed((seed) => {
+      const kp = mldsaKeygen(seed);
+      try {
+        const d = hexToBytes(digest);
+        const sig = signVaultDigest(kp.secretKey, d);
+        if (!verifyVaultDigest(kp.publicKey, d, sig)) throw new MessageError('internal', 'local verification of the signature failed');
+        if (deviceKeyHash(kp.publicKey).toLowerCase() !== rec.keyHash.toLowerCase()) throw new MessageError('internal', 'unlocked key does not match the stored device key');
+        return { publicKey: bytesToHex(kp.publicKey), signature: bytesToHex(sig), keyHash: rec.keyHash as `0x${string}` };
       } finally {
         wipe(kp.secretKey);
       }

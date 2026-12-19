@@ -109,9 +109,8 @@ for (const [tname, theme] of themes) {
   await shot(P, '33-receive-private', 'popup');
   await tab('privacy');
   await shot(P, '40-privacy', 'popup');
-  await P.getByTestId('pool-deposit').click();
-  await shot(P, '41-privacy-pool-sheet', 'popup');
-  await P.keyboard.press('Escape');
+  await P.getByTestId('privacy-pool').scrollIntoViewIfNeeded();
+  await shot(P, '41-privacy-pool', 'popup');
   await tab('more');
   await shot(P, '50-more', 'popup');
   const more = async (testId, name, wait) => {
@@ -138,6 +137,10 @@ for (const [tname, theme] of themes) {
   await tab('swap');
   await P.getByText('You get at least').first().waitFor({ timeout: 25_000 }).catch(() => undefined);
   await shot(P, '22-swap-quote', 'popup');
+  // Scrolled: the content must blur away under the sticky title, never show through it.
+  await P.evaluate(() => document.querySelector('.x-main')?.scrollTo(0, 240));
+  await shot(P, '22b-swap-scrolled', 'popup');
+  await P.evaluate(() => document.querySelector('.x-main')?.scrollTo(0, 0));
   await P.getByRole('button', { name: /Review swap/ }).click().catch(() => undefined);
   await P.waitForSelector('.om-review', { timeout: 10_000 }).catch(() => undefined);
   await shot(P, '23-review', 'popup');

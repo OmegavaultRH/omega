@@ -366,6 +366,8 @@ export function Pair() {
     setErr(null);
     try {
       const r = await send<PairAnswerView>('vault.pairAnswer', { offer: code.trim(), label: label.trim() });
+      // Remember the vault (public address only) so its screen opens here once the other device has approved this key.
+      await send('vaults.save', { chainId: r.chainId, address: r.vault.toLowerCase(), label: `Vault ${r.vault.slice(0, 6)}…${r.vault.slice(-4)}`, origin: 'linked' }).catch(() => undefined);
       setFrame(0);
       setCopied(false);
       setAnswer(r);

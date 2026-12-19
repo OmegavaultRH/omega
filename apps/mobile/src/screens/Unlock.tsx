@@ -73,7 +73,7 @@ export function UnlockScreen() {
       <View style={{ flex: 1, paddingTop: insets.top + space[10], paddingHorizontal: space[5], paddingBottom: insets.bottom + space[4], justifyContent: 'space-between' }}>
         <View style={{ alignItems: 'center', gap: space[4] }}>
           <OmegaBlocks size={72} assemble />
-          <Text style={[gType('display'), { color: g.text }]}>OMEGA</Text>
+          <Text style={[gType('display'), { color: g.text }]}>Omega Wallet</Text>
           <Text style={[gType('callout'), { color: g.text2, textAlign: 'center' }]}>
             {REASON[reason] ?? REASON.not_unlocked} {wallet ? 'Unlock your wallet.' : `Unlock your device key${vault ? ` (${vault.deviceLabel})` : ''}.`}
           </Text>
@@ -81,7 +81,7 @@ export function UnlockScreen() {
         <Rise style={{ gap: space[3] }}>
           {wallet?.biometric ? <Btn label="Unlock with Face ID" icon="face" size="lg" busy={busy} onPress={bio} /> : null}
           <Field label={wallet ? 'Wallet password' : 'Passphrase'} secureTextEntry value={pass} onChangeText={setPass} error={err} mono={false} textContentType="password" autoComplete="off" importantForAutofill="no" onSubmitEditing={unlock} />
-          <Btn kind={wallet?.biometric ? 'secondary' : 'primary'} label={busy ? 'Unlocking…' : 'Unlock'} busy={busy} disabled={busy || pass.length === 0} onPress={unlock} hint={!wallet && vaultBio ? 'Your phone asks for your face or fingerprint first, then OMEGA checks your passphrase.' : undefined} />
+          <Btn kind={wallet?.biometric ? 'secondary' : 'primary'} label={busy ? 'Unlocking…' : 'Unlock'} busy={busy} disabled={busy || pass.length === 0} onPress={unlock} hint={!wallet && vaultBio ? 'Your phone asks for your face or fingerprint first, then Omega Wallet checks your passphrase.' : undefined} />
           <Note tone="dotted">Unlocking only opens the app on this phone. Every payment still needs its own review and confirmation.</Note>
         </Rise>
       </View>

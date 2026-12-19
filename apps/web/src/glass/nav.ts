@@ -3,6 +3,7 @@
  * their components stay in app/routes.ts; this file only groups and decorates them.
  */
 import type { IconName } from './icons.tsx';
+import { TRANSPARENCY_PAGE_OPEN } from '../app/pageFlags.ts';
 
 export interface NavItem {
   to: string;
@@ -46,7 +47,7 @@ export const NAV: readonly NavGroup[] = [
     title: 'Proof',
     items: [
       { to: '/activity', label: 'Activity', icon: 'activity', hint: 'Everything you sent, newest first', match: ['/review'] },
-      { to: '/transparency', label: 'Transparency', icon: 'proof', hint: 'Where the fees go, no wallet needed' },
+      ...(TRANSPARENCY_PAGE_OPEN ? [{ to: '/transparency', label: 'Transparency', icon: 'proof', hint: 'Where the fees go, no wallet needed' } as const] : []),
     ],
   },
 ];

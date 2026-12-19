@@ -4,3 +4,6 @@ dist-*/
 ios/
 android/
 *.tsbuildinfo
+
+# EAS submit credentials (Play service account key). Never commit.
+.secrets/

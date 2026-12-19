@@ -33,7 +33,7 @@ describe('settlement cron', () => {
     }
   });
 
-  it('live 4663 deployment: epochs still gated ($OMEGA), reconcile runs against the published contracts (buyback executor and burn checker read on chain)', async () => {
+  it('live 4663 deployment: epochs open (policy approved, official $OMEGA), reconcile runs against the published contracts (buyback executor and burn checker read on chain)', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'omega-cron-'));
     const methods: string[] = [];
     // Local stub RPC (never the real network): answers the finalized-block read; any other call fails the test.
@@ -61,7 +61,7 @@ describe('settlement cron', () => {
       );
       expect(code).toBe(0);
       const s = JSON.parse(stdout.trim().split('\n').pop()!);
-      expect(s.epochs.status).toBe('gated');
+      expect(s.epochs.status).not.toBe('gated');
       expect(s.reconcile).toEqual({ status: 'ran', block: String(0x846a5a0), discrepancies: 0 });
       // Nothing indexed yet: the finalized block, then the four buyback / burn totals (BuybackExecutor, BurnVerifier).
       expect(methods).toEqual(['eth_getBlockByNumber', 'eth_call', 'eth_call', 'eth_call', 'eth_call']);

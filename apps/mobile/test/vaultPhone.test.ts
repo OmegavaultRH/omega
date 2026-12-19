@@ -22,6 +22,7 @@ import {
   parseKitText,
   PHONE_VAULT_ABI,
   planPhoneWithdraw,
+  planTotal,
   revokeBlocker,
   screenPhoneVaultTx,
   startPhoneRecovery,
@@ -39,15 +40,18 @@ const phone = createDeviceKey({ passphrase: PASS, chainId: 4663 });
 const sign = containerSigner(phone.container, PASS, domain);
 
 function state(over: Partial<PhoneVaultState> = {}): PhoneVaultState {
-  return { vault: VAULT, isOmegaVault: true, nonce: 4n, recoveryNonce: 1n, recoveryKeyHash: `0x${'11'.repeat(32)}`, recoveryDelay: 2n * 86_400n, deviceEpoch: 0n, activeDeviceCount: 2, balance: 10n ** 18n, pending: { newDeviceKeyHash: `0x${'00'.repeat(32)}`, executeAfter: 0n }, phoneActive: true, chainNow: NOW, block: 1n, ...over };
+  return { vault: VAULT, isOmegaVault: true, madeBy: null, nonce: 4n, recoveryNonce: 1n, recoveryKeyHash: `0x${'11'.repeat(32)}`, recoveryDelay: 2n * 86_400n, deviceEpoch: 0n, activeDeviceCount: 2, balance: 10n ** 18n, pending: { newDeviceKeyHash: `0x${'00'.repeat(32)}`, executeAfter: 0n }, phoneActive: true, chainNow: NOW, block: 1n, ...over };
 }
 
 describe('phone vault withdraw (TRANSFER + live Omega fee)', () => {
-  it('plans the withdrawal then the exact 10 bps fee to the payments fee address (next nonce)', () => {
+  it('takes the exact 10 bps fee OUT of the amount: net to the recipient, fee to the payments fee address (next nonce)', () => {
     const p = planPhoneWithdraw({ chainId: 4663, vault: VAULT, deviceKeyHash: phone.keyHash, asset: null, amount: 10n ** 17n, recipient: TO, nonce: 4n, expiry: NOW + 900n }, { bps: 10, deployed: true, sink: SINK });
     expect(p.actions).toHaveLength(2);
-    expect(p.actions[0]!.amount).toBe(10n ** 17n);
+    expect(p.actions[0]!.amount).toBe(10n ** 17n - 10n ** 14n);
+    expect(p.actions[0]!.recipient.toLowerCase()).toBe(TO);
+    expect(p.actions[0]!.nonce).toBe(4n);
     expect(p.actions[1]!.amount).toBe(10n ** 14n);
+    expect(planTotal(p)).toBe(10n ** 17n);
     expect(p.actions[1]!.recipient.toLowerCase()).toBe(SINK);
     expect(p.actions[1]!.nonce).toBe(5n);
     expect(p.omegaFee.text).toMatch(/0\.10%/);
@@ -68,14 +72,14 @@ describe('phone vault withdraw (TRANSFER + live Omega fee)', () => {
     expect(keccak256(proof.publicKey)).toBe(phone.keyHash);
     expect(verifyVaultDigest(proof.publicKey, hexToBytes(vaultAuthDigest(domain, a!).slice(2)), proof.signature)).toBe(true);
     const tx = buildPhoneTransferTx(4663, VAULT, a!, proof);
-    const checks = checkPhoneTransferTx(tx, VAULT, { amount: 10n ** 17n, recipient: TO, asset: null, nonce: 4n, signerKeyHash: phone.keyHash });
+    const checks = checkPhoneTransferTx(tx, VAULT, { amount: a!.amount, recipient: TO, asset: null, nonce: 4n, signerKeyHash: phone.keyHash });
     expect(allChecksPass(checks)).toBe(true);
     expect(screenPhoneVaultTx(FROM, tx).verdict).not.toBe('block');
     // A changed recipient in the calldata fails the review checks.
     const bad = { ...tx, data: tx.data.replace(TO.slice(2), 'f'.repeat(40)) as `0x${string}` };
-    expect(allChecksPass(checkPhoneTransferTx(bad, VAULT, { amount: 10n ** 17n, recipient: TO, asset: null, nonce: 4n, signerKeyHash: phone.keyHash }))).toBe(false);
+    expect(allChecksPass(checkPhoneTransferTx(bad, VAULT, { amount: a!.amount, recipient: TO, asset: null, nonce: 4n, signerKeyHash: phone.keyHash }))).toBe(false);
     // Another vault address fails too.
-    expect(allChecksPass(checkPhoneTransferTx({ ...tx, to: TO }, VAULT, { amount: 10n ** 17n, recipient: TO, asset: null, nonce: 4n, signerKeyHash: phone.keyHash }))).toBe(false);
+    expect(allChecksPass(checkPhoneTransferTx({ ...tx, to: TO }, VAULT, { amount: a!.amount, recipient: TO, asset: null, nonce: 4n, signerKeyHash: phone.keyHash }))).toBe(false);
   });
   it('the signer refuses an action that names another key, and a wrong passphrase', async () => {
     const [a] = planPhoneWithdraw({ chainId: 4663, vault: VAULT, deviceKeyHash: `0x${'22'.repeat(32)}`, asset: null, amount: 1n, recipient: TO, nonce: 0n, expiry: NOW + 900n }, { bps: 0, deployed: true, sink: SINK }).actions;

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { walletCallbacks } from '../src/wallet/adapters';
 import { Btn, Note, Screen, Stamp, T } from '../src/ui';
+import { STORE_BUILD_HIDES_UNFINISHED } from '../src/lib/storeBuild';
 
 const TEXT = {
   unknown_state: 'This answer doesn\'t match anything this app asked for, so we ignored it.',
@@ -22,7 +23,7 @@ export default function WalletCallback() {
     <Screen title="Wallet response" kicker="ANSWER FROM YOUR WALLET">
       <Stamp tone={r.ok ? 'outline' : 'dotted'}>{r.ok ? 'MATCHED' : 'IGNORED'}</Stamp>
       <T role="body">{r.ok ? 'This matches what we asked. Carry on in the app.' : TEXT[r.error]}</T>
-      <Note tone="dotted">Connecting another wallet app (WalletConnect) is coming soon, so nothing is waiting here.</Note>
+      {STORE_BUILD_HIDES_UNFINISHED ? null : (<Note tone="dotted">Connecting another wallet app (WalletConnect) is coming soon, so nothing is waiting here.</Note>)}
       <Btn label="Go home" onPress={() => router.replace('/')} />
     </Screen>
   );

@@ -17,6 +17,7 @@
     "@omega/crypto": "workspace:*",
     "@omega/design": "workspace:*",
     "@omega/domain": "workspace:*",
+    "@omega/privacy": "workspace:*",
     "@omega/sdk": "workspace:*",
     "@omega/security": "workspace:*",
     "@omega/tokens": "workspace:*",

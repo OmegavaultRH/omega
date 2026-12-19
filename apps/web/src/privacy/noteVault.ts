@@ -1,24 +1,12 @@
 /**
- * The encrypted notes file on this device (same pattern as vault/keyStore.ts: IndexedDB holds only ciphertext).
- * Contents: note secrets, exit secrets of action-created notes, receive-code secrets, batch intents and the stealth
- * viewing key (VaultContents). Sealed with OMGS (Argon2id → XChaCha20-Poly1305, @omega/crypto sealed.ts) under a
- * passphrase the user picks; the derived key stays in memory only while unlocked. Nothing here goes to
- * localStorage, logs, diagnostics or any server.
+ * The encrypted notes file on this device: the shared NoteVault (@omega/privacy noteVault.ts) over IndexedDB, which
+ * holds only ciphertext. Same functions as before the move, for the Privacy pages.
  */
-import { closeSealSession, createSealSession, fromBase64Url, openSealedJson, sealJson, toBase64Url, type KdfParams, type SealSession } from '@omega/crypto';
-import { createStore } from '../lib/store.ts';
-import { emptyContents, VaultContentsSchema, type VaultContents } from './notes.ts';
+import { createStateStore, memorySealedBackend, NoteVault, type SealedBackend, type VaultState } from '@omega/privacy';
+import type { KdfParams } from '@omega/crypto';
+import type { VaultContents } from './notes.ts';
 
-export interface SealedBackend {
-  get(): Promise<string | null>;
-  put(v: string): Promise<void>;
-  clear(): Promise<void>;
-}
-
-export function memorySealedBackend(): SealedBackend {
-  let v: string | null = null;
-  return { get: async () => v, put: async (x) => void (v = x), clear: async () => void (v = null) };
-}
+export { memorySealedBackend, needsBackup, type SealedBackend, type VaultState } from '@omega/privacy';
 
 const DB = 'omega-web-notes';
 const STORE = 'sealed';
@@ -50,18 +38,9 @@ export function indexedDbSealedBackend(): SealedBackend {
   };
 }
 
-export type VaultState =
-  | { status: 'loading' }
-  | { status: 'none' }
-  | { status: 'locked' }
-  | { status: 'unlocked'; contents: VaultContents }
-  | { status: 'error'; error: string };
-
-export const noteVaultStore = createStore<VaultState>({ status: 'loading' });
+export const noteVaultStore = createStateStore<VaultState>({ status: 'loading' });
 
 let backend: SealedBackend | undefined;
-let session: SealSession | null = null;
-let queue: Promise<unknown> = Promise.resolve();
 /** Test hook: a fast KDF for unit tests only. Browsers use the OMGS default (Argon2id 19 MiB, t = 2). */
 let kdfOverride: KdfParams | undefined;
 
@@ -69,72 +48,20 @@ export function sealedBackend(): SealedBackend {
   backend ??= typeof indexedDB !== 'undefined' ? indexedDbSealedBackend() : memorySealedBackend();
   return backend;
 }
+
+const vault = new NoteVault(sealedBackend, noteVaultStore, () => kdfOverride);
+
 export function setSealedBackend(b: SealedBackend, kdf?: KdfParams): void {
   backend = b;
   kdfOverride = kdf;
-  closeSealSession(session);
-  session = null;
-  noteVaultStore.set({ status: 'loading' });
+  vault.reset();
 }
 
-export async function loadNoteVault(): Promise<void> {
-  if (session) return;
-  try {
-    noteVaultStore.set({ status: (await sealedBackend().get()) ? 'locked' : 'none' });
-  } catch (e) {
-    noteVaultStore.set({ status: 'error', error: (e as Error).message });
-  }
-}
-
-export async function createNoteVault(passphrase: string, now = Date.now()): Promise<void> {
-  if (await sealedBackend().get()) throw new Error('A notes file already exists on this device. Unlock it instead.');
-  const s = createSealSession(passphrase, kdfOverride);
-  const contents = emptyContents(now);
-  await sealedBackend().put(toBase64Url(sealJson(s, contents)));
-  session = s;
-  noteVaultStore.set({ status: 'unlocked', contents });
-}
-
-export async function unlockNoteVault(passphrase: string): Promise<void> {
-  const raw = await sealedBackend().get();
-  if (!raw) throw new Error('No notes file on this device.');
-  const { value, session: s } = openSealedJson(fromBase64Url(raw), passphrase);
-  const p = VaultContentsSchema.safeParse(value);
-  if (!p.success) {
-    closeSealSession(s);
-    throw new Error('The notes file decrypted but its contents are not valid. Nothing was changed.');
-  }
-  closeSealSession(session);
-  session = s;
-  noteVaultStore.set({ status: 'unlocked', contents: p.data });
-}
-
-export function lockNoteVault(): void {
-  closeSealSession(session);
-  session = null;
-  noteVaultStore.set({ status: 'locked' });
-}
-
+export const loadNoteVault = (): Promise<void> => vault.load();
+export const createNoteVault = (passphrase: string, now = Date.now()): Promise<void> => vault.create(passphrase, now);
+export const unlockNoteVault = (passphrase: string): Promise<void> => vault.unlock(passphrase);
+export const lockNoteVault = (): void => vault.lock();
 /** Apply `f` and re-seal. Serialized: concurrent updates never overwrite each other. Throws when locked. */
-export function updateNotes(f: (c: VaultContents) => VaultContents, now = Date.now()): Promise<VaultContents> {
-  const run = async () => {
-    const st = noteVaultStore.get();
-    if (st.status !== 'unlocked' || !session) throw new Error('Unlock your notes first.');
-    const next = VaultContentsSchema.parse({ ...f(st.contents), changedAt: now });
-    await sealedBackend().put(toBase64Url(sealJson(session, next)));
-    noteVaultStore.set({ status: 'unlocked', contents: next });
-    return next;
-  };
-  const p = queue.then(run, run);
-  queue = p.catch(() => undefined);
-  return p;
-}
-
+export const updateNotes = (f: (c: VaultContents) => VaultContents, now = Date.now()): Promise<VaultContents> => vault.update(f, now);
 /** The encrypted file as stored (for the backup download). It is useless without the passphrase. */
-export async function exportSealedNotes(): Promise<string> {
-  const raw = await sealedBackend().get();
-  if (!raw) throw new Error('No notes file on this device.');
-  return raw;
-}
-
-export const needsBackup = (c: VaultContents) => c.backedUpAt === null || c.backedUpAt < c.changedAt;
+export const exportSealedNotes = (): Promise<string> => vault.exportSealed();

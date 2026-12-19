@@ -6,7 +6,7 @@ import { Icon } from './kit.tsx';
 
 export type RouteName =
   | 'home' | 'protect' | 'privacy' | 'activity' | 'security' | 'proof' | 'swap' | 'send' | 'receive' | 'bridge' | 'settings' | 'missions'
-  | 'job' | 'vault' | 'recovery' | 'pair' | 'sites' | 'review' | 'diagnostics' | 'watch'
+  | 'job' | 'vault' | 'vaults' | 'recovery' | 'pair' | 'sites' | 'review' | 'diagnostics' | 'watch'
   | 'pay' | 'more' | 'wallet' | 'walletNew' | 'walletImport' | 'walletBackup' | 'approve' | 'walletconnect';
 export interface Route {
   name: RouteName;

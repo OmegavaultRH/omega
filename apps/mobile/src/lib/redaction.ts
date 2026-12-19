@@ -38,7 +38,7 @@ export function viewJob(job: Job, opts: { reveal: boolean; formatAmount: (raw: b
 export function notificationText(job: Pick<Job, 'kind' | 'state'>, opts: { includeDetails?: boolean; amount?: string } = {}): { title: string; body: string } {
   const what = job.kind.replace(/_/g, ' ');
   const title = job.state === 'finalized' ? 'Finalized on chain' : job.state === 'failed' ? 'Operation failed' : 'Operation update';
-  const body = opts.includeDetails && opts.amount ? `${what}: ${opts.amount}, ${job.state}` : `A ${what} is now ${job.state}. Open OMEGA to see details.`;
+  const body = opts.includeDetails && opts.amount ? `${what}: ${opts.amount}, ${job.state}` : `A ${what} is now ${job.state}. Open Omega Wallet to see details.`;
   return { title, body };
 }
 

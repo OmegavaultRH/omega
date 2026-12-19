@@ -69,7 +69,7 @@ export default function ImportWallet() {
               </View>
             ) : null}
           </Card>
-          <Note tone="signal" title="Only on your own phone">Never type your recovery phrase into a website or an app you didn't install yourself. OMEGA never sends it anywhere.</Note>
+          <Note tone="signal" title="Only on your own phone">Never type your recovery phrase into a website or an app you didn't install yourself. Omega Wallet never sends it anywhere.</Note>
           <Btn label="Continue" size="lg" disabled={!valid} onPress={() => setStep('password')} />
         </>
       ) : null}

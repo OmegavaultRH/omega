@@ -40,12 +40,12 @@ export default function Receive() {
         </T>
       </View>
       <Qr value={address} label={`QR code of address ${address}`} />
-      <AddressBlock label={demo ? 'DEMO ADDRESS · NOT A REAL VAULT — DON’T SEND MONEY HERE' : 'NORMAL WALLET — NOT PROTECTED BY OMEGA'} address={address} />
-      {!demo ? <Note tone="dotted">This is a normal wallet address. Money sent here is not in a vault and OMEGA doesn't protect it.</Note> : null}
+      <AddressBlock label={demo ? 'DEMO ADDRESS · NOT A REAL VAULT · DON’T SEND MONEY HERE' : 'NORMAL WALLET · NOT IN A VAULT'} address={address} />
+      {!demo ? <Note tone="dotted">This is a normal wallet address. Money sent here is not in a vault and Omega Wallet doesn't protect it.</Note> : null}
       <Btn
         kind="secondary"
         label={copied ? 'Copied' : 'Copy address'}
-        hint="If you later paste a different address, OMEGA will warn you."
+        hint="If you later paste a different address, Omega Wallet will warn you."
         onPress={async () => {
           await Clipboard.setStringAsync(address);
           setState({ lastCopiedByApp: address }, false);

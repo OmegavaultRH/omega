@@ -10,7 +10,7 @@ import { ease, useMotionOK } from '../../src/ui/motion';
 import { tap } from '../../src/platform/haptics';
 import { useApp } from '../../src/state/store';
 import { motion } from '../../theme/glass';
-import { TAB_ITEMS } from '../../src/lib/nav';
+import { VISIBLE_TAB_ITEMS } from '../../src/lib/nav';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -20,22 +20,26 @@ function Bar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const ok = useMotionOK();
   const [w, setW] = useState(0);
-  const x = useRef(new Animated.Value(state.index)).current;
+  // Only the tabs this build shows (the store build leaves out Privacy: src/lib/storeBuild.ts).
+  const routes = state.routes.filter((r) => VISIBLE_TAB_ITEMS.some((t) => t.name === r.name));
+  const index = routes.findIndex((r) => r.key === state.routes[state.index]?.key);
+  const x = useRef(new Animated.Value(Math.max(0, index))).current;
   const attention = useApp((s) => s.mode === 'demo' && s.demoScenario === 'risk');
   useEffect(() => {
-    if (!ok) return x.setValue(state.index);
-    Animated.timing(x, { toValue: state.index, duration: motion.dur, easing: ease.spring, useNativeDriver: true }).start();
-  }, [state.index, ok]); // eslint-disable-line react-hooks/exhaustive-deps
-  const n = state.routes.length;
+    if (index < 0) return;
+    if (!ok) return x.setValue(index);
+    Animated.timing(x, { toValue: index, duration: motion.dur, easing: ease.spring, useNativeDriver: true }).start();
+  }, [index, ok]); // eslint-disable-line react-hooks/exhaustive-deps
+  const n = routes.length;
   const cell = w / n;
   return (
     <View style={{ position: 'absolute', left: 10, right: 10, bottom: Math.max(insets.bottom - 6, 10) }} pointerEvents="box-none">
       <Glass level="strong" elevated blurAmount="strong" r={26} style={{ padding: 6 }}>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row' }} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
-          {w > 0 ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: cell, borderRadius: radius.lg, backgroundColor: g.fill2, transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, n - 1)], outputRange: [0, cell * Math.max(1, n - 1)] }) }] }} /> : null}
-          {state.routes.map((r, i) => {
-            const focused = state.index === i;
-            const item = TAB_ITEMS.find((t) => t.name === r.name);
+          {w > 0 && index >= 0 ? <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: cell, borderRadius: radius.lg, backgroundColor: g.fill2, transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, n - 1)], outputRange: [0, cell * Math.max(1, n - 1)] }) }] }} /> : null}
+          {routes.map((r, i) => {
+            const focused = index === i;
+            const item = VISIBLE_TAB_ITEMS.find((t) => t.name === r.name);
             const label = item?.label ?? r.name;
             return (
               <Pressable

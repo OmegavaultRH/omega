@@ -19,6 +19,7 @@ import {
   AuditSchema,
   KEYS,
   MissionsSchema,
+  VaultLinksSchema,
   ProfileSchema,
   RecoverySchema,
   ReviewsSchema,
@@ -29,6 +30,7 @@ import {
   type AuditEntry,
 } from '../shared/store.ts';
 import { VaultSession } from '../shared/vaultSession.ts';
+import { VaultWords } from '../shared/vaultWords.ts';
 import { WALLET_INTERNAL_TYPES, WalletService, type WalletOptions } from './wallet.ts';
 import { ALARM_WC, WalletConnectService, type WcOptions } from './wc.ts';
 import { ALARM_WALLET_LOCK, WALLET_PROVIDER_NAME } from '../shared/constants.ts';
@@ -50,6 +52,7 @@ export class BackgroundApp {
   readonly local: TypedStore;
   readonly session: TypedStore;
   readonly vault: VaultSession;
+  readonly words: VaultWords;
   readonly jobs: JobStore;
   readonly grants: Grants;
   readonly ledger: RequestLedger;
@@ -77,6 +80,7 @@ export class BackgroundApp {
     this.ledger = new RequestLedger(env.session, env.now);
     this.wallet = new WalletService(this, { ...(opts.wallet ?? {}), ...(opts.kdf ? { kdf: opts.kdf } : {}), ...(opts.allowWeakKdf ? { allowWeakKdf: true } : {}) });
     this.wc = new WalletConnectService(this, opts.wc ?? {});
+    this.words = new VaultWords({ session: this.session, now: env.now, walletPhrase: (fn) => this.wallet.store.withPhrase(fn), deviceKeyHash: async () => (await this.vault.record())?.keyHash });
   }
 
   /** Chains a pairing offer may name: Robinhood Chain (4663); the local devnet (31337) only in dev builds. */
@@ -243,8 +247,9 @@ export class BackgroundApp {
         return r;
       }
       case 'vault.lock':
-        // "Lock now" locks everything: the device key and the built-in wallet.
+        // "Lock now" locks everything: the device key, the built-in wallet and new backup words not used yet.
         await this.vault.lock('user');
+        await this.words.clear();
         await this.wallet.store.lock();
         await this.audit('lock', 'Locked by you');
         return { state: await this.vault.state() };
@@ -265,6 +270,68 @@ export class BackgroundApp {
         const { confirmText, backupAcknowledged } = p as PayloadOf<'vault.wipe'>;
         await this.vault.wipe(confirmText, backupAcknowledged);
         await this.audit('vault', 'Device key erased from this device');
+        return this.snapshot();
+      }
+      case 'vault.signAction': {
+        const { chainId: cid, vault: v, action: a } = p as PayloadOf<'vault.signAction'>;
+        const action = { ...a, deviceKeyHash: a.deviceKeyHash as `0x${string}`, asset: a.asset as `0x${string}`, recipient: a.recipient as `0x${string}`, target: a.target as `0x${string}`, dataHash: a.dataHash as `0x${string}`, extra: a.extra as `0x${string}`, feeRecipient: a.feeRecipient as `0x${string}`, amount: BigInt(a.amount), maxFee: BigInt(a.maxFee), nonce: BigInt(a.nonce), expiry: BigInt(a.expiry) };
+        const r = await this.vault.signAction({ chainId: cid, vault: v.toLowerCase() as `0x${string}` }, action);
+        await this.vault.touch();
+        await this.audit('vault', `Device key signed vault action type ${a.actionType} (nonce ${a.nonce}) for vault ${v} on chain ${cid}`);
+        return r;
+      }
+      case 'vault.signPossession': {
+        const { chainId: cid, vault: v, challengeHash } = p as PayloadOf<'vault.signPossession'>;
+        const r = await this.vault.signPossession({ chainId: cid, vault: v.toLowerCase() as `0x${string}` }, challengeHash.toLowerCase() as `0x${string}`);
+        await this.vault.touch();
+        await this.audit('vault', `Device key proved possession for vault ${v} on chain ${cid}`);
+        return r;
+      }
+      case 'vault.words.new': {
+        const words = await this.words.create();
+        await this.audit('vault', 'New vault backup words made on this device (shown once; kept in memory until used)');
+        return { words };
+      }
+      case 'vault.words.check': {
+        const { answers } = p as PayloadOf<'vault.words.check'>;
+        const ok = await this.words.check(answers);
+        await this.audit('vault', ok ? 'New vault backup words checked' : 'Vault backup words check did not match');
+        return { ok };
+      }
+      case 'vault.words.clear':
+        await this.words.clear();
+        return { cleared: true };
+      case 'vault.recoveryKey': {
+        const { chainId: cid, source } = p as PayloadOf<'vault.recoveryKey'>;
+        return this.words.recoveryKey(cid, source);
+      }
+      case 'vault.signRecoveryPossession': {
+        const { chainId: cid, vault: v, challengeHash, source } = p as PayloadOf<'vault.signRecoveryPossession'>;
+        const r = await this.words.signPossession({ chainId: cid, vault: v.toLowerCase() as `0x${string}` }, challengeHash.toLowerCase() as `0x${string}`, source);
+        await this.audit('vault', `Backup words (${source === 'wallet' ? 'your wallet’s words' : 'new words'}) proved possession for vault ${v} on chain ${cid}`);
+        return r;
+      }
+      case 'vault.signRecoveryRequest': {
+        const { chainId: cid, vault: v, recoveryKeyHash, request: q, source } = p as PayloadOf<'vault.signRecoveryRequest'>;
+        const request = { newDeviceKeyHash: q.newDeviceKeyHash.toLowerCase() as `0x${string}`, challengeHash: q.challengeHash.toLowerCase() as `0x${string}`, recoveryNonce: BigInt(q.recoveryNonce), expiry: BigInt(q.expiry) };
+        const r = await this.words.signRecovery({ chainId: cid, vault: v.toLowerCase() as `0x${string}` }, recoveryKeyHash.toLowerCase() as `0x${string}`, request, source);
+        await this.audit('vault', `Backup words signed a recovery of vault ${v} on chain ${cid} to this browser's device key`);
+        return r;
+      }
+      case 'vaults.save': {
+        const l = p as PayloadOf<'vaults.save'>;
+        await this.local.update(KEYS.vaults, VaultLinksSchema, (cur) => {
+          const prev = cur.vaults.find((x) => x.chainId === l.chainId && x.address === l.address);
+          const next = { ...prev, ...l, addedAt: prev?.addedAt ?? this.env.now() };
+          return { next: { vaults: [next, ...cur.vaults.filter((x) => x !== prev)].slice(0, 16) }, result: undefined };
+        });
+        await this.audit('vault', `Vault ${l.address} on chain ${l.chainId} saved on this device (${l.origin})`);
+        return this.snapshot();
+      }
+      case 'vaults.remove': {
+        const { chainId: cid, address } = p as PayloadOf<'vaults.remove'>;
+        await this.local.update(KEYS.vaults, VaultLinksSchema, (cur) => ({ next: { vaults: cur.vaults.filter((x) => !(x.chainId === cid && x.address === address.toLowerCase())) }, result: undefined }));
+        await this.audit('vault', `Vault ${address} removed from this device's list (nothing changed on chain)`);
         return this.snapshot();
       }
       case 'recovery.recordKit': {
@@ -444,7 +511,7 @@ export class BackgroundApp {
   }
 
   async snapshot() {
-    const [profile, settings, lock, vault, recovery, grants, jobs, reviews, missions] = await Promise.all([
+    const [profile, settings, lock, vault, recovery, grants, jobs, reviews, missions, vaultLinks] = await Promise.all([
       this.local.readOr(KEYS.profile, ProfileSchema),
       this.local.readOr(KEYS.settings, SettingsSchema),
       this.vault.state(),
@@ -454,6 +521,7 @@ export class BackgroundApp {
       this.jobs.list(),
       this.local.readOr(KEYS.reviews, ReviewsSchema),
       this.local.readOr(KEYS.missions, MissionsSchema),
+      this.local.readOr(KEYS.vaults, VaultLinksSchema),
     ]);
     const s = lock === 'unlocked' ? await this.vault.liveSession() : undefined;
     const walletPart = await this.wallet.snapshotPart();
@@ -468,6 +536,7 @@ export class BackgroundApp {
       lockExpiresAt: s ? Math.min(s.lastActivity + s.idleMs, s.unlockedAt + s.absoluteMs) : null,
       vault: vault ? { label: vault.label, keyHash: vault.keyHash, createdAt: vault.createdAt, kdf: vault.kdf, chainId: vault.chainId } : null,
       recovery,
+      vaults: vaultLinks.vaults,
       grants,
       jobs,
       reviews: reviews.reviews.filter((r) => r.decision === 'pending').map((r) => ({ id: r.id, origin: r.origin, receivedAt: r.receivedAt, findings: r.originFindings.length })),

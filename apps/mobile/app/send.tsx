@@ -83,9 +83,10 @@ export default function Send() {
     return (
       <Screen title="Send" kicker="FROM YOUR VAULT">
         <AvailabilityTag state={phoneAvailability('pq-vault')} />
-        <Note tone="dotted" title="Nothing to send from yet">Vaults are live on Robinhood Chain. To take money out of your vault from this phone, link the phone to the vault and open Your vault (the phone's key approves it), or use the Omega website (app.omegavault.tech). To send from your normal wallet, use the Send tab.</Note>
+        <Note tone="dotted" title="Withdraw from Your vault">To take money out of your vault, open Your vault: this phone's key approves the withdrawal there. To send from your normal wallet, use the Send tab.</Note>
+        <Btn label="Open your vault" onPress={() => router.replace('/vault/manage')} />
         <T role="bodySm">You can try the address checks and the review screen in the demo.</T>
-        <Btn label="Try in demo" onPress={() => router.replace('/send?demo=1')} />
+        <Btn kind="secondary" label="Try in demo" onPress={() => router.replace('/send?demo=1')} />
       </Screen>
     );
   }
@@ -203,7 +204,8 @@ export default function Send() {
             </View>
           </Receipt>
           <Note tone="dotted">If the address, amount or network changes, you'll see this check again. Nothing is done until it shows as Confirmed.</Note>
-          <Btn kind="primary" label="Approve with my key" disabled hint="Demo only: nothing is sent. With a linked vault, use Your vault → Withdraw." />
+          <Note tone="dotted" title="Demo: nothing is sent">With your own vault, you approve this with your key in Your vault → Withdraw.</Note>
+          {vault ? <Btn label="Open your vault" onPress={() => router.push('/vault/manage')} /> : null}
           <Btn kind="secondary" label="Cancel" onPress={() => router.back()} />
         </>
       ) : null}

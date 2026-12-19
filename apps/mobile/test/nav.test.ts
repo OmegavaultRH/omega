@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getFeature, type FeatureId } from '@omega/domain';
-import { MORE_GROUPS, TAB_ITEMS } from '../src/lib/nav';
+import { MORE_GROUPS, TAB_ITEMS, VISIBLE_TAB_ITEMS } from '../src/lib/nav';
+import { STORE_BUILD_HIDES_UNFINISHED } from '../src/lib/storeBuild';
 import { routeForLink } from '../src/lib/linkRouting';
 import { parseDeepLink, TABS } from '../src/lib/deeplink';
 
@@ -19,6 +20,10 @@ describe('information architecture', () => {
     for (const t of TAB_ITEMS) expect(fs.existsSync(path.join(app, '(tabs)', `${t.name}.tsx`)), t.name).toBe(true);
   });
 
+  it('the store build shows four tabs: no Privacy tab (privacy pools do not work on the phone)', () => {
+    expect(VISIBLE_TAB_ITEMS.map((t) => t.label)).toEqual(STORE_BUILD_HIDES_UNFINISHED ? ['Home', 'Swap', 'Send', 'More'] : TAB_ITEMS.map((t) => t.label));
+  });
+
   it('every More entry points to an existing screen and a real registry feature', () => {
     for (const g of MORE_GROUPS)
       for (const e of g.items) {
@@ -28,9 +33,10 @@ describe('information architecture', () => {
   });
 
   it('reaches every feature the web app and extension offer', () => {
-    const routes = new Set([...TAB_ITEMS.map((t) => t.path), ...MORE_GROUPS.flatMap((g) => g.items.map((i) => i.route))]);
-    for (const r of ['/swap', '/move', '/privacy', '/bridge', '/hoodlock', '/rewards', '/security', '/wallet', '/vault/create', '/pair', '/settings', '/activity']) expect(routes.has(r), r).toBe(true);
-    for (const f of ['/stealth', '/wallet/create', '/wallet/import', '/wallet/backup', '/receive', '/risk']) expect(routeFile(f), f).toBe(true);
+    const routes = new Set([...VISIBLE_TAB_ITEMS.map((t) => t.path), ...MORE_GROUPS.flatMap((g) => g.items.map((i) => i.route))]);
+    if (!STORE_BUILD_HIDES_UNFINISHED) expect(routes.has('/privacy')).toBe(true);
+    for (const r of ['/swap', '/move', '/bridge', '/hoodlock', '/rewards', '/security', '/wallet', '/vault/create', '/pair', '/settings', '/activity']) expect(routes.has(r), r).toBe(true);
+    for (const f of ['/privacy', '/stealth', '/wallet/create', '/wallet/import', '/wallet/backup', '/receive', '/risk']) expect(routeFile(f), f).toBe(true);
   });
 
   it('deep links open every tab, and old tab names still resolve', () => {

@@ -112,15 +112,15 @@ export default function Security() {
       </Section>
 
       <Section label="BACKUP" n="04">
-        <Row label="Recovery kit" value={recovery ? 'Created' : 'Not created'} />
-        <Row label="Backup verified" value={recovery?.verifiedAt ? new Date(recovery.verifiedAt).toISOString().slice(0, 10) : 'Not verified'} last />
-        <Btn kind={recovery?.verifiedAt ? 'secondary' : 'primary'} label={recovery ? 'Check recovery kit' : 'Set up recovery'} onPress={() => router.push('/vault/recovery')} />
+        <Row label="Vault backup" value={vault?.backup === 'wallet' ? 'Your wallet’s 24 words' : vault?.backup === 'words' ? '24 backup words' : vault?.backup === 'kit' || recovery ? 'Recovery kit file' : 'Not set up'} mono={false} last />
+        {vault?.address ? <Btn kind="secondary" label="Make new backup words" onPress={() => router.push('/vault/words')} /> : <Btn label="Set up your vault" onPress={() => router.push('/vault/create')} />}
+        {recovery ? <Btn kind="quiet" label="Check an older recovery kit" onPress={() => router.push('/vault/recovery')} /> : null}
       </Section>
 
       <Section label="GOOD TO KNOW" n="05">
         <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'flex-start' }}>
           <T role="bodySm" style={{ flex: 1 }}>
-            OMEGA can't see inside other wallet apps or stop them. Each problem says “We checked this” or “Our best guess”. Finding nothing does not mean you are safe.
+            Omega Wallet can't see inside other wallet apps or stop them. Each problem says “We checked this” or “Our best guess”. Finding nothing does not mean you are safe.
           </T>
         </View>
       </Section>

@@ -1,20 +1,41 @@
 /**
  * Privacy → Receive, Send privately, Incoming stealth payments. Popup: compact (receive + entry points); side panel
- * and dashboard: the full forms. The extension never signs and holds no note secrets (see ui/lib/privacy.ts).
+ * and dashboard: the full forms. The private address (stealth keys) is set up with the Omega wallet here
+ * (`wallet.stealthKeys`: only the scanning half reaches this page); receive codes are paid from the private balance
+ * (PrivacyPool.tsx).
  */
 import { useState } from 'react';
 import { AmountInput, Button, Field, QR, Row, RuledList } from '@omega/design';
 import { finalizedCutoff, scanAnnouncementLogs, stealthDeployment, readStealthMetaAddress, getChain, type Announcement } from '@omega/chain';
 import { formatStealthMetaAddressUri, scanAnnouncements, wipe } from '@omega/crypto';
 import { PRIVACY_ADDON_LIVE, type Job } from '@omega/domain';
-import { formatEther, getAddress } from 'viem';
+import { formatEther, getAddress, type Hex } from 'viem';
+import { registerTx, type StealthViewerRecord } from '@omega/privacy';
 import { useApp, useLive, shortErr } from '../lib/state.tsx';
 import { rc } from '../lib/chain.ts';
 import { newId, send } from '../lib/client.ts';
-import { parsePrivateDestination, parseScanKey, prepareStealthSend, stealthJobs, webPrivacyUrl, webSendUrl } from '../lib/privacy.ts';
+import { encodeRouteText, parsePrivateDestination, parseScanKey, prepareStealthSend, stealthJobs } from '../lib/privacy.ts';
 import { Maturity, Note, Section, fmt, useNav } from '../parts.tsx';
+import { deriveViewer, knownViewer, viewerKeys } from '../privacy/stealth.ts';
+import { registerJob } from '../privacy/jobs.ts';
+import { sendPrefill } from '../privacy/prefill.ts';
+import { TokenMark } from '../tokens.tsx';
 
-const WEB_APP_URL: string | undefined = typeof __OMEGA_BUILD__ !== 'undefined' ? __OMEGA_BUILD__.webAppUrl : undefined;
+/** The selected account when it is one of the Omega wallet's own (it can sign here). */
+function useOwnAccount(): `0x${string}` | null {
+  const { snap } = useApp();
+  const watch = snap!.profile.watch?.address;
+  const own = snap!.wallet?.accounts.find((a) => !!watch && a.address.toLowerCase() === watch.toLowerCase());
+  return own ? getAddress(own.address) : null;
+}
+
+/** Open the privacy pool's Send with `code` filled in (full page from the popup). */
+function payFromPrivateBalance(nav: ReturnType<typeof useNav>, code: string) {
+  // The popup's memory is gone once the full page opens, so the code rides along in the route (base64url).
+  if (nav.surface === 'popup') return nav.full({ name: 'privacy', param: encodeRouteText(code) });
+  sendPrefill.set(code);
+  nav.go('privacy');
+}
 
 function copy(text: string) {
   void navigator.clipboard.writeText(text).catch(() => undefined);
@@ -27,15 +48,49 @@ export function PrivacyReceive({ compact }: { compact: boolean }) {
   const chainId = s.profile.chainId;
   const watch = s.profile.watch?.address;
   const supported = !!stealthDeployment(chainId);
+  const nav = useNav();
+  const account = useOwnAccount();
   const [meta] = useLive(watch && supported ? `stealthMeta:${chainId}:${watch}` : null, async () => ({ meta: await readStealthMetaAddress(rc(chainId), getAddress(watch!)) }));
-  const uri = meta.status === 'ok' && meta.data.meta ? formatStealthMetaAddressUri(meta.data.meta, 'eth') : null;
+  const [local, setLocal] = useState<StealthViewerRecord | null>(() => (account ? knownViewer(account) : null));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const registered = meta.status === 'ok' && meta.data.meta ? meta.data.meta : null;
+  const uri = registered ? formatStealthMetaAddressUri(registered, 'eth') : local && local.account.toLowerCase() === watch?.toLowerCase() ? formatStealthMetaAddressUri(local.metaAddress as Hex, 'eth') : null;
+  const setup = async () => {
+    if (!account) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      setLocal(await deriveViewer(account));
+    } catch (e) {
+      setErr(shortErr(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const publish = async () => {
+    if (!account || !local) return;
+    const tx = registerTx(chainId, local.metaAddress as Hex);
+    if (!tx) return setErr(`No checked ERC-6538 registry on chain ${chainId}.`);
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await send<{ job: Job }>('jobs.create', registerJob(chainId, account, { to: getAddress(tx.to), data: tx.data }));
+      if (r.job.state !== 'review') await send('jobs.event', { jobId: r.job.id, event: { type: 'OPEN_REVIEW' } });
+      nav.go({ name: 'job', param: r.job.id });
+    } catch (e) {
+      setErr(shortErr(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Section title="Receive privately">
       <RuledList dense>
         <Row
           label="Your private address"
           hint="Technical name: stealth meta-address (st:eth:…)"
-          value={!watch ? 'Add your address first' : !supported ? `Not available on this network (no checked ERC-6538 registry on chain ${chainId})` : meta.status === 'loading' ? 'Loading…' : meta.status === 'error' ? `Could not read: ${shortErr(meta.error)}` : uri ? `${uri.slice(0, 22)}…${uri.slice(-6)}` : 'Not registered for this account'}
+          value={!watch ? 'Add your address first' : !supported ? `Not available on this network (no checked ERC-6538 registry on chain ${chainId})` : meta.status === 'loading' ? 'Loading…' : meta.status === 'error' ? `Could not read: ${shortErr(meta.error)}` : uri ? `${uri.slice(0, 22)}…${uri.slice(-6)}${registered ? '' : ' (not published)'}` : 'Not set up for this account'}
           data={!!uri}
           unknown={!uri}
         />
@@ -48,27 +103,54 @@ export function PrivacyReceive({ compact }: { compact: boolean }) {
               Copy private address
             </Button>
           </div>
-          <Note tone="dotted">Anyone can see this private address belongs to your account. But each payment to it lands at a brand-new address that only you can connect to you.</Note>
+          {registered ? (
+            <Note tone="dotted">Anyone can see this private address belongs to your account. But each payment to it lands at a brand-new address that only you can connect to you.</Note>
+          ) : (
+            <>
+              <Note tone="dotted">Share it with the payer. Publishing it in the ERC-6538 registry is optional and public: then anyone can look it up from your account.</Note>
+              <div className="x-actions">
+                <Button size="sm" variant="outline" busy={busy} onClick={() => void publish()} data-testid="x-publish-meta">
+                  Publish it (optional)
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       ) : watch && supported && meta.status === 'ok' ? (
-        <>
-          <Note tone="dotted">To get a private address, set it up on the Privacy page of the Omega website; your wallet signs there. Publishing it is optional and public; you can also just share it with the payer.</Note>
-          {WEB_APP_URL ? (
+        account ? (
+          <>
+            <Note tone="dotted">Your Omega wallet signs a fixed Omega message to make your private-address keys on this device. It moves no money and costs nothing. Only the keys that find payments are kept; the key that moves them is made again when needed.</Note>
             <div className="x-actions">
-              <Button size="sm" variant="outline" onClick={() => void chrome.tabs.create({ url: webPrivacyUrl(WEB_APP_URL, 'receive') })} data-testid="x-setup-meta">
-                Set up a private address (Omega website)
+              <Button size="sm" variant="outline" busy={busy} onClick={() => void setup()} data-testid="x-setup-meta">
+                Set up a private address
               </Button>
             </div>
-          ) : null}
-        </>
+          </>
+        ) : (
+          <Note tone="dotted">To set up a private address, select an account of your Omega wallet (it signs here).</Note>
+        )
       ) : null}
+      {err ? <Note tone="signal">{err}</Note> : null}
       <div className="x-rc-soon" data-testid="x-rc-soon">
         <div className="x-rc-soon__h">
           <b>Receive codes</b>
           <Maturity feature="private-sends" />
         </div>
-        <p>A receive code will let someone pay you from the Omega privacy pool without seeing your account. The pool isn't open yet, so receive codes can't be made or paid yet.</p>
-        <p>To be paid privately today, share your private address{uri ? ' above' : ''}.</p>
+        {PRIVACY_ADDON_LIVE ? (
+          <>
+            <p>A receive code lets someone pay you from an Omega privacy pool without seeing your account. Make one in Private balance → Receive.</p>
+            <div className="x-actions">
+              <Button size="sm" variant="outline" onClick={() => (nav.surface === 'popup' ? nav.full('privacy') : nav.go('privacy'))} data-testid="x-rc-open">
+                Make a receive code
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p>A receive code will let someone pay you from the Omega privacy pool without seeing your account. The pool isn't open yet, so receive codes can't be made or paid yet.</p>
+            <p>To be paid privately today, share your private address{uri ? ' above' : ''}.</p>
+          </>
+        )}
       </div>
     </Section>
   );
@@ -92,11 +174,7 @@ export function PrivacySend() {
   const prepare = async () => {
     if (!dest || dest.kind === 'invalid' || dest.problems.length) return;
     setErr(null);
-    if (dest.kind === 'receive_code') {
-      if (!WEB_APP_URL) return setErr("This version can't open the Omega website yet, so it can't make this payment.");
-      void chrome.tabs.create({ url: webSendUrl(WEB_APP_URL, dest.code) });
-      return;
-    }
+    if (dest.kind === 'receive_code') return payFromPrivateBalance(nav, dest.code);
     if (!watch || !raw) return;
     setBusy(true);
     try {
@@ -132,9 +210,9 @@ export function PrivacySend() {
           </RuledList>
         )
       ) : null}
-      {stealth ? <AmountInput value={text} onChange={(t, p) => { setText(t); setRaw(p.error ? null : p.raw); }} decimals={18} symbol="ETH" isNativeGasAsset /> : null}
-      {stealth ? <Note tone="dotted">Everyone can see: your account, the amount, and a public note so the receiver can find it. Nobody can see: who the one-time address belongs to. It takes two transactions; you check both here and sign them in your wallet on the Omega website.</Note> : null}
-      {dest?.kind === 'receive_code' ? <Note tone="dotted">Receive codes are paid from the Omega privacy pool{PRIVACY_ADDON_LIVE ? '' : ', which is coming soon'}. The Omega website handles them; we open it for you, and it tells you if the payment can't be made yet. The code travels in the part of the link that is never sent to a server.</Note> : null}
+      {stealth ? <AmountInput value={text} onChange={(t, p) => { setText(t); setRaw(p.error ? null : p.raw); }} decimals={18} symbol="ETH" symbolIcon={<TokenMark chainId={chainId} address="native" symbol="ETH" name="Ether" size={22} />} isNativeGasAsset /> : null}
+      {stealth ? <Note tone="dotted">Everyone can see: your account, the amount, and a public note so the receiver can find it. Nobody can see: who the one-time address belongs to. You check each transaction here and sign it with your Omega wallet.</Note> : null}
+      {dest?.kind === 'receive_code' ? <Note tone="dotted">Receive codes are paid from your private balance in an Omega privacy pool{PRIVACY_ADDON_LIVE ? '' : ', which is coming soon'}, with a proof made on this device. We open Private balance → Send with the code filled in.</Note> : null}
       {err ? <Note tone="signal">{err}</Note> : null}
       {made ? (
         <div className="x-pstack" data-testid="x-ps-jobs">
@@ -148,7 +226,7 @@ export function PrivacySend() {
       ) : (
         <div className="x-actions">
           <Button variant="ink" arrow busy={busy} disabled={!dest || dest.kind === 'invalid' || dest.problems.length > 0 || (!!stealth && (!watch || !raw)) || s.profile.demo} onClick={() => void prepare()} data-testid="x-ps-go">
-            {dest?.kind === 'receive_code' ? 'Continue on the Omega website' : 'Review private send'}
+            {dest?.kind === 'receive_code' ? 'Pay from my private balance' : 'Review private send'}
           </Button>
         </div>
       )}
@@ -167,13 +245,18 @@ export function PrivacyIncoming() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [res, setRes] = useState<{ payments: (Announcement & { balance: bigint | null })[]; from: bigint; to: bigint; total: number; complete: boolean } | null>(null);
-  const scan = async () => {
+  const account = useOwnAccount();
+  const scan = async (fromWallet = false) => {
     setErr(null);
     let viewer: ReturnType<typeof parseScanKey> | null = null;
     try {
-      viewer = parseScanKey(key);
+      if (fromWallet && account) {
+        setBusy(true);
+        viewer = viewerKeys(knownViewer(account) ?? (await deriveViewer(account)));
+      } else viewer = parseScanKey(key);
     } catch (e) {
-      return setErr((e as Error).message);
+      setBusy(false);
+      return setErr(shortErr(e));
     }
     setBusy(true);
     try {
@@ -197,11 +280,18 @@ export function PrivacyIncoming() {
         <Note tone="dotted">Not available on this network (no checked ERC-5564 announcer on chain {chainId}).</Note>
       ) : (
         <>
-          <Field label="Scanning key" hint="Get it on the Privacy page of the Omega website (look for “Scan from the extension”). It can only find payments, never spend them. It is kept in memory only and never saved.">
+          {account ? (
+            <div className="x-actions">
+              <Button variant="ink" busy={busy} disabled={busy} onClick={() => void scan(true)} data-testid="x-scan-wallet">
+                Check with my Omega wallet
+              </Button>
+            </div>
+          ) : null}
+          <Field label={account ? 'Or paste a scanning key' : 'Scanning key'} hint="A scanning key (omega-sk1:…) from the Omega website, for an account that is not in this wallet. It can only find payments, never spend them. It is kept in memory only and never saved.">
             {(p) => <input {...p} type="password" className="om-input om-data" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} placeholder="omega-sk1:…" data-testid="x-sk" />}
           </Field>
           <div className="x-actions">
-            <Button variant="outline" busy={busy} disabled={!key || busy} onClick={() => void scan()} data-testid="x-scan">
+            <Button variant="outline" busy={busy} disabled={!key || busy} onClick={() => void scan(false)} data-testid="x-scan">
               Check the last {WINDOW.toLocaleString('en-US')} blocks
             </Button>
             {key ? (

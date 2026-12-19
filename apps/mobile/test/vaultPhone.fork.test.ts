@@ -142,7 +142,7 @@ describe.skipIf(!RUN)('phone vault actions on a fork of 4663 (LIVE contracts)', 
 
     // ---- 2. The phone is linked as a second device (phone = the NEW device; website A approves). ----
     const approverA = new PairingApprover({ chainId: 4663, vault, approverKeyHash: A.keyHash });
-    let st = (await readPhoneVaultState(rc(), vault, { factory: c.vaultFactory as `0x${string}` }))!;
+    let st = (await readPhoneVaultState(rc(), vault, { factories: [c.vaultFactory!.toLowerCase() as `0x${string}`] }))!;
     expect(st.isOmegaVault).toBe(true);
     const offerA = approverA.start(st.chainNow);
     const ctx = acceptOffer(offerA.qr, { nowSeconds: st.chainNow + 2n, expectedVault: vault });
@@ -178,10 +178,11 @@ describe.skipIf(!RUN)('phone vault actions on a fork of 4663 (LIVE contracts)', 
     const got = await x.balance(url, TO);
     const sinkGot = (await x.balance(url, c.paymentsFeeSink!)) - sinkBefore;
     const vaultPaid = vaultBefore - (await x.balance(url, vault));
-    expect(got).toBe(amount);
+    // The Omega fee comes out of the amount: the vault pays exactly the amount typed.
+    expect(got).toBe(amount - expectedFee);
     expect(sinkGot).toBe(expectedFee);
-    expect(vaultPaid).toBe(amount + expectedFee);
-    note(`phone withdrew ${amount} wei → ${TO} (exact); Omega fee ${fee.bps} bps = ${expectedFee} wei → payments sink ${c.paymentsFeeSink} (exact); vault paid ${vaultPaid}`);
+    expect(vaultPaid).toBe(amount);
+    note(`phone withdrew ${amount} wei: ${amount - expectedFee} → ${TO}, Omega fee ${fee.bps} bps = ${expectedFee} wei → payments sink ${c.paymentsFeeSink} (exact); vault paid ${vaultPaid}`);
 
     // ---- 4. The phone approves a THIRD device (phone = approver), then removes it again. ----
     st = (await readPhoneVaultState(rc(), vault))!;

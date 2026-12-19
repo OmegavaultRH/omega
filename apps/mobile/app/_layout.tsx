@@ -12,6 +12,7 @@ import { UnlockScreen } from '../src/screens/Unlock';
 import { reconcileWallet } from '../src/wallet/service';
 import { Backdrop, Glass } from '../src/ui/glass';
 import { OmegaBlocks } from '../src/ui/motion';
+import { forgetVaultWords } from '../src/vault/words';
 
 /** App-switcher cover: frosted glass + the mark, so balances never show in the switcher. */
 function PrivacyCover() {
@@ -29,6 +30,11 @@ function LockGate({ children }: { children: React.ReactNode }) {
   const hasKey = useApp((s) => !!s.vault || !!s.wallet);
   const locked = useApp((s) => s.locked);
   const [appState, setAppState] = useState<AppStateStatus>((AppState.currentState as AppStateStatus | null) ?? 'active');
+
+  // New vault backup words are kept in memory only while the app is unlocked.
+  useEffect(() => {
+    if (locked) forgetVaultWords();
+  }, [locked]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {

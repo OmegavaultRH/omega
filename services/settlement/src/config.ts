@@ -1,7 +1,9 @@
-/** Settlement configuration (zod). Live settlement is gated: SETTLEMENT_LIVE_GATED stays true until the reward policy is approved and $OMEGA is set. */
+/** Settlement configuration (zod). The reward policy (docs/reward-policy.md) was approved on 2026-12-19, so live settlement is open by default;
+ *  SETTLEMENT_LIVE_GATED=true pauses it. The $OMEGA token defaults to the official address in @omega/domain. */
 import { z } from 'zod';
 import type { Hex } from 'viem';
 import { HOODLOCK_DEPLOYMENTS, omegaDeployment } from '@omega/chain';
+import { omegaToken } from '@omega/domain';
 import { DEFAULT_EPOCH_LENGTH, DEFAULT_EPOCH_ORIGIN, validateEpochConfig } from './eligibility.ts';
 import type { SettlementConfig } from './epochs.ts';
 
@@ -19,7 +21,7 @@ export const SettlementEnv = z.object({
   SETTLEMENT_OUT_DIR: z.string().default('./data/snapshots'),
   SETTLEMENT_RPC_URL: z.string().url().optional(),
   SETTLEMENT_ECONOMICS_CONFIG: z.string().optional(),
-  SETTLEMENT_LIVE_GATED: z.enum(['true', 'false']).default('true'),
+  SETTLEMENT_LIVE_GATED: z.enum(['true', 'false']).default('false'),
   /** Optional public API base (…/v1): the cron job compares its independently computed roots with /v1/epochs. */
   SETTLEMENT_API_URL: z.string().url().optional(),
 });
@@ -41,7 +43,8 @@ export function settlementConfigFromEnv(e: SettlementEnv): SettlementConfig {
   validateEpochConfig(e.SETTLEMENT_EPOCH_ORIGIN, e.SETTLEMENT_EPOCH_LENGTH);
   const live = e.SETTLEMENT_CHAIN_ID === 4663 || e.SETTLEMENT_CHAIN_ID === 46630;
   if (live && e.SETTLEMENT_LIVE_GATED === 'true') throw new GatedError('live settlement is gated until docs/reward-policy.md is approved and the $OMEGA token is set');
-  if (!e.SETTLEMENT_OMEGA_TOKEN) throw new GatedError('SETTLEMENT_OMEGA_TOKEN unset: $OMEGA does not exist yet (B-002)');
+  const omega = e.SETTLEMENT_OMEGA_TOKEN ?? (omegaToken(e.SETTLEMENT_CHAIN_ID)?.address as Hex | undefined);
+  if (!omega) throw new GatedError(`no $OMEGA token for chain ${e.SETTLEMENT_CHAIN_ID}: set SETTLEMENT_OMEGA_TOKEN`);
   // Default: the RewardDistributor of the published deployments file (@omega/chain OMEGA_DEPLOYMENTS).
   const distributor = e.SETTLEMENT_DISTRIBUTOR ?? (omegaDeployment(e.SETTLEMENT_CHAIN_ID, 'rewardDistributor')?.toLowerCase() as Hex | undefined);
   if (!distributor) throw new GatedError('SETTLEMENT_DISTRIBUTOR unset and no RewardDistributor in the deployments file for this chain');
@@ -51,7 +54,7 @@ export function settlementConfigFromEnv(e: SettlementEnv): SettlementConfig {
     chainId: e.SETTLEMENT_CHAIN_ID,
     locker,
     distributor,
-    omegaToken: e.SETTLEMENT_OMEGA_TOKEN,
+    omegaToken: omega,
     epochOrigin: e.SETTLEMENT_EPOCH_ORIGIN,
     epochLength: e.SETTLEMENT_EPOCH_LENGTH,
   };

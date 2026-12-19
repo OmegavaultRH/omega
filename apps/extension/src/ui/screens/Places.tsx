@@ -8,10 +8,12 @@ import { DEMO } from '../lib/demo.ts';
 import { DemoBand, ExtLink, Maturity, Note, ScreenHeader, Section, Source, fmt, stateWord, useNav } from '../parts.tsx';
 import { LockPanel, LockRowActions } from './HoodLock.tsx';
 import { PrivacyIncoming, PrivacyReceive, PrivacySend } from './PrivacyActions.tsx';
+import { PrivacyPool } from './PrivacyPool.tsx';
+import { sendPrefill } from '../privacy/prefill.ts';
 import { useState } from 'react';
 import { Cell, Empty, Group, Icon, Sheet } from '../kit.tsx';
 import { Pulse } from '@omega/design/glass';
-import { webPrivacyUrl } from '../lib/privacy.ts';
+import { decodeRouteText } from '../lib/privacy.ts';
 import { TokenChip, TokenMark, TokenPair } from '../tokens.tsx';
 import { jobTokens, type TokenRefLite } from '../lib/tokenCall.ts';
 
@@ -48,13 +50,11 @@ export function Protect() {
           <small>Only your devices can move it</small>
         </div>
       </div>
-      <Group title="What you'll do here">
-        <Cell icon="plus" title="Create your vault" sub="One tap, signed by your wallet" end={<Maturity feature="pq-vault" />} chevron={false} />
-        <Cell icon="receive" title="Put money in" sub="From your wallet, any time" end={<Maturity feature="pq-vault" />} chevron={false} />
-        <Cell icon="send" title="Take money out" sub="Approved by your device key, here in Omega" end={<Maturity feature="pq-vault" />} chevron={false} />
-        <Cell icon="phone" title="Link another device" sub="Link this browser to your vault" end={<Maturity feature="device-authorization" />} onClick={() => nav.go('pair')} />
-        <Cell icon="x" title="Remove a device" sub="Lost a phone or laptop? Your other device removes it on the website" end={<Maturity feature="device-authorization" />} chevron={!!WEB_APP} testId="vault-remove-device" {...(WEB_APP ? { onClick: () => void chrome.tabs.create({ url: new URL('/vaults', WEB_APP).toString() }) } : {})} />
-        <Cell icon="backup" title="Replace the recovery kit" sub="Make a new kit on the website; the old one stops working" end={<Maturity feature="vault-recovery" />} chevron={!!WEB_APP} testId="vault-replace-kit" {...(WEB_APP ? { onClick: () => void chrome.tabs.create({ url: new URL('/vaults', WEB_APP).toString() }) } : {})} />
+      <Group title="Your vault">
+        <Cell icon="shield" ink={!!s.vaults?.length} title={s.vaults?.length ? 'Open your vault' : 'Create or add your vault'} sub={s.vaults?.length ? `${s.vaults.length} vault${s.vaults.length > 1 ? 's' : ''} on this device · put in, take out, devices, recovery` : 'Created and run from here; your Omega wallet sends it'} end={<Maturity feature="pq-vault" />} onClick={() => nav.go('vaults')} testId="vault-open" />
+        <Cell icon="phone" title="Link this browser to a vault" sub="Answer a code from your other device" end={<Maturity feature="device-authorization" />} onClick={() => nav.go('pair')} />
+        <Cell icon="x" title="Remove a device" sub="Lost a phone or laptop? Remove it here with this device key" end={<Maturity feature="device-authorization" />} onClick={() => nav.go('vaults')} testId="vault-remove-device" />
+        <Cell icon="backup" title="Replace the recovery kit" sub="Make a new kit here; the old one stops working" end={<Maturity feature="vault-recovery" />} onClick={() => nav.go('vaults')} testId="vault-replace-kit" />
       </Group>
       <Group title="Get ready now">
         <Cell icon="key" ink={s.lock === 'no_key'} title="Device key" sub={s.lock === 'no_key' ? 'Create it now: it will approve vault withdrawals' : `${s.vault?.label} · ${s.lock === 'unlocked' ? 'unlocked' : 'locked'}`} end={s.lock === 'no_key' ? null : <Maturity feature="local-key-storage" />} onClick={() => nav.go('vault')} testId="vault-devicekey" />
@@ -72,19 +72,17 @@ export function Protect() {
 }
 
 // ---------------------------------------------------------------------------------------------------- Privacy
-const POOL_ACTIONS: { id: string; icon: string; title: string; sub: string; tab: 'send' | 'receive' | 'exit' }[] = [
-  { id: 'deposit', icon: 'pool', title: 'Put money in the pool', sub: 'Your deposit joins everyone else\'s', tab: 'receive' },
-  { id: 'withdraw', icon: 'send', title: 'Take money out', sub: 'To a fresh address nobody links to you', tab: 'send' },
-  { id: 'exit', icon: 'exit', title: 'Emergency exit', sub: 'Always get your money back, even if Omega is gone', tab: 'exit' },
-  { id: 'notes', icon: 'doc', title: 'Your secret notes and backup', sub: 'The receipts that prove which money is yours', tab: 'receive' },
-];
-
 export function Privacy() {
   const { snap } = useApp();
   const nav = useNav();
   const s = snap!;
   const compact = nav.surface === 'popup';
-  const [sheet, setSheet] = useState<(typeof POOL_ACTIONS)[number] | null>(null);
+  // A receive code handed over from the popup's "Send privately" (dashboard.html#/privacy/<base64url>).
+  useState(() => {
+    const code = nav.route.name === 'privacy' && nav.route.param ? decodeRouteText(nav.route.param) : null;
+    if (code) sendPrefill.set(code);
+    return null;
+  });
   const rows: [string, string, string][] = [
     ['The address that pays in', 'Everyone', 'Everyone'],
     ['How much goes in', 'Everyone', 'Everyone'],
@@ -111,11 +109,9 @@ export function Privacy() {
           <PrivacyIncoming />
         </>
       ) : null}
-      <Group title={<span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>Privacy pool <Maturity feature="privacy-pools" /></span>} testId="privacy-pool">
-        {POOL_ACTIONS.map((a) => (
-          <Cell key={a.id} icon={a.icon} title={a.title} sub={a.sub} onClick={() => setSheet(a)} testId={`pool-${a.id}`} />
-        ))}
-      </Group>
+      <div data-testid="privacy-pool">
+        <PrivacyPool />
+      </div>
       <Section title="Who can see what">
         <table className="x-vis">
           <thead>
@@ -136,17 +132,6 @@ export function Privacy() {
           </tbody>
         </table>
       </Section>
-      <Sheet open={!!sheet} onClose={() => setSheet(null)} title={sheet?.title ?? ''} testId="pool-sheet">
-        <Maturity feature="privacy-pools" />
-        <p className="g-sub" style={{ margin: 0 }}>A privacy pool is a big shared box. Many people put money in; later you take yours out to a new address. People see money going in and out, but not which one was yours.</p>
-        <p className="g-sub" style={{ margin: 0 }}>{PRIVACY_ADDON_LIVE ? 'Privacy pools are live on Robinhood Chain on the Omega website. Private payments to a private address work here too (Send privately).' : 'Privacy pools are coming soon to Robinhood Chain. Private payments to a private address work today (Send privately).'}</p>
-        {WEB_APP && sheet ? (
-          <Button variant="outline" onClick={() => void chrome.tabs.create({ url: webPrivacyUrl(WEB_APP, sheet.tab) })}>
-            Learn more on the Omega website
-          </Button>
-        ) : null}
-        <Button variant="ink" onClick={() => setSheet(null)}>OK</Button>
-      </Sheet>
     </div>
   );
 }
@@ -183,7 +168,10 @@ function JobList({ only }: { only?: 'pending' }) {
       {jobs.map((j) => (
         <li key={j.job.id}>
           <button type="button" className="x-jobrow" onClick={() => nav.go({ name: 'job', param: j.job.id })}>
-            <span>{j.summary}</span>
+            <span className="x-jobrow__t">
+              {(() => { const tk = jobTokens(j.job.material, j.display); return tk.length >= 2 ? <TokenPair a={tk[0]!} b={tk[1]!} size={26} /> : tk.length === 1 ? <TokenMark {...tk[0]!} size={22} /> : null; })()}
+              <span>{j.summary}</span>
+            </span>
             <span className="x-micro" title={j.job.state}>{stateWord(j.job.state)}</span>
           </button>
         </li>
@@ -367,7 +355,7 @@ const WEB_APP: string | undefined = typeof __OMEGA_BUILD__ !== 'undefined' ? __O
 function OmegaTokenBlock() {
   const t = omegaToken(4663);
   if (!t) return <p className="x-body" data-testid="omega-token-block">{OMEGA_TOKEN_TEXT.pending}</p>;
-  const swap = WEB_APP ? new URL(`/swap?in=ETH&out=${t.address}`, WEB_APP).toString() : null;
+  const nav = useNav();
   return (
     <div className="x-hl" data-testid="omega-token-block">
       <span className="x-micro">{OMEGA_TOKEN_TEXT.officialLabel}</span>
@@ -375,11 +363,9 @@ function OmegaTokenBlock() {
       <Address address={t.address} label={OMEGA_TOKEN_TEXT.officialLabel} full copy />
       <Note tone="signal">{OMEGA_TOKEN_TEXT.lookalike}</Note>
       <div className="x-actions x-actions--row x-actions--inline">
-        {swap ? (
-          <Button variant="ink" size="sm" onClick={() => void chrome.tabs.create({ url: swap })}>
-            {OMEGA_TOKEN_TEXT.buy}
-          </Button>
-        ) : null}
+        <Button variant="ink" size="sm" onClick={() => nav.go({ name: 'swap', param: t.address })} data-testid="omega-token-buy">
+          {OMEGA_TOKEN_TEXT.buy}
+        </Button>
         <ExtLink href={ponsTokenUrl(t.address)}>$OMEGA on Pons</ExtLink>
       </div>
       <Note tone="dotted">{OMEGA_TOKEN_TEXT.risk} You choose how to sign after the review.</Note>

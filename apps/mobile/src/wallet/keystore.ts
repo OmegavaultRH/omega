@@ -18,7 +18,7 @@ const K_BIO = 'omega.wallet.bio.v1';
 const isWeb = Platform.OS === 'web';
 const memory = new Map<string, string>();
 const base: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
-const bioOpts: SecureStore.SecureStoreOptions = { ...base, requireAuthentication: true, authenticationPrompt: 'Unlock your OMEGA wallet' };
+const bioOpts: SecureStore.SecureStoreOptions = { ...base, requireAuthentication: true, authenticationPrompt: 'Unlock your Omega Wallet' };
 
 export const WALLET_STORAGE_KIND = isWeb ? 'Memory only (web preview)' : Platform.OS === 'ios' ? 'iOS Keychain · this device only' : 'Android Keystore · this device only';
 

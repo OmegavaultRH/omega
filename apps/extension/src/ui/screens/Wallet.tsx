@@ -102,7 +102,7 @@ export function UnlockWallet({ onUnlocked, compact }: { onUnlocked?: () => void;
 }
 
 /** Words behind a tap-to-reveal cover; hidden again when the window loses focus or is hidden. */
-function RevealWords({ words }: { words: string[] }) {
+export function RevealWords({ words }: { words: string[] }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const hide = () => setShown(false);
@@ -143,8 +143,11 @@ function pick3(n: number): number[] {
   return [...out].sort((a, b) => a - b);
 }
 
-/** Ask for 3 random words; the background compares them with the stored phrase (this page never does). */
-function Quiz({ count, onDone, onSkip }: { count: number; onDone: () => void; onSkip?: () => void }) {
+/**
+ * Ask for 3 random words; the background compares them with the stored phrase (this page never does). `type` picks the
+ * worker message: the wallet's phrase (default) or new vault backup words (vault.words.check).
+ */
+export function Quiz({ count, onDone, onSkip, type = 'wallet.backupVerify' }: { count: number; onDone: () => void; onSkip?: () => void; type?: 'wallet.backupVerify' | 'vault.words.check' }) {
   const idx = useMemo(() => pick3(count), [count]);
   const [vals, setVals] = useState<string[]>(['', '', '']);
   const [err, setErr] = useState<string | null>(null);
@@ -153,7 +156,7 @@ function Quiz({ count, onDone, onSkip }: { count: number; onDone: () => void; on
     setBusy(true);
     setErr(null);
     try {
-      const r = await s_('wallet.backupVerify', { answers: idx.map((index, i) => ({ index, word: vals[i]!.trim().toLowerCase() })) });
+      const r = await s_(type, { answers: idx.map((index, i) => ({ index, word: vals[i]!.trim().toLowerCase() })) });
       if ((r as { ok?: boolean })?.ok) onDone();
       else setErr("Some words don't match. Look at your written copy and try again.");
     } catch (e) {

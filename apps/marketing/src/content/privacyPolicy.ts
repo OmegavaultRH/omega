@@ -4,7 +4,7 @@
  * (apps/extension/src/shared/store.ts LOCAL_KEYS) and the web app's connect-src (apps/web/csp.config.ts).
  * If one of those changes, the test fails until this page says the same thing.
  */
-export const POLICY_UPDATED = '2026-12-18';
+export const POLICY_UPDATED = '2026-12-19';
 
 export interface HostUse { host: string; who: string; why: string; sees: string }
 
@@ -40,6 +40,8 @@ export const EXTENSION_LOCAL_DATA: readonly LocalItem[] = [
   { key: 'omega.settings', what: 'Settings: auto-lock time, motion, sound, theme, text view.', protection: 'Plain, not sensitive.' },
   { key: 'omega.profile', what: 'Whether you finished onboarding, demo mode, and the address you chose to watch.', protection: 'Plain. The watched address is public chain data.' },
   { key: 'omega.vault', what: 'Your post-quantum device key (ML-DSA-65).', protection: 'Encrypted with your passphrase (Argon2id, XChaCha20-Poly1305). The passphrase is never stored.' },
+  { key: 'omega.vaults', what: 'The vaults you created, linked or recovered in this extension: network, vault address, a label, the kind of backup, and the public set-up details (public keys and signed proofs) needed to activate it.', protection: 'Plain, no secrets.' },
+  { key: 'omega.privacyNotes', what: 'Only if you use privacy pools: your private notes file, which lets you take your money out of a pool.', protection: 'Encrypted with your notes passphrase (Argon2id, XChaCha20-Poly1305). The passphrase is never stored.' },
   { key: 'omega.recovery', what: 'Recovery metadata: a hash of your recovery public key, so the app can check a recovery kit.', protection: 'No secret: the recovery key itself is never stored.' },
   { key: 'omega.grants', what: 'The websites you allowed to ask Omega for a transaction review.', protection: 'Plain. Removed when you revoke a site.' },
   { key: 'omega.jobs', what: 'Transactions you started and their status (pending, confirmed, failed).', protection: 'Plain, no secrets.' },
@@ -58,4 +60,29 @@ export const SITE_LOCAL_DATA: readonly LocalItem[] = [
   { key: 'omega.site.theme', what: 'Light or dark look, if you chose one.', protection: 'Plain, not sensitive. Never sent anywhere.' },
   { key: 'omega.site.motion', what: 'Whether animations are switched off.', protection: 'Plain, not sensitive. Never sent anywhere.' },
   { key: 'omega.lab.finished.v1', what: 'Which explainer exhibits you finished.', protection: 'Plain, not sensitive. Never sent anywhere.' },
+];
+
+/**
+ * The Omega Wallet phone app (iOS and Android, app id tech.omegavault.app). The phone has no content security policy
+ * to read, so this list follows the network calls in apps/mobile (src/chain, src/lib, the shared @omega/chain clients).
+ */
+export const PHONE_APP_HOSTS: readonly HostUse[] = [
+  { host: 'https://rpc.mainnet.chain.robinhood.com', who: RH, why: 'Read balances, approvals, HoodLock locks, vaults, quotes and transaction status on Robinhood Chain, and send the transactions you approve.', sees: 'Your IP address, your public wallet address, the addresses and contracts queried, the signed transactions you send, timing.' },
+  { host: 'https://ethereum-rpc.publicnode.com', who: ETH, why: 'Read the status of a bridge transfer on Ethereum, and send an Ethereum transaction you approve (for example collecting an official bridge withdrawal).', sees: 'Your IP address, the transaction or address queried, the signed transactions you send, timing.' },
+  { host: 'https://app.across.to', who: 'Across (bridge)', why: 'Bridge quotes and fill status, only when you compare bridge routes.', sees: 'Your IP address, the tokens, amount and chains of the quote, and your public wallet address (where the money is sent).' },
+  { host: 'https://api.relay.link', who: 'Relay (bridge)', why: 'Bridge quotes and fill status, only when you compare bridge routes.', sees: 'Your IP address, the tokens, amount and chains of the quote, and your public wallet address (where the money is sent).' },
+  { host: 'https://aggregator-api.kyberswap.com', who: 'KyberSwap', why: 'Swap price comparison (quotes only), when you ask for a swap quote.', sees: 'Your IP address, the tokens and amount of the quote.' },
+  { host: 'https://api.paraswap.io', who: 'ParaSwap', why: 'Swap price comparison (quotes only), when you ask for a swap quote.', sees: 'Your IP address, the tokens and amount of the quote.' },
+  { host: 'https://api.omegavault.tech', who: 'OMEGA public API', why: 'The picture a token’s creator chose, for tokens that are not on the verified list (verified logos are built into the app).', sees: 'Your IP address (used in memory for rate limiting, not logged) and the token’s contract address. No wallet address is sent.' },
+];
+
+/** What the phone app keeps on the phone. Keys match apps/mobile/src (keystore.ts, secureKeys.ts, store.ts, jobStore.ts). */
+export const PHONE_APP_LOCAL_DATA: readonly LocalItem[] = [
+  { key: 'omega.wallet.sealed.v1', what: 'Your wallet, if you create or import one: the recovery phrase and any imported private keys, plus the public account list.', protection: 'Encrypted with your password (Argon2id, XChaCha20-Poly1305), then kept in the phone’s secure storage (iOS Keychain, or storage encrypted with an Android Keystore key), on this device only. The password is never stored.' },
+  { key: 'omega.wallet.bio.v1', what: 'Only if you turn on Face ID or fingerprint: a key that opens your encrypted wallet.', protection: 'In the phone’s secure storage, released by the operating system only after Face ID or fingerprint succeeds. On this device only.' },
+  { key: 'omega.device.omgk.v1', what: 'Your post-quantum vault key (ML-DSA-65), if you create or link a vault.', protection: 'Encrypted with your passphrase, then kept in the phone’s secure storage, on this device only. The passphrase is never stored.' },
+  { key: 'omega.device.wrap.v1', what: 'The key that wraps your vault key file.', protection: 'In the phone’s secure storage, on this device only; behind Face ID or fingerprint if you turn that on.' },
+  { key: 'omega.recovery.keyhash.v1', what: 'A hash of your vault recovery key, so the app can check a backup.', protection: 'No secret: the recovery key itself is never stored.' },
+  { key: 'omega.app.v1', what: 'Settings, the address you watch, labels you typed, vault set-up details (public keys and signed proofs) and which guided steps you finished.', protection: 'In the app’s own storage on this phone. No secrets.' },
+  { key: 'omega.activity.v1', what: 'Transactions you started and their status.', protection: 'In the app’s own storage on this phone. No secrets.' },
 ];

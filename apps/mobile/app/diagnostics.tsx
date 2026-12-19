@@ -47,7 +47,7 @@ export default function Diagnostics() {
       ) : (
         <Stamp tone="outline">CHECKED: NO SECRETS INSIDE</Stamp>
       )}
-      <Btn label="Share report" disabled={issues.length > 0} hint="Opens your phone's share menu. You choose who gets it." onPress={() => Share.share({ message: text, title: 'OMEGA diagnostics' }).catch(() => undefined)} />
+      <Btn label="Share report" disabled={issues.length > 0} hint="Opens your phone's share menu. You choose who gets it." onPress={() => Share.share({ message: text, title: 'Omega Wallet diagnostics' }).catch(() => undefined)} />
     </Screen>
   );
 }

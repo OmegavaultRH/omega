@@ -10,7 +10,7 @@ export default function LinkRejected() {
     <Screen title="Link not opened" kicker="LINK SAFETY CHECK">
       <Stamp tone="dotted">BLOCKED</Stamp>
       <T role="body">{DEEP_LINK_ERROR_TEXT[reason]}</T>
-      <Note tone="dotted">OMEGA opens only a short list of link types, never acts on a link without your confirmation, and never accepts keys, phrases or passphrases in a link.</Note>
+      <Note tone="dotted">Omega Wallet opens only a short list of link types, never acts on a link without your confirmation, and never accepts keys, phrases or passphrases in a link.</Note>
       <Btn label="Go home" onPress={() => router.replace('/')} />
     </Screen>
   );

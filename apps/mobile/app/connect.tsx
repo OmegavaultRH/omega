@@ -8,6 +8,7 @@ import { watchAdapter } from '../src/wallet/adapters';
 import { space } from '../src/theme';
 import { AddressBlock, Btn, Field, Note, Screen, Section, T } from '../src/ui';
 import { FeatureTag } from '../src/ui/review';
+import { APP_NAME, STORE_BUILD_HIDES_UNFINISHED } from '../src/lib/storeBuild';
 
 export default function Connect() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function Connect() {
 
   return (
     <Screen title="Connect" kicker="WALLET · VIEW ONLY">
-      {fromLink ? <Note tone="signal" title="Opened from a link">A link asked OMEGA to show this address. Nothing happens until you confirm below. Make sure you recognise it.</Note> : null}
+      {fromLink ? <Note tone="signal" title="Opened from a link">A link asked {APP_NAME} to show this address. Nothing happens until you confirm below. Make sure you recognise it.</Note> : null}
 
       <Section label="LOOK UP AN ADDRESS" n="01">
         <T role="bodySm">See the balance, HoodLock locks and spending permissions of any address on Robinhood Chain. You can look but not send. The address stays on this phone.</T>
@@ -60,12 +61,15 @@ export default function Connect() {
         </View>
       </Section>
 
+      {/* WalletConnect isn't in the phone app: the store build leaves the section out (src/lib/storeBuild.ts). */}
+      {STORE_BUILD_HIDES_UNFINISHED ? null : (
       <Section label="CONNECT ANOTHER WALLET APP" n="03" right={<FeatureTag id="mobile" />}>
         <T role="bodySm" muted>
-          Signing with a separate wallet app (WalletConnect) is coming soon. Until then, create or import a wallet on this phone. OMEGA never asks for another app's recovery phrase.
+          Signing with a separate wallet app (WalletConnect) is coming soon. Until then, create or import a wallet on this phone. Omega Wallet never asks for another app's recovery phrase.
         </T>
         <Btn kind="secondary" label="Connect with WalletConnect" disabled hint="Coming soon. Use a wallet on this phone for now." />
       </Section>
+      )}
 
       <Section label="OR" n="04">
         <View style={{ gap: space[2] }}>

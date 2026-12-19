@@ -10,6 +10,8 @@ import { lockNow } from '../src/vault/session';
 import { gType, radius, space, useTheme, themeFor } from '../src/theme';
 import { Btn, Choice, Glass, Icon, ListItem, Note, Row, Screen, Section, Toggle, type IconName } from '../src/ui';
 import { tap } from '../src/platform/haptics';
+import { LegalRows } from '../src/ui/legal';
+import { APP_NAME, STORE_BUILD_HIDES_UNFINISHED } from '../src/lib/storeBuild';
 
 /** Appearance picker: three live miniatures (Auto, Light, Dark). */
 function ThemePicker() {
@@ -101,14 +103,17 @@ export default function Settings() {
         <Toggle label="Haptics" hint="Small taps when you press things. A success tap only after a transaction is confirmed on chain." value={prefs.haptics} onChange={(v) => setPrefs({ haptics: v })} />
       </Section>
 
+      {/* Notifications aren't built yet: the store build hides the switches (src/lib/storeBuild.ts). */}
+      {STORE_BUILD_HIDES_UNFINISHED ? null : (
       <Section label="Notifications">
         <Toggle label="Updates about your transactions" hint="Off by default. Amounts and addresses stay hidden unless you allow them below." value={prefs.notifications} onChange={(v) => setPrefs({ notifications: v, ...(v ? {} : { notificationDetails: false }) })} />
         <Toggle label="Include amounts in notifications" value={prefs.notificationDetails} disabled={!prefs.notifications} onChange={(v) => setPrefs({ notificationDetails: v })} />
         <Note tone="dotted">Notifications aren't built yet. We save your choice, but nothing is sent and we don't ask for permission.</Note>
       </Section>
+      )}
 
       <Section label="Networks">
-        <Row label="Connected sites" value="Not applicable" sub="The phone app has no built-in browser. Connecting to sites with WalletConnect is coming soon." />
+        {STORE_BUILD_HIDES_UNFINISHED ? null : (<Row label="Connected sites" value="Not applicable" sub="The phone app has no built-in browser. Connecting to sites with WalletConnect is coming soon." />)}
         {CHAINS.map((ch, i) => (
           <Row key={ch.id} label={`${ch.name} · ${ch.id}`} value={ch.status.replace(/_/g, ' ')} last={i === CHAINS.length - 1} />
         ))}
@@ -116,16 +121,18 @@ export default function Settings() {
       </Section>
 
       <Section label="About & support">
+        <Row label="App" value={APP_NAME} mono={false} />
         <Row label="Version" value={`${version} (${build})`} />
         <Row label="Runtime" value={`${Platform.OS} · ${(globalThis as { HermesInternal?: unknown }).HermesInternal ? 'Hermes' : 'JS'}`} last />
         <ListItem icon="doc" title="Diagnostics" subtitle="A report with private info removed, before you share it." onPress={() => router.push('/diagnostics')} />
         <ListItem icon="flag" title="Setup checklist" subtitle="A few steps to set things up safely." onPress={() => router.push('/missions')} />
-        <ListItem icon="sparkle" title="Replay introduction" onPress={() => router.push('/onboarding')} last />
+        <ListItem icon="sparkle" title="Replay introduction" onPress={() => router.push('/onboarding')} />
+        <LegalRows />
       </Section>
 
       <Section label="Erase">
         <Glass level="weak" r={radius.md} style={{ padding: 2 }}>
-          <ListItem icon="trash" title="Erase local data" subtitle="Deletes everything OMEGA saved on this phone. We warn you and ask you to type a word first." onPress={() => router.push('/wipe')} last />
+          <ListItem icon="trash" title="Erase local data" subtitle={`Deletes everything ${APP_NAME} saved on this phone. We warn you and ask you to type a word first.`} onPress={() => router.push('/wipe')} last />
         </Glass>
       </Section>
     </Screen>

@@ -1,26 +1,31 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { phoneAvailability } from '../../src/lib/phoneAvailability';
-import { getFeature } from '@omega/domain';
-import { omegaDeployment } from '@omega/chain';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { passphraseMeetsPolicy, ROLE_DEVICE } from '@omega/crypto';
 import { completeMissionStep, recordError, session, setState, useApp } from '../../src/state/store';
-import { buildVaultCreationReview, createDeviceKey, MOBILE_DEVICE_KDF } from '../../src/lib/vaultSetup';
+import { createDeviceKey, MOBILE_DEVICE_KDF } from '../../src/lib/vaultSetup';
 import { storeDeviceContainer } from '../../src/platform/secureKeys';
 import { biometricStatus, type BiometricStatus } from '../../src/platform/biometrics';
 import { useSecretScreen } from '../../src/platform/screenCapture';
 import { space } from '../../src/theme';
 import { AvailabilityTag, Btn, Choice, Field, Note, Row, Screen, Section, T, Toggle } from '../../src/ui';
-import { Receipt } from '../../src/ui/print';
+import { possessionDigest } from '@omega/crypto';
+import { delayText, fingerprint, recoveryDelaySeconds } from '@omega/security';
+import { prepareVaultCreate, type VaultBackup } from '../../src/lib/vaultCreate';
+import { readClient } from '../../src/chain/reads';
+import { PHONE_VAULT_CHAIN, phoneAllowsNoDelay, phonePossession, phoneVaultFactory } from '../../src/vault/phoneVault';
+import { vaultWords } from '../../src/vault/words';
+import type { WalletAuth } from '../../src/wallet/service';
+import { AuthSheet } from '../../src/ui/walletKit';
+import { DelayPick, NewWords } from '../../src/ui/vaultWordsKit';
 
-const fp = (h: string) => `${h.slice(0, 10)}…${h.slice(-8)}`;
+const fp = fingerprint;
 
 export default function CreateVault() {
   useSecretScreen('vault-create');
   const router = useRouter();
   const vault = useApp((s) => s.vault);
-  const recovery = useApp((s) => s.recovery);
   const [label, setLabel] = useState('This phone');
   const [pass, setPass] = useState('');
   const [pass2, setPass2] = useState('');
@@ -28,76 +33,19 @@ export default function CreateVault() {
   const [useBio, setUseBio] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [delay, setDelay] = useState<'2' | '7' | '30'>('7');
   useEffect(() => {
     biometricStatus().then(setBio).catch(() => undefined);
   }, []);
 
-  const review = useMemo(() => {
-    if (!vault || !recovery) return null;
-    try {
-      return buildVaultCreationReview({ chainId: 4663, deviceKeyHash: vault.deviceKeyHash as `0x${string}`, recoveryKeyHash: recovery.keyHash as `0x${string}`, recoveryDelaySeconds: BigInt(Number(delay) * 86400) });
-    } catch {
-      return null;
-    }
-  }, [vault, recovery, delay]);
-
   const passOk = passphraseMeetsPolicy(ROLE_DEVICE, pass);
   const labelOk = new TextEncoder().encode(label).length <= 64 && label.trim().length > 0;
 
-  if (vault) {
-    return (
-      <Screen title="Vault setup" kicker="KEY · BACKUP · VAULT">
-        <Section label="KEY ON THIS PHONE" n="01" right={<AvailabilityTag state={phoneAvailability('pq-vault')} />}>
-          <Row label="Key type" value="ML-DSA-65 (FIPS 204)" />
-          <Row label="Key fingerprint" value={fp(vault.deviceKeyHash)} />
-          <Row label="Name" value={vault.deviceLabel} />
-          <Row label="Encryption" value={`OMGK v1 · ${vault.kdf}`} />
-          <Row label="Created" value={new Date(vault.createdAt).toISOString().slice(0, 16).replace('T', ' ')} last />
-        </Section>
-        <Section label="BACKUP KEY" n="02">
-          {recovery ? <Row label="Recovery key fingerprint" value={fp(recovery.keyHash)} sub={recovery.verifiedAt ? 'Backup checked' : 'Backup NOT checked yet'} last /> : <Note tone="signal" title="You need this before you can have a vault">Make a separate recovery key. It's the only way back in if you lose every device.</Note>}
-          <Btn kind={recovery ? 'secondary' : 'primary'} label={recovery ? 'Check recovery kit' : 'Create recovery kit'} onPress={() => router.push('/vault/recovery')} />
-        </Section>
-        <Section label="YOUR VAULT" n="03" right={<AvailabilityTag state={phoneAvailability('pq-vault')} />}>
-          <T role="micro" muted>
-            HOW LONG A RECOVERY WAITS (SO YOU CAN STOP ONE YOU DIDN'T START)
-          </T>
-          <Choice label="Recovery delay" value={delay} options={[{ key: '2', label: '2 days' }, { key: '7', label: '7 days' }, { key: '30', label: '30 days' }]} onChange={setDelay} />
-          {review ? (
-            <Receipt
-              title="Create vault"
-              state="review"
-              rows={[
-                { label: 'Network', value: 'Robinhood Chain · 4663' },
-                { label: 'Vault maker (factory)', value: omegaDeployment(4663, 'vaultFactory') ?? 'Not found in the deployments list' },
-                { label: 'Phone key fingerprint', value: fp(review.deviceKeyHash) },
-                { label: 'Recovery key fingerprint', value: fp(review.recoveryKeyHash) },
-                { label: 'Recovery delay', value: `${delay} days (${review.recoveryDelaySeconds.toString()} s)` },
-                { label: 'Salt', value: fp(review.userSalt) },
-                { label: 'Can anyone change it?', value: 'No (no admin, no upgrades)' },
-              ]}
-              footer="PREPARED ON THIS PHONE · NOT SENT"
-            >
-              {review.blockers.map((b) => (
-                <T key={b} role="bodySm" muted>
-                  {b}
-                </T>
-              ))}
-            </Receipt>
-          ) : (
-            <Note tone="dotted">You'll see the vault details once you've made a recovery key.</Note>
-          )}
-          <Btn kind="secondary" label="Create vault" disabled hint="Coming soon on the phone. Vaults are live on the Omega website, where you create one in your own wallet." />
-        </Section>
-      </Screen>
-    );
-  }
+  if (vault) return <CreateVaultOnChain />;
 
   return (
-    <Screen title="Create vault key" kicker="STEP 1 OF 3 · KEY ON THIS PHONE">
+    <Screen title="Create vault key" kicker="STEP 1 OF 2 · KEY ON THIS PHONE">
       <Note title="What happens">
-        This phone makes a new key that only you control (type: ML-DSA-65, designed to resist future quantum computers). Only a locked copy is saved, in your phone's secure storage. Nothing is sent anywhere, and no vault is created yet.
+        This phone makes a new key that only you control (type: ML-DSA-65, designed to resist future quantum computers). Only a locked copy is saved, in your phone's secure storage. Nothing is sent anywhere, and no vault is created yet. Next you choose the 24 words that back up your vault.
       </Note>
       <Note tone="dotted" title="Good to know">
         Your phone's secure storage protects the saved key, but it can't do this kind of signing itself. So the key is opened in the app for a moment when you approve something, then wiped (as best we can). Face or fingerprint only unlocks this phone's copy.
@@ -131,7 +79,6 @@ export default function CreateVault() {
               completeMissionStep('secure-device-key', 'create-key', 'local_state');
               setPass('');
               setPass2('');
-              router.replace('/vault/recovery');
             } catch (e) {
               recordError(e);
               setErr(e instanceof Error ? e.message : 'Key generation failed.');
@@ -142,6 +89,159 @@ export default function CreateVault() {
         }}
       />
       <View style={{ height: space[4] }} />
+    </Screen>
+  );
+}
+
+/**
+ * Step 2 and 3: the backup words and the vault set-up. The vault's recovery key comes from 24 words: the built-in
+ * wallet's own 24 words, or 24 new ones shown once and checked by typing three back. No kit file, no second passphrase.
+ * This phone's key and the words both sign the set-up now; the proofs are kept (public data), so "Activate vault" on the
+ * vault screen sends it with one tap whenever the wallet has ETH for the network fee.
+ */
+function CreateVaultOnChain() {
+  const router = useRouter();
+  const vault = useApp((s) => s.vault)!;
+  const wallet = useApp((s) => s.wallet);
+  const factory = phoneVaultFactory();
+  const noneOk = phoneAllowsNoDelay(factory);
+  const walletHasWords = !!wallet?.hasMnemonic;
+  const [days, setDays] = useState(7);
+  const [source, setSource] = useState<'wallet' | 'new'>(walletHasWords ? 'wallet' : 'new');
+  const [step, setStep] = useState<'form' | 'words' | 'sign'>('form');
+  const [words, setWords] = useState<string[] | null>(null);
+  const [pass, setPass] = useState('');
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  // New words not used are forgotten when this screen goes away.
+  useEffect(
+    () => () => {
+      setWords(null);
+      vaultWords.clear();
+    },
+    [],
+  );
+
+  if (vault.address) {
+    return (
+      <Screen title="Your vault" kicker="SET UP ON THIS PHONE" right={<AvailabilityTag state={phoneAvailability('pq-vault')} />}>
+        <Section label="KEY ON THIS PHONE" n="01">
+          <Row label="Key type" value="ML-DSA-65 (FIPS 204)" />
+          <Row label="Key fingerprint" value={fp(vault.deviceKeyHash)} />
+          <Row label="Name" value={vault.deviceLabel} />
+          <Row label="Backup" value={vault.backup === 'wallet' ? 'Your wallet’s 24 words' : vault.backup === 'words' ? '24 backup words' : vault.backup === 'kit' ? 'Recovery kit file' : 'Recovery kit or 24 words'} mono={false} />
+          <Row label="Recovery wait" value={delayText(vault.recoveryDelayDays * 86_400)} mono={false} last />
+        </Section>
+        <Btn label="Open your vault" onPress={() => router.replace('/vault/manage')} />
+      </Screen>
+    );
+  }
+  if (!factory) {
+    return (
+      <Screen title="Create your vault" kicker="STEP 2 OF 2">
+        <Note tone="signal">The vault factory is not deployed on this network.</Note>
+      </Screen>
+    );
+  }
+
+  const create = async (src: { wallet: WalletAuth } | 'pending', devicePass: string) => {
+    setErr(null);
+    setBusy('Reading your backup words…');
+    try {
+      const delay = recoveryDelaySeconds(days);
+      if (delay === 0n && !noneOk) throw new Error('This vault contract needs a recovery wait of at least 2 days.');
+      const recoveryKeyHash = await vaultWords.recoveryKey(PHONE_VAULT_CHAIN, src);
+      setBusy('Signing the set-up on this phone…');
+      const deviceKeyHash = vault.deviceKeyHash as `0x${string}`;
+      const r = await prepareVaultCreate({
+        rc: readClient(),
+        chainId: PHONE_VAULT_CHAIN,
+        factory,
+        deviceKeyHash,
+        delaySeconds: delay,
+        recoveryKeyHash,
+        signDevice: (d, challengeHash) => phonePossession(possessionDigest(d, 1, deviceKeyHash, challengeHash), devicePass),
+        signRecovery: (d, challengeHash) => vaultWords.signPossession(d, challengeHash, src),
+      });
+      const backup: VaultBackup = src === 'pending' ? 'words' : 'wallet';
+      // Both proofs are kept (public data): "Activate vault" builds the same creation again, with no words needed.
+      setState((s) => ({ vault: s.vault ? { ...s.vault, address: r.predicted, chainId: PHONE_VAULT_CHAIN, backup, recoveryDelayDays: days, create: r.create } : s.vault }));
+      vaultWords.clear();
+      setPass('');
+      router.replace('/vault/manage');
+    } catch (e) {
+      recordError(e);
+      const m = e instanceof Error ? e.message : String(e);
+      setErr(/passphrase|decrypt|auth|tag/i.test(m) && !/words/i.test(m) ? 'Wrong passphrase.' : m);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const passField = <Field label="DEVICE PASSPHRASE (THIS PHONE)" value={pass} onChangeText={setPass} secureTextEntry autoComplete="off" importantForAutofill="no" hint="Signs the set-up with this phone’s vault key. Never sent anywhere." />;
+  const status = (
+    <>
+      {busy ? <Note tone="dotted">{busy}</Note> : null}
+      {err ? <Note tone="signal" title="Stopped">{err}</Note> : null}
+    </>
+  );
+
+  if (step === 'words' && words) {
+    return (
+      <Screen title="Your 24 backup words" kicker="STEP 2 OF 2 · WRITE THEM DOWN">
+        <NewWords
+          words={words}
+          onChecked={() => {
+            setWords(null);
+            setStep('sign');
+          }}
+        />
+      </Screen>
+    );
+  }
+  if (step === 'sign') {
+    return (
+      <Screen title="Words checked" kicker="STEP 2 OF 2 · SIGN THE SET-UP">
+        <Note>Your 24 words are checked. Now this phone's key and your words sign the vault set-up. Nothing is sent until you activate it and approve it.</Note>
+        {passField}
+        <Btn label="Sign the set-up" busy={!!busy} disabled={!!busy || pass.length === 0} onPress={() => void create('pending', pass)} />
+        {status}
+      </Screen>
+    );
+  }
+  return (
+    <Screen title="Create your vault" kicker="STEP 2 OF 2 · BACKUP AND SET-UP" right={<AvailabilityTag state={phoneAvailability('pq-vault')} />}>
+      <Section label="YOUR VAULT" n="01">
+        <Row label="Network" value="Robinhood Chain · 4663" mono={false} />
+        <Row label="Vault maker (factory)" value={factory} />
+        <Row label="Controlled by" value={`This phone’s key ${fp(vault.deviceKeyHash)}`} mono={false} sub="No admin, no upgrades" last />
+      </Section>
+      <Section label="RECOVERY WAIT" n="02">
+        <DelayPick days={days} onDays={setDays} noneAllowed={noneOk} />
+      </Section>
+      <Section label="BACKUP" n="03">
+        {walletHasWords ? <Choice label="Backup" value={source} options={[{ key: 'wallet', label: "My wallet's words" }, { key: 'new', label: 'New words' }]} onChange={setSource} /> : null}
+        <Note tone="dotted">
+          {source === 'wallet'
+            ? 'Your Omega wallet’s 24 words also bring back this vault. Nothing new to write down, and no file. Keep the words safe: they open both.'
+            : 'You get 24 new words to write down. They are the only way back if you lose every device. No file, no second passphrase.'}
+        </Note>
+        {source === 'wallet' ? passField : null}
+        <Btn
+          label={source === 'wallet' ? 'Sign the set-up' : 'Show my new words'}
+          busy={!!busy}
+          disabled={!!busy || (source === 'wallet' && pass.length === 0)}
+          onPress={() => {
+            setErr(null);
+            if (source === 'wallet') return setAsk(true);
+            setWords(vaultWords.create());
+            setStep('words');
+          }}
+        />
+      </Section>
+      {status}
+      <AuthSheet visible={ask} onClose={() => setAsk(false)} title="Unlock your wallet's words" cta="Use my wallet's words" action={async (auth) => void (await create({ wallet: auth }, pass))} />
     </Screen>
   );
 }

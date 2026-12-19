@@ -10,7 +10,9 @@ import { Share, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { formatUnits, getAddress } from 'viem';
-import { AVAILABILITY_LABELS, getFeature, type AvailabilityLabel, type FeatureId } from '@omega/domain';
+import { getFeature, type AvailabilityLabel } from '@omega/domain';
+import { phoneSendAvailability } from '../../src/lib/phoneAvailability';
+import { STORE_BUILD_HIDES_UNFINISHED } from '../../src/lib/storeBuild';
 
 import { createStealthApi, type PreparedStealthSend } from '@omega/sdk/stealth';
 import { setState, useApp } from '../../src/state/store';
@@ -19,7 +21,8 @@ import { useOmegaFeeText } from '../../src/chain/omegaFeeLive';
 import { assessRecipient } from '../../src/lib/clipboard';
 import { ADDRESS_ERRORS } from '../../src/lib/address';
 import { registryTokens } from '../../src/lib/anyToken';
-import { parseSendAmount, publicSendIntent, stealthAnnounceIntent, stealthPaymentIntent, type SendAsset } from '../../src/lib/sendIntent';
+import { parseSendAmount, planPublicSend, sendApprovalIntent, sendFeeCharger, stealthAnnounceIntent, stealthPaymentIntent, stealthViaOmegaIntent, type SendAsset } from '../../src/lib/sendIntent';
+import { readErc20Allowance, resolveOmegaFee } from '@omega/chain';
 import { DEMO_ADDR } from '../../src/lib/demoAddresses';
 import { gType, radius, space, useTheme } from '../../src/theme';
 import { AddressBlock, AmountInput, AvailabilityTag, Badge, Btn, Card, Choice, DemoStamp, Field, Glass, Icon, Note, PressScale, Row, Screen, SectionHeader, T, type IconName } from '../../src/ui';
@@ -30,14 +33,12 @@ import type { TxIntent } from '../../src/wallet/tx';
 
 /**
  * A send from this phone's wallet is only as available as the phone wallet itself (registry `mobile-wallet-send`,
- * which opens with the app's store release), and never more available than the kind of send it is.
+ * treated as Live in the store build: src/lib/storeBuild.ts), and never more available than the kind of send it is.
  */
-function phoneSend(kind?: FeatureId): AvailabilityLabel {
-  const wallet = getFeature('mobile-wallet-send').availability;
-  if (!kind) return wallet;
-  const k = getFeature(kind).availability;
-  return AVAILABILITY_LABELS.indexOf(k) > AVAILABILITY_LABELS.indexOf(wallet) ? k : wallet;
-}
+const phoneSend = phoneSendAvailability;
+
+/** Send kinds the phone offers. "Private" needs a privacy pool, which the phone cannot use, so the store build hides it. */
+const KINDS: readonly Kind[] = STORE_BUILD_HIDES_UNFINISHED ? ['public', 'stealth'] : ['public', 'stealth', 'private'];
 
 type Tab = 'send' | 'receive';
 type Kind = 'public' | 'stealth' | 'private';
@@ -51,7 +52,7 @@ export default function Move() {
   return (
     <Screen title={tab === 'send' ? 'Send' : 'Receive'} kicker="MOVE MONEY" back={false}>
       <Choice label="Send or receive" value={tab} onChange={setTab} options={[{ key: 'send', label: 'Send' }, { key: 'receive', label: 'Receive' }]} />
-      {tab === 'send' ? <SendFlow initialTo={p.to} initialKind={p.kind === 'stealth' || p.kind === 'private' ? p.kind : 'public'} /> : <ReceivePanel />}
+      {tab === 'send' ? <SendFlow initialTo={p.to} initialKind={p.kind === 'stealth' || (p.kind === 'private' && KINDS.includes('private')) ? p.kind : 'public'} /> : <ReceivePanel />}
     </Screen>
   );
 }
@@ -96,6 +97,8 @@ function SendFlow({ initialTo, initialKind }: { initialTo?: string | undefined; 
   const [amountText, setAmountText] = useState('');
   const [intent, setIntent] = useState<TxIntent | null>(null);
   const [stealth, setStealth] = useState<{ prep: PreparedStealthSend; step: 1 | 2 } | null>(null);
+  /** The intent on the sheet is the exact permission for the Omega send contract; the send follows once it is confirmed. */
+  const [approving, setApproving] = useState(false);
   const [prepErr, setPrepErr] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const isDemo = mode === 'demo';
@@ -118,32 +121,55 @@ function SendFlow({ initialTo, initialKind }: { initialTo?: string | undefined; 
   const review = async () => {
     if (!from || amount === null || amountErr) return;
     setPrepErr(null);
-    if (kind === 'public') {
-      if (!assessment.input.ok) return;
-      setIntent(publicSendIntent(from, assessment.input.address, sendAsset, amount));
-      return;
-    }
-    if (kind === 'stealth') {
-      setPreparing(true);
-      try {
-        const api = createStealthApi(readClient());
+    setApproving(false);
+    setPreparing(true);
+    try {
+      const rc = readClient();
+      // Omega fee, read live from the deployed fee table now (same rule as the extension): a plain transfer while the
+      // rate is 0; above 0 the send goes through the Omega send contract. A failed read stops here; nothing is guessed.
+      const fee = await resolveOmegaFee(rc, kind === 'stealth' ? 'STEALTH_SEND' : 'PUBLIC_SEND');
+      const charger = sendFeeCharger(fee, kind === 'stealth' ? 'STEALTH_SEND' : 'PUBLIC_SEND', amount);
+      const token = 'address' in sendAsset ? sendAsset : null;
+      const allowance = charger && token ? (await readErc20Allowance(rc, token.address, from, charger)).raw : undefined;
+      if (kind === 'public') {
+        if (!assessment.input.ok) return;
+        const plan = planPublicSend(from, assessment.input.address, sendAsset, amount, fee, allowance);
+        setApproving(plan.step === 'approve');
+        setIntent(plan.intent);
+        return;
+      }
+      if (kind === 'stealth') {
+        const api = createStealthApi(rc);
         const target = isMeta ? { metaAddress: to.trim() } : assessment.input.ok ? { registrant: assessment.input.address } : null;
         if (!target) throw new Error('Enter a stealth meta-address (st:eth:0x…) or the address of someone who registered one.');
-        const prep = await api.prepareSend(target, asset === 'ETH' ? { kind: 'native', amount } : { kind: 'erc20', token: tokenMeta!.address, amount });
+        const what = asset === 'ETH' ? ({ kind: 'native', amount } as const) : ({ kind: 'erc20', token: tokenMeta!.address, amount } as const);
+        if (charger) {
+          if (token && (allowance ?? 0n) < amount) {
+            setApproving(true);
+            setIntent(sendApprovalIntent(from, token, amount, charger));
+            return;
+          }
+          // One transaction through the Omega send contract: the fee, the payment and the public note together.
+          const prep = await api.prepareSendViaOmega(target, what, { maxFeeBps: fee.bps });
+          setStealth(null);
+          setIntent(stealthViaOmegaIntent(from, prep, sendAsset, amount));
+          return;
+        }
+        const prep = await api.prepareSend(target, what);
         setStealth({ prep, step: 1 });
         setIntent(stealthPaymentIntent(from, prep, sendAsset, amount));
-      } catch (e) {
-        setPrepErr(e instanceof Error ? e.message.split('\n')[0]!.slice(0, 220) : String(e));
-      } finally {
-        setPreparing(false);
       }
+    } catch (e) {
+      setPrepErr(e instanceof Error ? e.message.split('\n')[0]!.slice(0, 220) : String(e));
+    } finally {
+      setPreparing(false);
     }
   };
 
   return (
     <>
       <View style={{ flexDirection: 'row', gap: space[2] }}>
-        {(['public', 'stealth', 'private'] as const).map((k) => (
+        {KINDS.map((k) => (
           <KindCard key={k} k={k} on={kind === k} onPress={() => setKind(k)} />
         ))}
       </View>
@@ -234,7 +260,7 @@ function SendFlow({ initialTo, initialKind }: { initialTo?: string | undefined; 
           {kind === 'stealth' ? (
             <Note tone="info" title="What a stealth send hides">Which account the payment is for. The sender, token and amount stay public. It takes two signatures: the payment, then a public note so the recipient can find it.</Note>
           ) : null}
-          {prepErr ? <Note tone="bad" title="Could not prepare the stealth send">{prepErr}</Note> : null}
+          {prepErr ? <Note tone="bad" title="Could not prepare the send">{prepErr}</Note> : null}
 
           {canSign ? (
             <Btn label={preparing ? 'Preparing…' : 'Review'} busy={preparing} icon="eye" size="lg" disabled={!recipientOk || amount === null || !!amountErr} onPress={review} />
@@ -250,15 +276,23 @@ function SendFlow({ initialTo, initialKind }: { initialTo?: string | undefined; 
         onClose={() => {
           setIntent(null);
           setStealth(null);
+          setApproving(false);
         }}
         intent={intent}
         omegaFee={feeText}
         summary={[
           { label: 'You send', value: amount !== null ? `${formatUnits(amount, decimals)} ${asset}` : '—', strong: true },
           { label: kind === 'stealth' ? 'To (one-time address)' : 'To', value: stealth ? stealth.prep.stealthAddress : assessment.input.ok ? getAddress(assessment.input.address) : to },
+          ...(approving ? [{ label: 'Step', value: `Permission for the Omega send contract to move exactly this ${asset}, never more (1 of 2)` }] : []),
           ...(stealth ? [{ label: 'Step', value: stealth.step === 1 ? 'Payment (1 of 2)' : 'Public note so they can find it (2 of 2)' }] : []),
         ]}
         onDone={(r) => {
+          // Permission confirmed: plan the send again (fresh fee read and allowance), which now opens the send itself.
+          if (approving && r.stage === 'confirmed') {
+            setApproving(false);
+            setTimeout(() => void review(), 400);
+            return;
+          }
           if (stealth && stealth.step === 1 && r.stage === 'confirmed' && from) {
             setStealth({ prep: stealth.prep, step: 2 });
             setIntent(stealthAnnounceIntent(from, stealth.prep));
@@ -331,6 +365,7 @@ function ReceivePanel() {
           <Icon name="chevron" size={16} color={g.text3} />
         </View>
       </Card>
+      {STORE_BUILD_HIDES_UNFINISHED ? null : (
       <Card onPress={() => router.push('/privacy?step=code')} label="Private receive code">
         <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
           <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: g.fill2, alignItems: 'center', justifyContent: 'center' }}>
@@ -343,6 +378,7 @@ function ReceivePanel() {
           <Icon name="chevron" size={16} color={g.text3} />
         </View>
       </Card>
+      )}
     </>
   );
 }

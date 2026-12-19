@@ -10,3 +10,6 @@ export * from './privacyPool.ts';
 export * from './tokenRisk.ts';
 export * from './universalSwapVerify.ts';
 export * from './omegaRouterSwap.ts';
+export * from './partnerPlan.ts';
+export * from './vaultCore.ts';
+export * from './vaultActions.ts';

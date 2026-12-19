@@ -79,6 +79,12 @@ importers:
       '@omega/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@omega/privacy':
+        specifier: workspace:*
+        version: link:../../packages/privacy
+      '@omega/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       '@omega/security':
         specifier: workspace:*
         version: link:../../packages/security
@@ -100,12 +106,18 @@ importers:
       '@walletconnect/utils':
         specifier: 2.26.2
         version: 2.26.2(typescript@5.9.3)(zod@4.6.7)
+      ffjavascript:
+        specifier: 0.2.63
+        version: 0.2.63
       react:
         specifier: ^19.3.1
         version: 19.3.1
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      snarkjs:
+        specifier: 0.7.6
+        version: 0.7.6
       viem:
         specifier: ^2.58.13
         version: 2.58.13(typescript@5.9.3)(zod@4.6.7)
@@ -217,6 +229,9 @@ importers:
       '@omega/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@omega/privacy':
+        specifier: workspace:*
+        version: link:../../packages/privacy
       '@omega/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -345,6 +360,30 @@ importers:
 
   packages/domain:
     dependencies:
+      viem:
+        specifier: ^2.58.13
+        version: 2.58.13(typescript@5.9.3)(zod@4.6.7)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/privacy:
+    dependencies:
+      '@omega/chain':
+        specifier: workspace:*
+        version: link:../chain
+      '@omega/crypto':
+        specifier: workspace:*
+        version: link:../crypto
+      '@omega/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@omega/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@omega/security':
+        specifier: workspace:*
+        version: link:../security
       viem:
         specifier: ^2.58.13
         version: 2.58.13(typescript@5.9.3)(zod@4.6.7)

@@ -5,16 +5,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setDemo, setState } from '../src/state/store';
 import { gType, space, useTheme } from '../src/theme';
 import { Badge, Btn, Card, Icon, OmegaBlocks, Rise, type IconName } from '../src/ui';
+import { LegalFooter } from '../src/ui/legal';
+import { APP_NAME } from '../src/lib/storeBuild';
 
 const CAN: { icon: IconName; text: string }[] = [
   { icon: 'wallet', text: 'Keep your wallet on this phone. Keys are encrypted here and never leave it.' },
   { icon: 'shield', text: 'Test every transaction before you sign and show you exactly what changes, with the fee.' },
   { icon: 'alert', text: 'Warn you before you send to a fake address that looks like one of your contacts.' },
   { icon: 'stealth', text: 'Pay and get paid through fresh one-time addresses, so payments are harder to link to you.' },
+  { icon: 'vault', text: 'Create a quantum vault on this phone, backed up by 24 words, or link this phone to the vault you have.' },
 ];
 const CANNOT: { icon: IconName; text: string }[] = [
-  { icon: 'key', text: 'Get your keys back for you. Without your recovery phrase, nobody can help, not even OMEGA.' },
-  { icon: 'vault', text: 'Run the quantum vault from this phone yet. Vaults are live on the Omega website; the phone gets them later.' },
+  { icon: 'key', text: 'Get your keys back for you. Without your recovery phrase, nobody can help, not even Omega.' },
   { icon: 'layers', text: 'Make the blockchain, bridges or tokens safe from future quantum computers. That is outside our control.' },
 ];
 
@@ -57,7 +59,7 @@ export default function Onboarding() {
               </Text>
             </Rise>
             <Rise delay={650}>
-              <Text style={[gType('body'), { color: g.text2, textAlign: 'center', fontSize: 16.5, lineHeight: 24 }]}>OMEGA tests every transaction before you sign, and only calls something done once the chain confirms it.</Text>
+              <Text style={[gType('body'), { color: g.text2, textAlign: 'center', fontSize: 16.5, lineHeight: 24 }]}>{APP_NAME} tests every transaction before you sign, and only calls something done once the chain confirms it.</Text>
             </Rise>
             <Rise delay={800} style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap', justifyContent: 'center' }}>
               <Badge tone="good" plain>Confirmed</Badge>
@@ -65,7 +67,7 @@ export default function Onboarding() {
               <Badge tone="unknown" plain>Unknown</Badge>
               <Badge tone="warn" plain>Needs a look</Badge>
             </Rise>
-            <Text style={[gType('label'), { color: g.text3, textAlign: 'center', fontWeight: '500' }]}>The mobile app is in development. Start with small amounts.</Text>
+            <Text style={[gType('label'), { color: g.text3, textAlign: 'center', fontWeight: '500' }]}>Start with small amounts while you get to know the app.</Text>
             <Btn label="Continue" size="lg" onPress={() => setStep(1)} />
           </View>
         ) : null}
@@ -73,7 +75,7 @@ export default function Onboarding() {
         {step === 1 ? (
           <View style={{ gap: space[4] }}>
             <Text style={[gType('title'), { color: g.text }]} accessibilityRole="header">
-              What OMEGA can and can't do
+              What {APP_NAME} can and can't do
             </Text>
             <Card>
               <Text style={[gType('headline'), { color: g.good }]}>It can</Text>
@@ -114,6 +116,7 @@ export default function Onboarding() {
             <Btn kind="quiet" label="Link my other device" onPress={() => finish('/pair')} />
           </View>
         ) : null}
+        <LegalFooter />
       </ScrollView>
     </View>
   );

@@ -46,7 +46,7 @@ export async function storeDeviceContainer(container: Uint8Array, opts: { requir
   const nonce = randomBytes(24);
   try {
     const sealed = xchacha20poly1305(wrap, nonce, new TextEncoder().encode(K_CONTAINER)).encrypt(container);
-    await put(K_WRAP, toBase64Url(wrap), opts.requireBiometrics ? { requireAuthentication: true, authenticationPrompt: 'Unlock your OMEGA device key' } : {});
+    await put(K_WRAP, toBase64Url(wrap), opts.requireBiometrics ? { requireAuthentication: true, authenticationPrompt: 'Unlock your Omega Wallet vault key' } : {});
     await put(K_CONTAINER, `${toBase64Url(nonce)}.${toBase64Url(sealed)}`);
   } finally {
     wipe(wrap);
@@ -57,7 +57,7 @@ export async function storeDeviceContainer(container: Uint8Array, opts: { requir
 export async function loadDeviceContainer(opts: { requireBiometrics: boolean }): Promise<Uint8Array | null> {
   const blob = await get(K_CONTAINER);
   if (!blob) return null;
-  const w = await get(K_WRAP, opts.requireBiometrics ? { requireAuthentication: true, authenticationPrompt: 'Unlock your OMEGA device key' } : {});
+  const w = await get(K_WRAP, opts.requireBiometrics ? { requireAuthentication: true, authenticationPrompt: 'Unlock your Omega Wallet vault key' } : {});
   if (!w) return null;
   const [n, s] = blob.split('.');
   const wrap = fromBase64Url(w);

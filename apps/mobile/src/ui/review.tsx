@@ -100,7 +100,7 @@ export function HandOff({ ready, buildJob, signLabel = 'Review and sign', why, t
         />
       ) : null}
       {err ? <Text style={[gType('label'), { fontWeight: '400' }]}>{err}</Text> : null}
-      {steps === undefined ? <AvailabilityTag state={getFeature('mobile').availability} /> : null}
+      {steps === undefined ? <AvailabilityTag state={phoneAvailability('mobile')} /> : null}
       <SignSheet visible={open} onClose={() => setOpen(false)} intent={current?.intent ?? null} {...(summary ? { summary } : {})} {...(omegaFee ? { omegaFee } : {})} onDone={(r) => { if (r.stage === 'confirmed') setAt((n) => n + 1); }} />
     </View>
   );

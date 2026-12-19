@@ -1,23 +1,21 @@
 {
   "expo": {
-    "name": "OMEGA",
+    "name": "Omega Wallet",
     "slug": "omega-mobile",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "omega",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#f3f4f7",
     "ios": {
-      "bundleIdentifier": "space.omega.mobile.dev",
+      "bundleIdentifier": "tech.omegavault.app",
       "buildNumber": "1",
       "supportsTablet": false,
-      "config": {
-        "usesNonExemptEncryption": true
-      },
       "associatedDomains": [],
       "infoPlist": {
-        "NSCameraUsageDescription": "OMEGA uses the camera only to scan a pairing or address QR code you choose to scan. Frames are processed on the device and never stored or uploaded.",
-        "NSFaceIDUsageDescription": "OMEGA can use Face ID to unlock the encrypted vault key stored on this device. It does not replace your passphrase or recovery kit.",
+        "NSCameraUsageDescription": "Omega Wallet uses the camera only to scan a linking QR code that you choose to scan. Frames are processed on the device and never stored or uploaded.",
+        "NSFaceIDUsageDescription": "Omega Wallet can use Face ID to unlock the keys stored encrypted on this device. Your password always works too, and Face ID does not replace your recovery phrase or recovery kit.",
         "ITSAppUsesNonExemptEncryption": true
       },
       "privacyManifests": {
@@ -35,7 +33,7 @@
       }
     },
     "android": {
-      "package": "space.omega.mobile.dev",
+      "package": "tech.omegavault.app",
       "versionCode": 1,
       "allowBackup": false,
       "permissions": [
@@ -49,7 +47,12 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.USE_FINGERPRINT"
       ],
-      "intentFilters": []
+      "intentFilters": [],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-mono.png",
+        "backgroundColor": "#0a0b0d"
+      }
     },
     "web": {
       "bundler": "metro",
@@ -61,13 +64,13 @@
         "expo-secure-store",
         {
           "configureAndroidBackup": true,
-          "faceIDPermission": "OMEGA can use Face ID to unlock the encrypted vault key stored on this device. It does not replace your passphrase or recovery kit."
+          "faceIDPermission": "Omega Wallet can use Face ID to unlock the keys stored encrypted on this device. Your password always works too, and Face ID does not replace your recovery phrase or recovery kit."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "OMEGA uses the camera only to scan a pairing or address QR code you choose to scan. Frames are processed on the device and never stored or uploaded.",
+          "cameraPermission": "Omega Wallet uses the camera only to scan a linking QR code that you choose to scan. Frames are processed on the device and never stored or uploaded.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -75,10 +78,29 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "OMEGA can use Face ID to unlock the encrypted vault key stored on this device. It does not replace your passphrase or recovery kit."
+          "faceIDPermission": "Omega Wallet can use Face ID to unlock the keys stored encrypted on this device. Your password always works too, and Face ID does not replace your recovery phrase or recovery kit."
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#f3f4f7",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#0a0b0d"
+          }
+        }
+      ],
+      [
+        "expo-dev-client",
+        {
+          "addGeneratedScheme": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

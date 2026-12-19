@@ -4,6 +4,11 @@
 //               never broadcast. It exists to prove the extension's no-re-sign / resume guarantees.
 //   /dapp     — a dApp that discovers EIP-6963 providers and asks "Omega (review only)" to review an approval.
 import { createServer } from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, resolve, basename } from 'node:path';
+
+// The web app's published proving keys (privacy e2e: the extension downloads and pin-checks them like in production).
+const KEYS_DIR = resolve(import.meta.dirname, '../../web/public/privacy/keys');
 
 // Web app Privacy page stand-in: the extension's "Send privately" opens it with the receive code in the fragment.
 const PRIVACY = `<!doctype html><meta charset="utf-8"><title>Omega web app privacy (E2E stub)</title><p>Privacy stub. The fragment never reaches this server.</p>`;
@@ -116,6 +121,11 @@ export function startServer(port = 4317) {
     // default. The token-picture e2e step intercepts these requests with its own answers.
     if (u.pathname.startsWith('/v1/token-logo/')) {
       return res.writeHead(404, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }).end(JSON.stringify({ error: { code: 'not_found', message: 'No creator picture for this token.' } }));
+    }
+    if (u.pathname.startsWith('/privacy/keys/')) {
+      const f = join(KEYS_DIR, basename(u.pathname));
+      if (!existsSync(f)) return res.writeHead(404, { 'access-control-allow-origin': '*' }).end();
+      return res.writeHead(200, { 'content-type': f.endsWith('.json') ? 'application/json' : 'application/octet-stream', 'access-control-allow-origin': '*' }).end(readFileSync(f));
     }
     const body = u.pathname === '/handoff' ? HANDOFF : u.pathname === '/privacy' ? PRIVACY : u.pathname === '/swap' ? SWAP : u.pathname === '/dapp' ? DAPP : u.pathname === '/attack' ? ATTACK : u.pathname === '/poison' ? POISON : u.pathname === '/wallet-dapp' ? WALLET_DAPP : null;
     if (!body) return res.writeHead(u.pathname === '/favicon.ico' ? 204 : 404).end();

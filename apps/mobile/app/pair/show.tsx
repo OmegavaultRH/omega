@@ -248,7 +248,7 @@ export default function PairShow() {
             ]}
             footer="THIS CODE IS NOW USED UP · IT CAN'T BE REUSED"
           />
-          <Btn label="Approve and send" disabled hint="Demo vault: nothing is signed or sent. Link this phone to your vault to approve real devices from here." />
+          <Note tone="dotted" title="Demo: nothing is signed or sent">With a real vault, this is where you approve and send. Link this phone to your vault to approve real devices from here.</Note>
           <Btn
             kind="secondary"
             label="Done"

@@ -6,6 +6,7 @@ import { openContainer, mldsaKeygen, signVaultDigest, verifyVaultDigest, wipe, R
 import { hexToBytes } from '@noble/hashes/utils.js';
 import { loadDeviceContainer } from '../platform/secureKeys';
 import { getState, session, setState } from '../state/store';
+import { forgetVaultWords } from './words';
 
 const yieldFrame = () => new Promise((r) => setTimeout(r, 30));
 
@@ -34,6 +35,7 @@ export async function unlockWithPassphrase(passphrase: string): Promise<{ ok: tr
 }
 
 export function lockNow() {
+  forgetVaultWords();
   session.lock('manual');
   setState({ locked: true, lockReason: 'manual' }, false);
 }

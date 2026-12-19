@@ -1,11 +1,12 @@
 /**
- * Extension side of private payments (docs/privacy/shielded-actions.md, stealth-addresses.md). The extension holds no
- * note secrets and never signs:
- *  - a receive code (`omega-rc2:`) is paid from a note, and notes live in the web app's encrypted notes file, so the
- *    destination is handed to the web app in the URL fragment (never sent to a server);
+ * Extension side of private payments (docs/privacy/shielded-actions.md, stealth-addresses.md):
+ *  - a receive code (`omega-rc2:`) is paid from a note in the extension's own sealed notes file (privacy pools run in
+ *    the extension: ui/privacy/, screens/PrivacyPool.tsx); from the popup the code rides to the full page inside the
+ *    route (encodeRouteText), never to a server;
  *  - a stealth meta-address (`st:eth:0x…`) is paid with an ordinary transfer to a fresh stealth address plus an
- *    ERC-5564 announcement: two jobs, reviewed here and signed on the web app (existing handoff);
- *  - incoming stealth payments are found with a view-only scanning key (`omega-sk1:`) held in memory only.
+ *    ERC-5564 announcement (or one Omega send): jobs reviewed here and signed with the Omega wallet;
+ *  - incoming stealth payments are found with the scanning half of the private-address keys (from the Omega wallet,
+ *    or a pasted view-only `omega-sk1:` key), held in memory only.
  */
 import { getAddress, isAddress, keccak256, type Hex } from 'viem';
 import { formatStealthMetaAddressUri, generateStealthAddress, parseStealthMetaAddress } from '@omega/crypto';
@@ -77,15 +78,24 @@ export function parsePrivateDestination(input: string, chainId: number): Private
   return { kind: 'invalid', error: 'This is not a receive code, private address or account address.' };
 }
 
-/** Web-app link that opens Privacy → Send pre-filled. The destination travels in the fragment only. */
-export function webSendUrl(webAppUrl: string, destination: string): string {
-  const u = new URL('/privacy', webAppUrl);
-  return `${u.origin}${u.pathname}#send=${encodeURIComponent(destination.trim())}`;
+/**
+ * Text carried in an extension route (`#/privacy/<param>`, param = [A-Za-z0-9_-]+): base64url of the UTF-8 text. Used
+ * to hand a receive code from the popup to the full page; it never leaves the extension.
+ */
+export function encodeRouteText(text: string): string {
+  let bin = '';
+  for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export function webPrivacyUrl(webAppUrl: string, tab: 'receive' | 'send' | 'exit'): string {
-  const u = new URL('/privacy', webAppUrl);
-  return `${u.origin}${u.pathname}#tab=${tab}`;
+export function decodeRouteText(param: string): string | null {
+  if (!/^[A-Za-z0-9_-]{1,1200}$/.test(param)) return null;
+  try {
+    const bin = atob(param.replace(/-/g, '+').replace(/_/g, '/'));
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
+  }
 }
 
 /** jobs.create payloads for a stealth payment: the transfer, then the announcement. Both are public transactions. */

@@ -31,7 +31,7 @@ export function PasswordForm({ onSubmit, cta, busy, error, showBio = true }: { o
   const bar = [g.bad, g.bad, g.warn, g.good, g.good][s];
   return (
     <View style={{ gap: space[3] }}>
-      <Field label="Wallet password" secureTextEntry value={pw} onChangeText={setPw} mono={false} textContentType="newPassword" autoComplete="off" importantForAutofill="no" hint="At least 10 characters. It encrypts your wallet on this phone. OMEGA can't reset it." />
+      <Field label="Wallet password" secureTextEntry value={pw} onChangeText={setPw} mono={false} textContentType="newPassword" autoComplete="off" importantForAutofill="no" hint="At least 10 characters. It encrypts your wallet on this phone. Omega can't reset it." />
       <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }} accessibilityLabel={`Password strength: ${STRENGTH[s]}`}>
         {[1, 2, 3, 4].map((i) => (
           <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= s ? bar : g.fill2 }} />
@@ -117,7 +117,7 @@ export function BackupFlow({ mnemonic, onDone }: { mnemonic: string; onDone: () 
   if (step === 'read') {
     return (
       <View style={{ gap: space[3] }}>
-        <Note tone="signal" title="Write these words on paper, in order">Anyone with these words can take your money. Never type them into a website or share a photo of them. No one from OMEGA will ever ask for them.</Note>
+        <Note tone="signal" title="Write these words on paper, in order">Anyone with these words can take your money. Never type them into a website or share a photo of them. No one from Omega will ever ask for them.</Note>
         <PhraseGrid mnemonic={mnemonic} />
         <Btn label="I wrote them down" size="lg" onPress={() => setStep('quiz')} />
       </View>

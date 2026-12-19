@@ -60,7 +60,15 @@ if (wcRaw && !/^[0-9a-f]{32}$/.test(wcRaw)) console.warn('[omega/extension] Wall
 const wcProjectId = /^[0-9a-f]{32}$/.test(wcRaw) ? wcRaw : undefined;
 // Dev only: a local relay (the e2e harness runs one). Release builds always use the SDK's default relay.
 const wcRelayUrl = dev && wcProjectId && process.env.OMEGA_WC_RELAY_URL ? process.env.OMEGA_WC_RELAY_URL : undefined;
-const BUILD = { flavour: dev ? 'dev' : 'prod', handoffOrigins, ...(wcProjectId ? { wcProjectId } : {}), ...(wcRelayUrl ? { wcRelayUrl } : {}), ...(webAppUrl ? { webAppUrl } : {}), ...(devRpcUrl ? { devRpcUrl } : {}), ...(apiUrl ? { apiUrl } : {}), builtAt: process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString() : 'unset', commit: process.env.OMEGA_COMMIT ?? 'local' };
+// Privacy pools: the extension proves on this device with the proving keys the web app publishes
+// (apps/web/public/privacy/keys/, served at <webAppUrl>/privacy/keys/). The manifest's sha256 is pinned here, at build
+// time, from the same files the web app ships; every key file is then checked against that manifest. Release builds
+// use the production relayer (also the ASP); OMEGA_PRIVACY_RELAYER_URL overrides it in dev builds only.
+const keysManifest = join(root, '../web/public/privacy/keys/manifest.json');
+const privacyKeysPin = existsSync(keysManifest) ? createHash('sha256').update(readFileSync(keysManifest)).digest('hex') : '';
+const privacyRelayerUrl = (dev && process.env.OMEGA_PRIVACY_RELAYER_URL) || 'https://relay.omegavault.tech';
+const privacy = { keysPin: privacyKeysPin, keysBase: `${webAppUrl}/privacy/keys/`, relayerUrl: privacyRelayerUrl };
+const BUILD = { flavour: dev ? 'dev' : 'prod', handoffOrigins, ...(wcProjectId ? { wcProjectId } : {}), ...(wcRelayUrl ? { wcRelayUrl } : {}), ...(webAppUrl ? { webAppUrl } : {}), ...(devRpcUrl ? { devRpcUrl } : {}), ...(apiUrl ? { apiUrl } : {}), privacy, ...(e2e ? { e2e: true } : {}), builtAt: process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString() : 'unset', commit: process.env.OMEGA_COMMIT ?? 'local' };
 // __OMEGA_BROWSER__ is a plain string so the minifier drops the other browser's branches (src/ui/lib/compat.ts).
 const define = { __OMEGA_BUILD__: JSON.stringify(BUILD), __OMEGA_BROWSER__: JSON.stringify(firefox ? 'firefox' : 'chromium'), 'process.env.NODE_ENV': JSON.stringify('production'), ...(wcProjectId ? { global: 'globalThis' } : {}) };
 /** Without a project id, the WalletConnect SDK module is replaced by a stub (nothing of it is bundled). */
@@ -85,6 +93,8 @@ await build({
   ...common,
   plugins: [wcSwap, react(), tokenLogosPlugin()],
   base: '',
+  // The privacy prover (src/ui/privacy/prover.worker.ts) is a module worker emitted next to the pages.
+  worker: { format: 'es' },
   build: {
     outDir: dist,
     emptyOutDir: false,
@@ -125,9 +135,14 @@ for (const [name, entry] of [['content', 'src/content/content.ts'], ['inpage', '
 }
 
 if (existsSync(join(root, 'public'))) cpSync(join(root, 'public'), dist, { recursive: true });
+// The prover runs the curve single-threaded (src/ui/privacy/prover.worker.ts), so no helper-thread script ships.
+mkdirSync(join(dist, 'privacy'), { recursive: true });
+// The proving-key list itself ships inside the extension (the same bytes as the pin above), so the pools show without
+// any network request to the web app; only the key files are downloaded, when a proof is made.
+if (privacyKeysPin) cpSync(keysManifest, join(dist, 'privacy/keys-manifest.json'));
 
 // connect-src hosts (RPCs and keyless partner bridge APIs) are listed in src/shared/csp.ts, which has a unit test.
-const csp = extensionPagesCsp([...(devRpcUrl ? [new URL(devRpcUrl).origin] : []), ...(apiUrl && !(devRpcUrl && new URL(devRpcUrl).origin === apiUrl) ? [apiUrl] : []), ...(wcRelayUrl ? [new URL(wcRelayUrl).origin.replace(/^http/, 'ws')] : [])], { walletConnect: !!wcProjectId });
+const csp = extensionPagesCsp([...(devRpcUrl ? [new URL(devRpcUrl).origin] : []), ...(apiUrl && !(devRpcUrl && new URL(devRpcUrl).origin === apiUrl) ? [apiUrl] : []), ...(wcRelayUrl ? [new URL(wcRelayUrl).origin.replace(/^http/, 'ws')] : []), ...(dev ? [new URL(webAppUrl).origin, new URL(privacyRelayerUrl).origin].filter((o) => !o.startsWith('https://')) : [])], { walletConnect: !!wcProjectId, privacy: true });
 const icons = { 16: 'icons/omega-16.png', 32: 'icons/omega-32.png', 48: 'icons/omega-48.png', 128: 'icons/omega-128.png' };
 const description = 'Omega: checked wallet, transaction review and proof for Robinhood Chain.';
 const manifest = firefox

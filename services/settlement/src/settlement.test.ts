@@ -427,9 +427,11 @@ describe('buyback planner (proposal only)', () => {
 });
 
 describe('config gate', () => {
-  it('refuses live chains while gated and without $OMEGA', () => {
-    expect(() => settlementConfigFromEnv(loadSettlementEnv({ SETTLEMENT_CHAIN_ID: '4663' }))).toThrow(GatedError);
-    expect(() => settlementConfigFromEnv(loadSettlementEnv({ SETTLEMENT_CHAIN_ID: '31337', SETTLEMENT_LOCKER_ADDRESS: LOCKER, SETTLEMENT_DISTRIBUTOR: DIST }))).toThrow(/B-002/);
+  it('runs live 4663 by default (policy approved, official $OMEGA), pauses when gated, refuses a chain without $OMEGA', () => {
+    const live = settlementConfigFromEnv(loadSettlementEnv({ SETTLEMENT_CHAIN_ID: '4663' }));
+    expect(live.omegaToken).toBe('0xb08efb3599b2fab3df19cef1009524fd168a8fa4');
+    expect(() => settlementConfigFromEnv(loadSettlementEnv({ SETTLEMENT_CHAIN_ID: '4663', SETTLEMENT_LIVE_GATED: 'true' }))).toThrow(GatedError);
+    expect(() => settlementConfigFromEnv(loadSettlementEnv({ SETTLEMENT_CHAIN_ID: '31337', SETTLEMENT_LOCKER_ADDRESS: LOCKER, SETTLEMENT_DISTRIBUTOR: DIST }))).toThrow(/no \$OMEGA token/);
     const c = settlementConfigFromEnv(loadSettlementEnv({ SETTLEMENT_CHAIN_ID: '31337', SETTLEMENT_LOCKER_ADDRESS: LOCKER, SETTLEMENT_DISTRIBUTOR: DIST, SETTLEMENT_OMEGA_TOKEN: OMEGA }));
     expect(c.epochOrigin).toBe(345_600n);
   });

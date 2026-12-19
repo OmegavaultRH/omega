@@ -9,6 +9,8 @@ export type Snapshot = {
   lockExpiresAt: number | null;
   vault: { label: string; keyHash: string; createdAt: number; kdf: string; chainId: number } | null;
   recovery: { recoveryKeyHash?: string; kitCreatedAt?: number; verifiedAt?: number; lastResult?: 'match' | 'mismatch' };
+  /** Vaults this device key belongs to (public data only). Absent on older workers. */
+  vaults?: VaultLinkView[];
   grants: { origin: string; grantedAt: number; findings: { code: string; severity: string; message: string; resembles?: string }[] }[];
   jobs: { job: Job; summary: string; display?: Record<string, string>; handoff?: { expiresAt: number; fetched: boolean } }[];
   reviews: { id: string; origin: string; receivedAt: number; findings: number }[];
@@ -21,6 +23,17 @@ export type Snapshot = {
   connections?: { origin: string; accounts: string[]; grantedAt: number }[];
   /** Stored key material that exists but could not be read (never replaced automatically). */
   unreadable?: ('vault' | 'wallet')[];
+};
+export type VaultProofView = { publicKey: `0x${string}`; signature: `0x${string}` };
+export type VaultLinkView = {
+  chainId: number;
+  address: `0x${string}`;
+  label: string;
+  origin: 'created' | 'linked' | 'recovered' | 'added';
+  addedAt: number;
+  create?: { factory: string; recoveryKeyHash: string; recoveryDelay: string; userSalt: string; challengeHash: string; jobId?: string; proofs?: { device: VaultProofView; recovery: VaultProofView } };
+  /** What brings the vault back: a kit file (older vaults; also when absent), 24 backup words, or the wallet's own 24 words. */
+  backup?: 'kit' | 'words' | 'wallet';
 };
 export type WalletAccount = { address: `0x${string}`; label: string; kind: 'hd' | 'imported'; index?: number };
 export type WalletSnap = { locked: boolean; lockExpiresAt: number | null; accounts: WalletAccount[]; selected: string | null; backedUp: boolean; hasMnemonic: boolean; kdf: string; createdAt: number };
