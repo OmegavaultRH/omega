@@ -13,6 +13,7 @@ import { TokenIcon, TokenLogoProvider, TokenLogoTag } from '@omega/tokens/react'
 import { verifiedToken } from '@omega/tokens/list';
 import { rc } from './lib/chain.ts';
 import { useLive } from './lib/state.tsx';
+import { omegaCopyWarning } from './lib/omega.ts';
 import { EXT_LOGO_BASE, OMEGA_API_BASE, knownToken, tokenAmountText, tokenCallOf, type TokenRefLite } from './lib/tokenCall.ts';
 
 /** Omega API for creator pictures: production, or the local override of a dev/e2e build. */
@@ -103,9 +104,12 @@ export function TokenCallRows({ chainId, tx }: { chainId: number | undefined; tx
   const facts = useTokenFacts(call ? chainId : undefined, call?.token);
   if (!call || !facts) return null;
   const amount = tokenAmountText(call.amount, facts.decimals, facts.symbol);
+  // A token that calls itself $OMEGA but is not the official address: the shared scam warning, right here.
+  const omegaCopy = chainId !== undefined ? omegaCopyWarning(chainId, facts.address, facts.name, facts.symbol) : null;
   return (
     <>
       <Row label="Token" value={<TokenChip t={facts} size={22} address="full" testId="w-token" />} data={false} />
+      {omegaCopy ? <p className="x-note x-note--signal" role="alert" data-testid="w-omega-copy">{omegaCopy}</p> : null}
       <Row label={call.action === 'approve' || call.action === 'increaseAllowance' ? 'Permission to spend' : 'Moves'} value={amount} data={false} />
     </>
   );

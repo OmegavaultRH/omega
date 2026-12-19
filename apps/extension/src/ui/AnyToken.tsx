@@ -11,11 +11,18 @@ import { getChain, TOKEN_META_ISSUE_TEXT } from '@omega/chain';
 import type { TokenRiskReport } from '@omega/security';
 import { useLive } from './lib/state.tsx';
 import { TokenMark, TokenTag } from './tokens.tsx';
+import { omegaCopyWarning } from './lib/omega.ts';
 import { discoveredTokens, filterTokens, fullAddress, mergeTokens, parsePastedAddress, pastedToken, listedTokens, registryTokens, shortAddr, type AnyTokenDef } from './lib/anyToken.ts';
 
 /** Token picture for the picker: registry tokens (ETH, WETH, USDG, $OMEGA) are trusted by address. */
 const Mark = ({ t, size = 32 }: { t: AnyTokenDef; size?: number }) => <TokenMark chainId={Number(t.id.split(':')[0])} address={t.address} symbol={t.symbol} name={t.name} trusted={t.checked} size={size} />;
 const Tag = ({ t }: { t: AnyTokenDef }) => <TokenTag chainId={Number(t.id.split(':')[0])} address={t.address} symbol={t.symbol} name={t.name} trusted={t.checked} />;
+/** The shared $OMEGA scam warning (packages/domain omegaScamWarning) for a token that copies $OMEGA's name or symbol. */
+const omegaWarn = (t: AnyTokenDef) => omegaCopyWarning(Number(t.id.split(':')[0]), t.address, t.name, t.symbol);
+function OmegaCopyNote({ t }: { t: AnyTokenDef }) {
+  const w = omegaWarn(t);
+  return w ? <p className="x-note x-note--signal" role="alert" data-testid={`x-omega-copy-${t.address}`}>{w}</p> : null;
+}
 
 function Copy({ address }: { address: string }) {
   const [done, setDone] = useState(false);
@@ -60,6 +67,7 @@ export function AnyTokenField({ label, tokens, value, onChange, chainId, noNativ
           {fullAddress(t.address)} <Copy address={t.address} />
         </span>
       ) : null}
+      {t ? <OmegaCopyNote t={t} /> : null}
       {open ? (
         <Sheet open onClose={() => setOpen(false)} title={`${label} asset`} kicker={`${getChain(chainId)?.name ?? ''} · any token, checked before you swap`}>
           <Picker
@@ -126,6 +134,11 @@ function Picker({ chainId, known, value, onSelect, noNative }: { chainId: number
                 {fullAddress(t.address)}
               </span>
               {!t.checked ? <span className="om-ap__why">{t.origin === 'pasted' ? 'Pasted address, not checked yet' : t.origin === 'listed' ? 'Listed token, checked before you swap' : 'New pool, not checked yet'}</span> : null}
+              {omegaWarn(t) ? (
+                <span className="om-ap__why" role="alert" data-testid={`x-omega-copy-opt-${t.address}`}>
+                  {omegaWarn(t)}
+                </span>
+              ) : null}
               {t.issues.filter((x) => x !== 'no_code').map((x) => (
                 <span key={x} className="om-ap__why">
                   {TOKEN_META_ISSUE_TEXT[x]}
@@ -158,6 +171,7 @@ export function RiskBox({ token, report, error, acked, onAck }: { token: AnyToke
       ) : (
         <>
           <p className="x-risk__headline">{report.headline}</p>
+          <OmegaCopyNote t={token} />
           <ul className="x-risk__list">
             {report.findings.map((f) => (
               <li key={f.id}>

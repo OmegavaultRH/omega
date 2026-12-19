@@ -130,7 +130,7 @@
           "title": "Rewards and the $OMEGA token",
           "order": 15,
           "summary": "The 40/50/10 rule, how weekly reward eligibility works, what the reward contract enforces and what is not decided.",
-          "status": "Coming soon"
+          "status": "Live"
         },
         {
           "slug": "user/transparency-methodology",
@@ -163,6 +163,22 @@
           "order": 19,
           "summary": "How to reach real OMEGA support, what support will never ask, and how to spot fakes.",
           "status": "Live"
+        },
+        {
+          "slug": "user/browser-extension",
+          "file": "user/browser-extension.md",
+          "title": "Browser extension",
+          "order": 20,
+          "summary": "Install the OMEGA extension for Chrome or Firefox from the official GitHub release, check the files, and see what it does.",
+          "status": "Live"
+        },
+        {
+          "slug": "user/omega-wallet-app",
+          "file": "user/omega-wallet-app.md",
+          "title": "Omega Wallet app",
+          "order": 21,
+          "summary": "Omega Wallet, OMEGA's self-custody wallet for iPhone and Android. Being prepared for the App Store and Google Play.",
+          "status": "Launching soon"
         }
       ]
     },

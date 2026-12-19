@@ -1,6 +1,7 @@
 import { Address, Button, MissionList, ProofTape, Receipt, Row, RuledList, Stamp, type TapeEvent } from '@omega/design';
 import { explorerAddressUrl, explorerTxUrl, formatBps, getChain, HOODLOCK_DEPLOYMENTS, resolveOmegaFee } from '@omega/chain';
-import { economicsState, getFeature, MISSIONS, PRIVACY_ADDON_LIVE, OMEGA_TOKEN_TEXT, omegaToken, ponsTokenUrl, translate } from '@omega/domain';
+import { economicsState, getFeature, MISSIONS, PRIVACY_ADDON_LIVE, OMEGA_TOKEN_TEXT, omegaLiveText, omegaToken, ponsTokenUrl, translate } from '@omega/domain';
+import { omegaExplorerUrl } from '../lib/omega.ts';
 import { useApp, useLive } from '../lib/state.tsx';
 import { ownedLocks, rc, tokensFor } from '../lib/chain.ts';
 import { send } from '../lib/client.ts';
@@ -329,17 +330,23 @@ export function Proof() {
           <LockPanel chainId={chainId} owner={watch as `0x${string}`} />
         </Section>
       ) : null}
-      <Section title="Get $OMEGA">
+      <Section title="$OMEGA" aside={<Maturity feature="omega-token" />}>
         <OmegaTokenBlock />
       </Section>
       <Section title="Weekly rewards" aside={<Maturity feature="weekly-rewards" />}>
         <p className="x-body">{OMEGA_TOKEN_TEXT.earn} Paid out every week.</p>
         <RuledList dense>
-          <Row label="$OMEGA token" value={omegaToken(4663) ? 'Launched on Pons' : 'Not launched yet'} hint={omegaToken(4663) ? 'Lock it above to take part.' : OMEGA_TOKEN_TEXT.pending} data={false} />
-          <Row label="Your share" value="Not estimated yet. Weekly payouts start once the reward contracts are deployed, $OMEGA has launched and the reward rules are final." data={false} />
-          <Row label="Paid to you so far" value="Nothing" data={false} />
+          <Row label="$OMEGA token" value={omegaToken(4663) ? 'Live on Robinhood Chain' : 'Not launched yet'} hint={omegaToken(4663) ? 'Lock it above to take part.' : OMEGA_TOKEN_TEXT.pending} data={false} />
+          {economicsState().rewards ? (
+            <Row label="Your share" value="Set by how much $OMEGA you lock and for how long, in each UTC week. Each week's results are published with a 2-day check period, then anyone with a share can claim it." data={false} />
+          ) : (
+            <Row label="Your share" value="Not estimated yet. Weekly payouts start once the reward contracts are deployed and the reward rules are final." data={false} />
+          )}
         </RuledList>
-        <Note>Nothing here is a promised return.</Note>
+        {economicsState().rewards && WEB_APP ? (
+          <p className="x-body" data-testid="rewards-claim-link"><ExtLink href={`${WEB_APP}/rewards`}>Claim weekly rewards on the Omega website</ExtLink></p>
+        ) : null}
+        <Note>{OMEGA_TOKEN_TEXT.risk}</Note>
       </Section>
       <Section title="Where the money goes" aside={<Maturity feature="transparency" />}>
         <p className="x-body">See what Omega earns and where it goes on the public proof page. {economicsState().split ? "Omega's product fees are charged, collected and split 40/50/10 on chain, and the $LOCK buyback and burn is live." : "Omega's product fees are charged and collected on chain; the 40/50/10 split starts when the $LOCK buyback is connected."}</p>
@@ -358,6 +365,7 @@ function OmegaTokenBlock() {
   const nav = useNav();
   return (
     <div className="x-hl" data-testid="omega-token-block">
+      <span className="x-micro" data-testid="omega-token-live">{omegaLiveText(t)}</span>
       <span className="x-micro">{OMEGA_TOKEN_TEXT.officialLabel}</span>
       <TokenChip t={{ chainId: 4663, address: t.address, symbol: t.symbol, name: t.name, trusted: true }} size={24} address="none" />
       <Address address={t.address} label={OMEGA_TOKEN_TEXT.officialLabel} full copy />
@@ -367,6 +375,7 @@ function OmegaTokenBlock() {
           {OMEGA_TOKEN_TEXT.buy}
         </Button>
         <ExtLink href={ponsTokenUrl(t.address)}>$OMEGA on Pons</ExtLink>
+        {omegaExplorerUrl(4663) ? <ExtLink href={omegaExplorerUrl(4663)!}>View on the explorer</ExtLink> : null}
       </div>
       <Note tone="dotted">{OMEGA_TOKEN_TEXT.risk} You choose how to sign after the review.</Note>
     </div>

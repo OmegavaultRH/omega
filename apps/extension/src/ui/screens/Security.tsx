@@ -11,7 +11,7 @@ import { useApp, useLive } from '../lib/state.tsx';
 import { allowances, rc } from '../lib/chain.ts';
 import { newId, send } from '../lib/client.ts';
 import { DEMO } from '../lib/demo.ts';
-import { DemoBand, ExtLink, Maturity, Note, ScreenHeader, Section, Source, age, useNav } from '../parts.tsx';
+import { DemoBand, ExtLink, Maturity, Note, ScreenHeader, Section, Source, age, featureLevel, useNav } from '../parts.tsx';
 import { TokenCallRows, TokenMark } from '../tokens.tsx';
 import { knownToken } from '../lib/tokenCall.ts';
 
@@ -158,7 +158,11 @@ export function Security() {
       <Section title="Your key and backup">
         <RuledList dense>
           <Row label="This device" value={s.vault ? `${s.vault.label} · ${s.vault.keyHash.slice(0, 10)}…${s.vault.keyHash.slice(-8)}` : 'No device key'} end={<Button variant="quiet" size="sm" onClick={() => nav.full('vault')}>Manage</Button>} />
-          <Row label="Other devices" value="None yet (linking other devices is launching soon)" data={false} />
+          {featureLevel('device-authorization') === 'live' ? (
+            <Row label="Other devices" value="Link another device to your vault by code" end={<Button variant="quiet" size="sm" onClick={() => nav.full('vaults')}>Open</Button>} data={false} />
+          ) : (
+            <Row label="Other devices" value="None yet (linking other devices is launching soon)" data={false} />
+          )}
           <Row label="Recovery kit" value={s.recovery.verifiedAt ? `Verified ${age(s.recovery.verifiedAt)}` : s.recovery.recoveryKeyHash ? 'Created, not verified' : 'Not set up'} end={<Button variant="quiet" size="sm" onClick={() => nav.full('recovery')}>Open</Button>} />
           <Row label="Lock" value={`${LOCK_WORD[s.lock] ?? s.lock} · locks after ${s.settings.idleLockMinutes} min away (30 min at most)`} data={false} />
         </RuledList>

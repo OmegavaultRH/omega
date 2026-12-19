@@ -65,11 +65,13 @@ dedicated adapter with integration tests and review. We do not infer support fro
   `window.ethereum`.
 - The OMEGA web app has its own built-in wallet (Live): open https://app.omegavault.tech, create or import one,
   nothing to install. Keys stay encrypted in your browser on this device and are never sent to OMEGA's servers.
-- The OMEGA browser extension is Coming soon (Chrome Web Store and Firefox Add-ons).
+- The OMEGA browser extension is Live for Chrome and Firefox, from the official GitHub release. See
+  [Browser extension](browser-extension.md).
 - No other wallet brand is listed as supported yet. A wallet is named here only after we test it end to end.
 - WalletConnect (Reown) is Live in the web app since 18 Dec 2026: connect a phone wallet by scanning a QR code at
   https://app.omegavault.tech. Your wallet must accept Robinhood Chain (4663). OMEGA's own reads still use the official
-  Robinhood Chain RPC. WalletConnect is in the web app only; the OMEGA phone app is coming soon.
+  Robinhood Chain RPC. WalletConnect is in the web app only. The OMEGA phone app, [Omega Wallet](omega-wallet-app.md), is being prepared
+  for the App Store and Google Play.
 - OMEGA never asks you to type a seed phrase or private key into OMEGA to connect a wallet.
 
 ## Tokens and contracts we read

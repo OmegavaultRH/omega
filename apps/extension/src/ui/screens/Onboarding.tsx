@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { Button, Field, Row, RuledList, useReducedMotion } from '@omega/design';
 import { OmegaLogo } from '../logo.tsx';
 import { Icon } from '../kit.tsx';
+import { featureLevel } from '../parts.tsx';
 import { isAddress } from 'viem';
 import { send } from '../lib/client.ts';
 
@@ -47,7 +48,7 @@ export function Onboarding({ compact }: { compact?: boolean }) {
                 <li>Keep your wallet on this computer, locked with your password.</li>
                 <li>Send, swap, bridge and sign for websites. You see every detail and fee first.</li>
                 <li>Warn you about risky permissions, look-alike addresses and fake sites.</li>
-                <li>Send privately and keep money in the Omega Vault (launching soon).</li>
+                <li>Send privately and keep money in the Omega Vault{featureLevel('privacy-pools') === 'live' && featureLevel('pq-vault') === 'live' ? '' : ' (launching soon)'}.</li>
               </ul>
             </div>
             <div className="g-card">

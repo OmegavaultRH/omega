@@ -41,7 +41,7 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     title: 'Earn',
-    items: [{ to: '/rewards', label: 'Rewards', icon: 'rewards', hint: 'HoodLock locks today; $OMEGA rewards coming soon' }],
+    items: [{ to: '/rewards', label: 'Rewards', icon: 'rewards', hint: 'HoodLock locks and weekly $OMEGA locker rewards' }],
   },
   {
     title: 'Proof',

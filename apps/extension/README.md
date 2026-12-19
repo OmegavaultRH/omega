@@ -1,6 +1,7 @@
 # @omega/extension — OMEGA for Chromium (MV3)
 
-Status: **Coming soon** (Chrome Web Store: submitted 2026-12-16; Firefox Add-ons: next). Release zips,
+Status: **Live** as a direct download from the GitHub release `extension-v0.1.1` (Chrome and Firefox zips with SHA256SUMS);
+Chrome Web Store: submitted 2026-12-16; Firefox Add-ons: next. Release zips,
 listing text and images are in `store/`. The optional built-in wallet
 signs only what the user approved in an Omega window: sends (ETH and tokens), swaps through the Omega swap contract
 (OmegaSwapRouter, exact-amount approvals), HoodLock actions and requests from sites the user allowed.
@@ -18,7 +19,7 @@ node e2e/firefox.mjs             # real Firefox (Marionette)
 
 ```sh
 pnpm install --prefer-offline
-pnpm --filter @omega/extension build          # release flavour → dist/ + omega-extension-0.1.0.zip (+ .sha256)
+pnpm --filter @omega/extension build          # release flavour → dist/ + omega-extension-0.1.1.zip (+ .sha256)
 pnpm --filter @omega/extension build:dev      # dev flavour: allows the localhost web-app handoff origin
 ```
 
@@ -34,7 +35,7 @@ The zip is deterministic (fixed timestamps, sorted entries): two clean builds ga
 Same features, same code, a second build target. Built with `--browser firefox`:
 
 ```sh
-pnpm --filter @omega/extension build:firefox     # → apps/extension/dist-firefox/ + omega-extension-firefox-0.1.0.zip (+ .sha256)
+pnpm --filter @omega/extension build:firefox     # → apps/extension/dist-firefox/ + omega-extension-firefox-0.1.1.zip (+ .sha256)
 pnpm package:extension:firefox                   # same build, then `web-ext lint` on the exact zip; fails on any lint error
 pnpm --filter @omega/extension e2e:firefox       # real Firefox, headless (below)
 ```
@@ -113,7 +114,7 @@ install unsigned builds after setting `xpinstall.signatures.required` to `false`
 
 | Surface | Maturity |
 | --- | --- |
-| Watch an address (EIP-55 checked): ETH + USDG balances with source and age | Live |
+| Watch an address (EIP-55 checked): ETH, $OMEGA, USDG and WETH balances with source and age | Live |
 | Swap quotes: Uniswap v3 QuoterV2 on 4663, min received, fees, price impact, expiry countdown, verified-token list | Live |
 | Transaction review (`TxReview`): every field, re-review on material change, stale-quote block, reject | Live |
 | Built-in wallet: 24-word BIP-39 phrase (m/44'/60'/0'/0/i, multiple accounts), import phrase or private key, encrypted at rest (Argon2id + AES-256-GCM), backup quiz, auto-lock | Live |
@@ -127,7 +128,8 @@ install unsigned builds after setting `xpinstall.signatures.required` to `false`
 | Site review provider: EIP-6963 "Omega (review only)" on sites you add (when no built-in wallet exists) | Live |
 | Device key: ML-DSA-65 in an OMGK container, unlock, auto-lock, self-test, typed wipe. Signs only typed vault actions (`vault.signAction`) and possession proofs (`vault.signPossession`), never arbitrary bytes | Live |
 | Vault backup: 24 words (the wallet's own or new ones, 3 typed back), no file; recovery with the words; new backup words. Older vaults keep their recovery kit file | Live |
-| Rewards & proof: HoodLock locks for the watched address | Live; $OMEGA token coming soon |
+| Rewards & proof: HoodLock locks for the watched address; the official $OMEGA (full address with copy, verified logo, Pons and explorer links, Buy $OMEGA through Omega's swap); weekly rewards wording from the shared economics state | Live |
+| $OMEGA in the wallet: official $OMEGA in the balances and token picker by address (`packages/domain/src/omegaToken.ts`); any other token that calls itself OMEGA gets the shared scam warning in the picker, the swap check and approval windows | Live |
 | Vaults (Robinhood Chain): create through the factory, put ETH / USDG / WETH in, take money out (device-signed TRANSFER, plus the Omega fee step), link a device by code, remove a device. Fork test: `e2e/vaultFork.mjs` | Live |
 | Demo mode: isolated synthetic fixtures, every block stamped DEMO, nothing can be authorized | Demo |
 

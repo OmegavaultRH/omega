@@ -45,7 +45,8 @@ release). OMEGA's core contracts are deployed on Robinhood Chain mainnet since 1
 | Omega's own bridge between Robinhood Chain and Ethereum | Launching soon |
 | Weekly rewards for locked `$OMEGA` | Live |
 | `$OMEGA` token (`0xb08eFB3599B2fab3Df19CeF1009524fd168A8fa4`, on Pons) | Live |
-| Mobile app in the stores, browser extension (in Chrome Web Store review) | Coming soon |
+| Browser extension for Chrome and Firefox ([install guide](browser-extension.md)) | Live |
+| Omega Wallet phone app in the App Store and Google Play ([about the app](omega-wallet-app.md)) | Launching soon |
 | WalletConnect in the web app (connect a phone wallet by QR code) | Live |
 
 These labels come from the feature registry in `packages/domain/src/maturity.ts`, which every OMEGA surface uses.

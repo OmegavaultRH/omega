@@ -13,6 +13,16 @@ deployed on Robinhood Chain mainnet (15 Dec 2026). The packages are not publishe
 
 ## Unreleased
 
+### 2026-12-20: Browser extension guide, `$OMEGA` in the extension
+
+- New guide: [Browser extension](user/browser-extension.md). Install OMEGA for Chrome or Firefox from the official
+  GitHub release, check the files against `SHA256SUMS`, rebuild it byte for byte, and see every permission it asks for.
+- New page: [Omega Wallet app](user/omega-wallet-app.md), OMEGA's phone wallet, being prepared for the App Store and
+  Google Play.
+- The extension shows the official `$OMEGA` by its address, with its verified logo, in your balances and the token
+  picker. The Rewards screen shows `$OMEGA` as Live with the full official address and links to Pons and the explorer.
+  Any other token that calls itself OMEGA gets a warning wherever it is picked, swapped or approved.
+
 ### 2026-12-19: 40/50/10 split and `$LOCK` buyback live
 
 - The `$LOCK` buyback add-on is deployed on Robinhood Chain: `BuybackExecutor` (`0xAa22…6af6`), `BurnVerifier`

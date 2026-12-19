@@ -3,6 +3,7 @@ import { Stamp } from '@omega/design';
 import { getChain } from '@omega/chain';
 import { useApp, useLive, useNow } from '../lib/state.tsx';
 import { readBalances, type BalanceSet } from '../lib/chain.ts';
+import { balanceSubtitle } from '../lib/omega.ts';
 import { DEMO } from '../lib/demo.ts';
 import { send } from '../lib/client.ts';
 import { Maturity, fmt, stateWord, useNav } from '../parts.tsx';
@@ -200,7 +201,7 @@ export function Home() {
                 <TokenRow chainId={chainId} address={DEMO.token.toLowerCase()} sym="USDC" name="USD Coin · demo" amount="310" trusted />
               </>
             ) : (
-              set!.items.map((i) => <TokenRow key={i.token.id} chainId={chainId} address={i.token.address} sym={i.token.symbol} name={i.token.name} amount={i.raw == null ? 'Unknown' : pretty(i.raw, i.token.decimals)} />)
+              set!.items.map((i) => <TokenRow key={i.token.id} chainId={chainId} address={i.token.address} sym={i.token.symbol} name={balanceSubtitle(chainId, i.token.address, i.token.name)} amount={i.raw == null ? 'Unknown' : pretty(i.raw, i.token.decimals)} />)
             )}
           </div>
         </>
