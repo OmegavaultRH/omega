@@ -1,5 +1,6 @@
 import { Address, Button, MissionList, ProofTape, Receipt, Row, RuledList, Stamp, type TapeEvent } from '@omega/design';
 import { explorerAddressUrl, explorerTxUrl, formatBps, getChain, HOODLOCK_DEPLOYMENTS, resolveOmegaFee } from '@omega/chain';
+import { STORE_BUILD_HIDES_TOKEN_PROMOTION } from '../../shared/storeBuild.ts';
 import { economicsState, getFeature, MISSIONS, PRIVACY_ADDON_LIVE, OMEGA_TOKEN_TEXT, omegaLiveText, omegaToken, ponsTokenUrl, translate } from '@omega/domain';
 import { omegaExplorerUrl } from '../lib/omega.ts';
 import { useApp, useLive } from '../lib/state.tsx';
@@ -333,6 +334,8 @@ export function Proof() {
       <Section title="$OMEGA" aside={<Maturity feature="omega-token" />}>
         <OmegaTokenBlock />
       </Section>
+      {STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : (
+        <>
       <Section title="Weekly rewards" aside={<Maturity feature="weekly-rewards" />}>
         <p className="x-body">{OMEGA_TOKEN_TEXT.earn} Paid out every week.</p>
         <RuledList dense>
@@ -352,13 +355,15 @@ export function Proof() {
         <p className="x-body">See what Omega earns and where it goes on the public proof page. {economicsState().split ? "Omega's product fees are charged, collected and split 40/50/10 on chain, and the $LOCK buyback and burn is live." : "Omega's product fees are charged and collected on chain; the 40/50/10 split starts when the $LOCK buyback is connected."}</p>
         <p className="x-body"><ExtLink href="https://omegavault.tech/proof">omegavault.tech/proof</ExtLink> · <ExtLink href="https://api.omegavault.tech/v1/revenue/summary">Public API</ExtLink></p>
       </Section>
+        </>
+      )}
     </div>
   );
 }
 
 const WEB_APP: string | undefined = typeof __OMEGA_BUILD__ !== 'undefined' ? __OMEGA_BUILD__.webAppUrl : undefined;
 
-/** "Buy $OMEGA": the official address in full (copy), a look-alike warning, Omega's swap and the Pons page. */
+/** $OMEGA: the official address (and, outside the store build, "Buy $OMEGA") in full (copy), a look-alike warning, Omega's swap and the Pons page. */
 function OmegaTokenBlock() {
   const t = omegaToken(4663);
   if (!t) return <p className="x-body" data-testid="omega-token-block">{OMEGA_TOKEN_TEXT.pending}</p>;
@@ -371,13 +376,17 @@ function OmegaTokenBlock() {
       <Address address={t.address} label={OMEGA_TOKEN_TEXT.officialLabel} full copy />
       <Note tone="signal">{OMEGA_TOKEN_TEXT.lookalike}</Note>
       <div className="x-actions x-actions--row x-actions--inline">
-        <Button variant="ink" size="sm" onClick={() => nav.go({ name: 'swap', param: t.address })} data-testid="omega-token-buy">
-          {OMEGA_TOKEN_TEXT.buy}
-        </Button>
-        <ExtLink href={ponsTokenUrl(t.address)}>$OMEGA on Pons</ExtLink>
+        {STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : (
+          <>
+            <Button variant="ink" size="sm" onClick={() => nav.go({ name: 'swap', param: t.address })} data-testid="omega-token-buy">
+              {OMEGA_TOKEN_TEXT.buy}
+            </Button>
+            <ExtLink href={ponsTokenUrl(t.address)}>$OMEGA on Pons</ExtLink>
+          </>
+        )}
         {omegaExplorerUrl(4663) ? <ExtLink href={omegaExplorerUrl(4663)!}>View on the explorer</ExtLink> : null}
       </div>
-      <Note tone="dotted">{OMEGA_TOKEN_TEXT.risk} You choose how to sign after the review.</Note>
+      {STORE_BUILD_HIDES_TOKEN_PROMOTION ? null : <Note tone="dotted">{OMEGA_TOKEN_TEXT.risk} You choose how to sign after the review.</Note>}
     </div>
   );
 }

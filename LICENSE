@@ -1,0 +1,7 @@
+Copyright (c) 2026 OMEGA (omegavault.tech). All rights reserved.
+
+The source code in this repository is published so that anyone can read it, review it, build it and check that the
+released extension, apps and deployed smart contracts match it. Publishing it does not grant a license: no part of it
+may be copied, modified, distributed or used in other products without written permission from OMEGA.
+
+Third-party code (for example under contracts/lib and in dependencies) keeps its own license.

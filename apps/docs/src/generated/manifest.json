@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19T22:18:58.037Z",
+ "generated": "2026-12-19T22:27:20.935Z",
  "statuses": [
   "Live",
   "Launching soon",
@@ -109,7 +109,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/what-is-omega.md",
    "raw": "/raw/apps/docs/content/user/what-is-omega.md",
-   "updated": "2026-12-19T19:56:13.879Z",
+   "updated": "2026-12-19T22:21:19.899Z",
    "headings": [
     {
      "id": "current-state",
@@ -151,7 +151,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/supported-networks-and-wallets.md",
    "raw": "/raw/apps/docs/content/user/supported-networks-and-wallets.md",
-   "updated": "2026-12-19T19:56:13.879Z",
+   "updated": "2026-12-19T22:21:19.899Z",
    "headings": [
     {
      "id": "networks",
@@ -945,7 +945,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/official-support-and-anti-impersonation.md",
    "raw": "/raw/apps/docs/content/user/official-support-and-anti-impersonation.md",
-   "updated": "2026-12-19T22:18:57.108Z",
+   "updated": "2026-12-19T22:27:12.880Z",
    "headings": [
     {
      "id": "omega-support-will-never-ask-for",
@@ -987,7 +987,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/browser-extension.md",
    "raw": "/raw/apps/docs/content/user/browser-extension.md",
-   "updated": "2026-12-19T22:18:57.108Z",
+   "updated": "2026-12-19T22:27:12.884Z",
    "headings": [
     {
      "id": "what-it-does",
@@ -1044,7 +1044,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/omega-wallet-app.md",
    "raw": "/raw/apps/docs/content/user/omega-wallet-app.md",
-   "updated": "2026-12-19T19:56:13.879Z",
+   "updated": "2026-12-19T22:21:19.898Z",
    "headings": [
     {
      "id": "what-it-is",
@@ -1262,7 +1262,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/contracts.md",
    "raw": "/raw/apps/docs/content/developers/contracts.md",
-   "updated": "2026-12-19T22:04:46.498Z",
+   "updated": "2026-12-19T22:21:19.896Z",
    "headings": [
     {
      "id": "deployment-registry",
@@ -1319,7 +1319,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/smart-contracts.md",
    "raw": "/raw/apps/docs/content/developers/smart-contracts.md",
-   "updated": "2026-12-19T22:04:46.499Z",
+   "updated": "2026-12-19T22:21:19.897Z",
    "headings": [
     {
      "id": "build-settings",
@@ -1381,7 +1381,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/hoodlock-integration.md",
    "raw": "/raw/apps/docs/content/developers/hoodlock-integration.md",
-   "updated": "2026-12-19T22:04:46.498Z",
+   "updated": "2026-12-19T22:21:19.896Z",
    "headings": [
     {
      "id": "the-contract-in-brief",
@@ -1428,7 +1428,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/test-environments.md",
    "raw": "/raw/apps/docs/content/developers/test-environments.md",
-   "updated": "2026-12-19T22:04:46.499Z",
+   "updated": "2026-12-19T22:21:19.897Z",
    "headings": [
     {
      "id": "environments",
@@ -1460,7 +1460,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/threat-models.md",
    "raw": "/raw/apps/docs/content/developers/threat-models.md",
-   "updated": "2026-12-19T22:04:46.499Z",
+   "updated": "2026-12-19T22:21:19.897Z",
    "headings": [
     {
      "id": "cross-cutting-assumptions",
@@ -1482,7 +1482,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/known-limitations.md",
    "raw": "/raw/apps/docs/content/developers/known-limitations.md",
-   "updated": "2026-12-19T22:04:46.498Z",
+   "updated": "2026-12-19T22:21:19.896Z",
    "headings": [
     {
      "id": "current-state",
@@ -1519,7 +1519,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/security-contact-and-disclosure.md",
    "raw": "/raw/apps/docs/content/developers/security-contact-and-disclosure.md",
-   "updated": "2026-12-19T22:04:46.498Z",
+   "updated": "2026-12-19T22:21:19.896Z",
    "headings": [
     {
      "id": "scope",
@@ -1561,7 +1561,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/versioning-and-releases.md",
    "raw": "/raw/apps/docs/content/developers/versioning-and-releases.md",
-   "updated": "2026-12-19T22:04:46.499Z",
+   "updated": "2026-12-19T22:21:19.897Z",
    "headings": [
     {
      "id": "version-schemes",
@@ -2117,7 +2117,7 @@
    "kind": "doc",
    "source": "apps/docs/content/status/index.md",
    "raw": "/raw/apps/docs/content/status/index.md",
-   "updated": "2026-12-19T22:18:57.108Z",
+   "updated": "2026-12-19T22:27:12.882Z",
    "headings": [
     {
      "id": "current-state",
@@ -2159,7 +2159,7 @@
    "kind": "doc",
    "source": "apps/docs/content/changelog.md",
    "raw": "/raw/apps/docs/content/changelog.md",
-   "updated": "2026-12-19T19:56:13.879Z",
+   "updated": "2026-12-19T22:21:19.895Z",
    "headings": [
     {
      "id": "unreleased",
