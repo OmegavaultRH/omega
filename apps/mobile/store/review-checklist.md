@@ -28,7 +28,7 @@ build log or a test run. Legal points (export, securities, licensing) are marked
 | 3.1.5(iv) ICOs, crypto-securities | Apps facilitating ICOs, futures or other crypto-securities / quasi-securities trading must come from established banks or licensed firms. | **The Rewards screen** (`app/rewards.tsx`) has a "Buy $OMEGA" button and says lockers "earn 50% of Omega's product fees" every week. A team token with a revenue share reads as a quasi-security to a reviewer. | **Risk: high** (see 5) |
 | 3.1.5(v) | No crypto for completing tasks (downloads, invites, posts). | Missions is a checklist with no points or rewards. | OK |
 | 3.1.1 / 3.1.3 | Digital goods inside the app need in-app purchase. | No digital goods sold. Crypto trades are not IAP items. Links to the Omega website ("Continue on the Omega website") open a swap the user signs there; no purchase of app features. | OK |
-| 2.1 App completeness | No placeholder content, no features that do not work, demo access for review. | Several screens show "Coming soon" / "Launching soon" with disabled buttons; the **Privacy tab** is a whole tab of features the app cannot do yet. Demo mode exists and is labeled. | **Risk: high** (see 5) |
+| 2.1 App completeness | No placeholder content, no features that do not work, demo access for review. | Unfinished features are hidden in the store build (see 5). The **Privacy tab** works on the phone: privacy pools (deposit, private withdrawal, emergency exit, notes backup) and stealth addresses. Demo mode exists and is labeled. | OK (see 5) |
 | 2.3 Accurate metadata | Store text and screenshots show only what the app does. | `metadata.md` was rewritten to the shipping features only; screenshots must come from the release build. | OK once checked |
 | 2.3.7 | No other brands or trademarks in name, subtitle or keywords. | Robinhood, Uniswap, HoodLock appear only in the description. | OK |
 | 2.5.2 | No downloading or executing code. | Hermes bundle in the binary; no OTA, no `eval`, no WebView. | OK |
@@ -102,14 +102,15 @@ Fixed in the app on 2026-12-19. Every switch is in `src/lib/storeBuild.ts` and c
    and the way to lock, extend or take out, described as on-chain actions with no earnings. HoodLock no longer prefills
    the $OMEGA address. The marketing site still has the token and rewards pages; keep store text and screenshots free of
    them. **counsel** for the token itself.
-2. **Coming-soon features**: fixed. `STORE_BUILD_HIDES_UNFINISHED` removes the Privacy tab from the tab bar (an old
-   link opens Stealth addresses, which works), the Private send kind, the private receive code, the WalletConnect
-   section and note, the notification switches, the "Connected sites" row and the disabled official-bridge button (the
-   official bridge stays in the comparison, with no button; tracking and collecting work). Demo-only disabled buttons
+2. **Coming-soon features**: fixed. `STORE_BUILD_HIDES_UNFINISHED` removes the Private send kind, the private receive
+   code, the WalletConnect section and note, the notification switches and the "Connected sites" row. The official
+   bridge works on the phone (ETH both ways, the waiting period followed and the claim on Ethereum signed by the phone),
+   so its button is live. Demo-only disabled buttons
    (vault deposit, vault send, device approval) are replaced by a "Demo: nothing is sent" note. Vault create, Activate,
    withdraw, recovery, new backup words and pairing work on the phone and show as Live: the app overrides the shared
    registry for features listed in `STORE_BUILD_READY_ON_PHONE` (each with its screen and test); the registry itself is
    unchanged. Onboarding no longer says the vault comes later or that the app is in development.
+   The Privacy tab is back in the tab bar: the privacy pools run on the phone (see 7).
 3. **In-app privacy policy link**: fixed. "Privacy policy" (`https://omegavault.tech/privacy-policy`) and "Terms"
    (`https://omegavault.tech/terms`) in Settings → About & support and in the onboarding footer; they open the browser.
 4. **Privacy policy text**: fixed. `apps/marketing` has a section "The Omega Wallet phone app": camera (QR codes only,
@@ -125,9 +126,8 @@ Fixed in the app on 2026-12-19. Every switch is in `src/lib/storeBuild.ts` and c
 7. **Backup and restore**: unchanged. Create shows the words and a three-word check; Home shows "Back up your recovery
    phrase" until it is done. Show both flows to the reviewer.
 
-Still worth a look before submitting: the Swap tab keeps "Continue on the Omega website" for routes the phone cannot
-sign (it opens the browser, nothing is sold); the Bridge comparison names app.omegavault.tech for official-bridge
-sends; swap routes that need a venue the Omega swap contract has not switched on yet say so in the quote.
+Still worth a look before submitting: the privacy pools (section 7); the Swap tab keeps "Continue on the Omega website" for routes the phone cannot
+sign (it opens the browser, nothing is sold); swap routes that need a venue the Omega swap contract has not switched on yet say so in the quote.
 
 ## 6. Privacy and security on device
 
@@ -158,3 +158,26 @@ sends; swap routes that need a venue the Omega swap contract has not switched on
 >
 > The camera is used only to scan a linking QR code (More → Security → Manage devices → Link this phone). Face ID is optional and only unlocks the
 > encrypted key on the device. The app uses standard encryption (export classification 5D992.c, mass market).
+
+## 7. Privacy pools on the phone
+
+The Privacy tab offers deposit into the ETH and USDG privacy pools and the Quantum Privacy Pools, private withdrawal,
+emergency exit, the private balance and notes backup. Proofs are made on the phone: a hidden WebView loads a page
+shipped inside the app (snarkjs, single-threaded, no network: its content security policy allows no connections), with
+the circuit files from the app bundle and the proving keys downloaded once from `app.omegavault.tech/privacy/keys/` and
+checked against fingerprints built into the app. What leaves the phone: the key downloads, and a withdrawal the user
+chose to send through the Omega relayer (`relay.omegavault.tech`, public data only). See `privacy-label.md`.
+
+- [ ] Review notes: explain that privacy pools are a non-custodial on-chain feature (the user's own funds, the user's own
+      keys, an emergency exit back to the depositing account that no one can block), deposits are screened by the
+      pool's approval service before a private withdrawal, and the app sells nothing. Counsel reviews the wording and
+      the country list (some regions restrict mixing services; the pools are not one, but reviewers may ask).
+- [ ] Demo for the reviewer: deposit the smallest amount (0.001 ETH), back up the notes, emergency exit. A private
+      withdrawal works once the approval service has included the deposit (usually minutes).
+- [ ] On a real device: first proof on Wi-Fi (the withdraw key is about 76 MB, the Quantum one about 81 MB), proof time
+      and memory on an older phone (iPhone with 3 GB, Android with 4 GB), the app sent to the background during a proof
+      (the WebView may be killed; the screen shows the error and the proof can be made again), airplane mode during the
+      key download (clean error, no partial file kept).
+- [ ] Notes backup: share sheet on both platforms (iOS shares the `.omgs` file, Android the text), restore from a file
+      made on the website.
+

@@ -13,6 +13,8 @@ import { reconcileWallet } from '../src/wallet/service';
 import { Backdrop, Glass } from '../src/ui/glass';
 import { OmegaBlocks } from '../src/ui/motion';
 import { forgetVaultWords } from '../src/vault/words';
+import { lockNotesWithApp } from '../src/privacy/notes';
+import { ProverWebView } from '../src/privacy/ProverWebView';
 
 /** App-switcher cover: frosted glass + the mark, so balances never show in the switcher. */
 function PrivacyCover() {
@@ -31,9 +33,12 @@ function LockGate({ children }: { children: React.ReactNode }) {
   const locked = useApp((s) => s.locked);
   const [appState, setAppState] = useState<AppStateStatus>((AppState.currentState as AppStateStatus | null) ?? 'active');
 
-  // New vault backup words are kept in memory only while the app is unlocked.
+  // New vault backup words, and the key of the privacy notes, are kept in memory only while the app is unlocked.
   useEffect(() => {
-    if (locked) forgetVaultWords();
+    if (locked) {
+      forgetVaultWords();
+      lockNotesWithApp();
+    }
   }, [locked]);
 
   useEffect(() => {
@@ -85,6 +90,8 @@ function Shell() {
             <Stack.Screen name="wallet/create" options={sheet} />
             <Stack.Screen name="wallet/import" options={sheet} />
           </Stack>
+          {/* Privacy-pool proofs: a hidden WebView, open only while a proof runs (src/privacy/ProverWebView.tsx). */}
+          <ProverWebView />
         </LockGate>
       </Backdrop>
     </NavThemeProvider>

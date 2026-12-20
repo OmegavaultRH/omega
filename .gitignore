@@ -54,3 +54,4 @@ infra/vercel/*/project.json
 # store image script temp output
 apps/extension/.dist-store/
 apps/extension/store/assets/.raw/
+dist-npm/

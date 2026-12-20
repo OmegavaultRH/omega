@@ -37,7 +37,10 @@ import type { TxIntent } from '../../src/wallet/tx';
  */
 const phoneSend = phoneSendAvailability;
 
-/** Send kinds the phone offers. "Private" needs a privacy pool, which the phone cannot use, so the store build hides it. */
+/**
+ * Send kinds the phone offers. "Private" (a payment spent from a privacy-pool note into a receive code) is not part of
+ * the phone's privacy-pool screens, which deposit, withdraw and exit; the store build hides it.
+ */
 const KINDS: readonly Kind[] = STORE_BUILD_HIDES_UNFINISHED ? ['public', 'stealth'] : ['public', 'stealth', 'private'];
 
 type Tab = 'send' | 'receive';

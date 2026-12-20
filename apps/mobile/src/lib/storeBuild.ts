@@ -20,9 +20,10 @@ export const STORE_BUILD_HIDES_TOKEN_PROMOTION = true;
 
 /**
  * Hide features the phone app cannot do (Apple 2.1): no "Coming soon" buttons, no greyed-out teasers, no tab that only
- * points to the website. Today that means the privacy-pool screens (the Privacy tab, the "Private" send kind and the
- * private receive code), WalletConnect, notifications, the official-bridge send button and the demo-only approve
- * buttons. Stealth addresses work on the phone and stay.
+ * points to the website. Today that means the private actions built on the pools that the phone does not run (the
+ * "Private" send kind, the private receive code, shielded swaps and bridge-out), WalletConnect, notifications and the
+ * demo-only approve buttons. The Privacy tab stays: privacy pools (deposit, private withdrawal, emergency exit, notes
+ * backup) and stealth addresses work on the phone, and so does the official bridge.
  */
 export const STORE_BUILD_HIDES_UNFINISHED = true;
 
@@ -44,9 +45,16 @@ export const STORE_BUILD_HIDES_UNFINISHED = true;
  * - hoodlock-actions: app/hoodlock.tsx, src/lib/hoodlockPlan.ts (test/parity.test.ts)
  * - stealth-addresses: app/stealth.tsx and the Stealth send kind, src/lib/stealthReceive.ts and sendIntent.ts
  *   (test/claims.test.ts, test/parity.test.ts)
- * Not listed, so never shown as available by this override: privacy pools and everything built on them, the
- * official-bridge send (public-bridge, public-bridge-deposits: the phone only tracks), protected liquidity and
- * WalletConnect. Adding an id here needs the screen and its test first (test/storeBuild.test.ts checks the list).
+ * - public-bridge, public-bridge-deposits: the official bridge, ETH both ways (withdraw through the Omega
+ *   official-bridge contract, waiting period followed on the phone, claim on Ethereum signed by the phone): app/bridge.tsx,
+ *   src/lib/officialBridge.ts (test/officialBridge.test.ts, test/officialBridge.fork.test.ts)
+ * - privacy-pools: app/(tabs)/privacy.tsx and app/pool/*, src/privacy/* (notes file, key cache, prover page in a hidden
+ *   WebView, deposit / withdraw / exit flows) (test/privacyProver.test.ts, test/privacyNotes.test.ts,
+ *   test/privacyPhone.fork.test.ts: deposit and emergency exit with a proof made through the app's prover path)
+ * - quantum-privacy-pools: the same screens and code (deposit with a one-time ML-DSA key, exit signed with it)
+ *   (test/privacyNotes.test.ts, test/privacyPhone.fork.test.ts)
+ * Not listed, so never shown as available by this override: the private actions built on the pools that the phone
+ * does not run (private sends, shielded swaps, private bridge-out), protected liquidity and WalletConnect. Adding an id here needs the screen and its test first (test/storeBuild.test.ts checks the list).
  */
 export const STORE_BUILD_READY_ON_PHONE: ReadonlySet<FeatureId> = new Set<FeatureId>([
   'mobile',
@@ -59,16 +67,21 @@ export const STORE_BUILD_READY_ON_PHONE: ReadonlySet<FeatureId> = new Set<Featur
   'public-swap',
   'hoodlock-actions',
   'stealth-addresses',
+  // Official bridge (ETH): send, follow the waiting period, collect on Ethereum.
+  'public-bridge',
+  'public-bridge-deposits',
+  'privacy-pools',
+  'quantum-privacy-pools',
 ]);
 
-/** Tabs the store build leaves out of the tab bar. The Privacy tab is about privacy pools, which the phone cannot use. */
-export const STORE_BUILD_HIDDEN_TABS: ReadonlySet<string> = new Set(STORE_BUILD_HIDES_UNFINISHED ? ['privacy'] : []);
+/** Tabs the store build leaves out of the tab bar. None: the Privacy tab (pools and stealth addresses) works on the phone. */
+export const STORE_BUILD_HIDDEN_TABS: ReadonlySet<string> = new Set<string>([]);
 
 /**
- * Routes the store build leaves out of More: the Privacy tab (privacy pools) and the demo-only vault send (a real vault
- * withdrawal is on Your vault). /rewards stays, as "Your HoodLock locks" without the token and fee-share sections.
+ * Routes the store build leaves out of More: the demo-only vault send (a real vault withdrawal is on Your vault).
+ * /rewards stays, as "Your HoodLock locks" without the token and fee-share sections.
  */
-export const STORE_BUILD_HIDDEN_ROUTES: ReadonlySet<string> = new Set(STORE_BUILD_HIDES_UNFINISHED ? ['/privacy', '/send'] : []);
+export const STORE_BUILD_HIDDEN_ROUTES: ReadonlySet<string> = new Set(STORE_BUILD_HIDES_UNFINISHED ? ['/send'] : []);
 
 /** Public pages the app links to (Apple 5.1.1(i): a privacy policy link inside the app). */
 export const PRIVACY_POLICY_URL = 'https://omegavault.tech/privacy-policy';

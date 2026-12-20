@@ -16,7 +16,8 @@ status: Coming soon
 - OMEGA contracts in `contracts/` (economics, fees, vault, ML-DSA verifier, swap, privacy pools, circuits)
 - OMEGA apps: web, extension, mobile, marketing, docs, ops console
 - OMEGA services: API, indexer, settlement, relayer, monitoring
-- OMEGA packages: domain, chain, crypto, security, design, sdk
+- OMEGA packages: domain, chain, crypto, security, privacy, design, sdk (the SDK packages also as published on npm
+  under `@omegavaultrh`)
 
 Out of scope: HoodLock contracts (report to HoodLock), Robinhood Chain itself, third-party wallets, DEXs and bridges.
 

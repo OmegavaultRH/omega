@@ -2,7 +2,35 @@
   "name": "@omega/domain",
   "version": "0.1.0",
   "private": true,
+  "description": "Core OMEGA domain model: exact bigint amounts, the governed fee table, the 40/50/10 revenue split, transaction lifecycle, quotes, assets, errors and the official $OMEGA token registry.",
+  "keywords": [
+    "omega",
+    "omegavault",
+    "robinhood-chain",
+    "ethereum",
+    "web3",
+    "typescript",
+    "amounts",
+    "fees",
+    "revenue-split",
+    "omega-token"
+  ],
+  "license": "MIT",
+  "author": "OMEGA (https://omegavault.tech)",
+  "homepage": "https://docs.omegavault.tech/developers/sdk",
+  "bugs": {
+    "url": "https://github.com/OmegavaultRH/omega/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OmegavaultRH/omega.git",
+    "directory": "packages/domain"
+  },
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./amount": "./src/amount.ts",
@@ -15,8 +43,62 @@
     "./lifecycle": "./src/lifecycle.ts",
     "./omegaToken": "./src/omegaToken.ts"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./amount": {
+        "types": "./dist/amount.d.ts",
+        "default": "./dist/amount.js"
+      },
+      "./asset": {
+        "types": "./dist/asset.d.ts",
+        "default": "./dist/asset.js"
+      },
+      "./errors": {
+        "types": "./dist/errors.d.ts",
+        "default": "./dist/errors.js"
+      },
+      "./i18n": {
+        "types": "./dist/i18n.d.ts",
+        "default": "./dist/i18n.js"
+      },
+      "./maturity": {
+        "types": "./dist/maturity.d.ts",
+        "default": "./dist/maturity.js"
+      },
+      "./revenue": {
+        "types": "./dist/revenue.d.ts",
+        "default": "./dist/revenue.js"
+      },
+      "./fees": {
+        "types": "./dist/fees.d.ts",
+        "default": "./dist/fees.js"
+      },
+      "./lifecycle": {
+        "types": "./dist/lifecycle.d.ts",
+        "default": "./dist/lifecycle.js"
+      },
+      "./omegaToken": {
+        "types": "./dist/omegaToken.d.ts",
+        "default": "./dist/omegaToken.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build": "node ../../scripts/sdk/build.mjs --no-stage domain"
   },
   "dependencies": {
     "viem": "^2.58.13",

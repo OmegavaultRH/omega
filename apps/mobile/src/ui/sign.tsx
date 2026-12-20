@@ -33,9 +33,11 @@ export interface SignSheetProps {
   /** Omega fee line, always shown (even "none yet"). */
   omegaFee?: string;
   onDone?: (p: SendProgress) => void;
+  /** Called as soon as the transaction is broadcast (before the receipt), so a caller can keep its hash right away. */
+  onSent?: (p: Extract<SendProgress, { stage: 'sent' }>) => void;
 }
 
-export function SignSheet({ visible, onClose, intent, summary = [], omegaFee, onDone }: SignSheetProps) {
+export function SignSheet({ visible, onClose, intent, summary = [], omegaFee, onDone, onSent }: SignSheetProps) {
   const { g } = useTheme();
   const router = useRouter();
   const wallet = useApp((s) => s.wallet);
@@ -91,6 +93,7 @@ export function SignSheet({ visible, onClose, intent, summary = [], omegaFee, on
     if (!prep) return;
     const out = await signAndSend(prep, bio ? { biometric: true } : { password: pw }, (s) => {
       setProgress(s);
+      if (s.stage === 'sent') onSent?.(s);
       if (s.stage === 'confirmed') finalityTick();
     });
     setPw('');

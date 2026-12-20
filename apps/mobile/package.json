@@ -11,7 +11,8 @@
     "test": "vitest run",
     "export:ios": "expo export --platform ios --output-dir dist-ios",
     "export:android": "expo export --platform android --output-dir dist-android",
-    "export:web": "expo export --platform web --output-dir dist-web"
+    "export:web": "expo export --platform web --output-dir dist-web",
+    "build:prover": "node scripts/gen-privacy-keys.mjs && node scripts/build-prover-page.mjs"
   },
   "dependencies": {
     "@noble/ciphers": "^2.5.0",
@@ -22,12 +23,14 @@
     "@scure/bip32": "1.7.0",
     "@scure/bip39": "1.6.0",
     "expo": "~58.1.4",
+    "expo-asset": "~58.0.21",
     "expo-blur": "~58.0.7",
     "expo-camera": "~58.0.15",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.23",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-linking": "~58.0.17",
@@ -46,6 +49,7 @@
     "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
     "react-native-web": "^0.21.4",
+    "react-native-webview": "14.0.1",
     "viem": "^2.58.13",
     "zod": "^4.6.7"
   },
@@ -53,6 +57,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "playwright-core": "^1.66.0",
+    "snarkjs": "0.7.6",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }

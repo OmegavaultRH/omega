@@ -113,6 +113,20 @@ describe('first run in the store build: no dead links, no hidden routes, no dead
     for (const r of [...VISIBLE_TAB_ITEMS.map((t) => t.path), ...MORE_GROUPS.flatMap((x) => x.items.map((e) => e.route))]) expect(reach.has(screenFor(r)!), r).toBe(true);
   });
 
+  it('the official bridge is reachable and its "Claim is ready" state on Home opens it', () => {
+    const g = graph();
+    expect(g.get(HOME)?.has('app/bridge.tsx'), 'Home → Bridge').toBe(true);
+    const home = shipped('app/(tabs)/index.tsx');
+    expect(home).toContain('<OfficialBridgeCard');
+    expect(home).toMatch(/Claim is ready/);
+    expect(home).toContain("onOpen={() => router.push('/bridge')}");
+    // The official route has its own button in the store build (no comparison-only text, no teaser).
+    const bridge = shipped('app/bridge.tsx');
+    expect(bridge).toContain('label="Use the official bridge"');
+    expect(bridge).not.toMatch(/Shown to compare|use app\.omegavault\.tech/);
+    expect(bridge).toContain('<OfficialTransfers');
+  });
+
   it('every screen a user can reach has a way back or forward', () => {
     const reach = reachableFrom(HOME, graph());
     const stuck = [...reach].filter((f) => {

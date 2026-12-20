@@ -2,12 +2,58 @@
   "name": "@omega/sdk",
   "version": "0.1.0",
   "private": true,
+  "description": "The OMEGA SDK for Robinhood Chain: one typed client for reads, unsigned transaction building and analysis, Omega swaps with their fee, vault authorizations, stealth addresses and privacy-pool calldata.",
+  "keywords": [
+    "omega",
+    "omegavault",
+    "robinhood-chain",
+    "ethereum",
+    "web3",
+    "typescript",
+    "sdk",
+    "vault",
+    "privacy-pool",
+    "swap"
+  ],
+  "license": "MIT",
+  "author": "OMEGA (https://omegavault.tech)",
+  "homepage": "https://docs.omegavault.tech/developers/sdk",
+  "bugs": {
+    "url": "https://github.com/OmegavaultRH/omega/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OmegavaultRH/omega.git",
+    "directory": "packages/sdk"
+  },
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build": "node ../../scripts/sdk/build.mjs --no-stage sdk"
   },
   "dependencies": {
     "@omega/chain": "workspace:*",

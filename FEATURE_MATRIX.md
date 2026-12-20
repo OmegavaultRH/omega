@@ -7,8 +7,8 @@ mainnet with the user's own wallet), Launching soon (built, ships with its Omega
 
 | Shown to users as | Count |
 | --- | ---: |
-| Live | 36 |
-| Launching soon | 2 |
+| Live | 37 |
+| Launching soon | 1 |
 | Coming soon | 5 |
 
 | Maturity | Count |
@@ -40,7 +40,7 @@ mainnet with the user's own wallet), Launching soon (built, ships with its Omega
 | hoodlock | HoodLock lock, extend and withdraw | Local implementation | Live | Lock, extend and withdraw on HoodLock's own deployed locker on Robinhood Chain mainnet, signed by your own wallet. Omega builds the calldata, reads the fee and allowance, simulates with eth_call, decodes it independently and shows the exact terms first; approvals are exact-amount only. | `packages/chain/src/hoodlockWrite.ts`, `packages/chain/src/hoodlock.fork.test.ts`, `packages/security/src/hoodlock.test.ts`, `apps/web/src/flows/hoodlock.ts`, `apps/web/src/components/HoodLockActions.tsx`, `apps/extension/src/ui/lib/hoodlock.ts`, `apps/extension/src/ui/screens/HoodLock.tsx` |
 | hoodlock | Weekly locker rewards | Local implementation | Live | 50% of Omega's product fees go to wallets with $OMEGA locked on HoodLock, by amount and time locked in each UTC week. Each week's results are published with a 2-day check period, then anyone can claim. | `contracts/src/economics/RewardDistributor.sol`, `contracts/src/economics/HoodLockEligibilityAdapter.sol`, `services/settlement`, `docs/reward-policy.md`, `contracts/test/fork/EconomicsGoLiveFork.t.sol` |
 | hoodlock | $OMEGA token | Local implementation | Live | $OMEGA is live on Robinhood Chain: 0xb08efb3599b2fab3df19cef1009524fd168a8fa4. Check it on omegavault.tech/token. | `packages/domain/src/omegaToken.ts` |
-| platform | Developer SDK | Local implementation | Launching soon | Typed read-only queries, transaction building and analysis, using Omega's deployed contract addresses. It is published on npm once the founder approves the release. | `packages/sdk` |
+| platform | Developer SDK | Local implementation | Live | Typed TypeScript packages for building on Omega: vault reads and withdrawal plans, privacy-pool actions, swaps with the Omega fee, $OMEGA checks and transaction analysis, using Omega's deployed contract addresses. Published on npm as @omegavaultrh/sdk and five companion packages under the MIT licence. | `packages/sdk`, `examples`, `scripts/publish-sdk.sh` |
 | platform | Public API | Local implementation | Live | Versioned public API with OpenAPI, rate limits and CSV exports. | `services/api`, `services/api/openapi.json` |
 | platform | Indexer | Local implementation | Live | Indexes HoodLock's full history from Robinhood Chain (finalized blocks only, reorg handling tested). | `services/indexer` |
 | platform | Relayer | Local implementation | Live | Sends private withdrawals and shielded actions for the Omega privacy pools on Robinhood Chain, so your own account never appears: no keys of yours on the server, replay protection, rate limits, and a relay fee shown before you prove. It also runs the pools' approval service (ASP), which publishes the association set. If it can't be reached, the app lets you send from your own wallet instead. | `services/relayer`, `docs/relayer.md` |

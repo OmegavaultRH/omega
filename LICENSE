@@ -4,4 +4,9 @@ The source code in this repository is published so that anyone can read it, revi
 released extension, apps and deployed smart contracts match it. Publishing it does not grant a license: no part of it
 may be copied, modified, distributed or used in other products without written permission from OMEGA.
 
+The OMEGA SDK packages in packages/domain, packages/crypto, packages/chain, packages/security, packages/sdk and
+packages/privacy (published on npm as @omegavaultrh/domain, @omegavaultrh/crypto, @omegavaultrh/chain,
+@omegavaultrh/security, @omegavaultrh/sdk and @omegavaultrh/privacy) are licensed under the MIT License instead; see the
+LICENSE file in each of those directories.
+
 Third-party code (for example under contracts/lib and in dependencies) keeps its own license.

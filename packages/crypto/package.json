@@ -2,13 +2,64 @@
   "name": "@omega/crypto",
   "version": "0.1.0",
   "private": true,
+  "description": "OMEGA client-side cryptography: ML-DSA-65 post-quantum vault keys, canonical vault auth payloads, pairing, sealed key containers, stealth address keys (ERC-5564) and Poseidon.",
+  "keywords": [
+    "omega",
+    "omegavault",
+    "robinhood-chain",
+    "ethereum",
+    "web3",
+    "typescript",
+    "ml-dsa",
+    "post-quantum",
+    "stealth-address",
+    "erc-5564",
+    "poseidon"
+  ],
+  "license": "MIT",
+  "author": "OMEGA (https://omegavault.tech)",
+  "homepage": "https://docs.omegavault.tech/developers/sdk",
+  "bugs": {
+    "url": "https://github.com/OmegavaultRH/omega/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OmegavaultRH/omega.git",
+    "directory": "packages/crypto"
+  },
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./hdwallet": "./src/hdWallet.ts"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./hdwallet": {
+        "types": "./dist/hdWallet.d.ts",
+        "default": "./dist/hdWallet.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build": "node ../../scripts/sdk/build.mjs --no-stage crypto"
   },
   "dependencies": {
     "@noble/ciphers": "^2.5.0",

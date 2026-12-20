@@ -121,9 +121,10 @@ packages/chain    chain clients, addresses, swap / bridge / privacy builders
 packages/security transaction decoding and verification, token risk
 packages/crypto   ML-DSA, key storage, note crypto
 packages/tokens   token list and logo policy
-packages/sdk      typed read-only SDK
+packages/sdk      typed SDK (on npm as @omegavaultrh/*, with domain, crypto, chain, security, privacy)
 packages/design   design system
 services/*        api, indexer, relayer (+ ASP), settlement, monitoring
+examples/         runnable SDK examples against Robinhood Chain mainnet (read-only)
 contracts/        Foundry: src, tests (unit, fuzz, invariant, fork), deploy plans, circuits
 docs/             architecture, ADRs, runbooks, economics, privacy
 ```
@@ -142,6 +143,7 @@ pnpm typecheck                   # every TypeScript package
 pnpm test                        # vitest across packages, services and apps
 pnpm test:mobile                 # apps/mobile (npm project)
 pnpm test:contracts              # forge test
+pnpm build:sdk                   # build the npm SDK packages; then node examples/<file>.mjs
 node scripts/feature-matrix.mjs  # regenerate FEATURE_MATRIX.md from the registry
 pnpm dev:web                     # web app on :3200
 ```
@@ -158,9 +160,10 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_COND
 ## Licence
 
 Copyright © 2026 OMEGA. All rights reserved, except where a file states its own licence: the Omega Solidity sources
-carry an `SPDX-License-Identifier: MIT` header, and third-party code keeps its original licence (the privacy circuits
-and the generated PLONK verifier and Poseidon code come from GPL-3.0 tooling, circomlib and snarkjs; a few files
-derived from Uniswap are GPL-2.0-or-later).
+carry an `SPDX-License-Identifier: MIT` header, the SDK packages (`packages/domain`, `crypto`, `chain`, `security`,
+`sdk` and `privacy`, published as `@omegavaultrh/*`) are MIT with a LICENSE file in each, and third-party code keeps its
+original licence (the privacy circuits and the generated PLONK verifier and Poseidon code come from GPL-3.0 tooling,
+circomlib and snarkjs; a few files derived from Uniswap are GPL-2.0-or-later).
 
 ## Disclaimer
 

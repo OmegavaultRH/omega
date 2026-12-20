@@ -13,15 +13,20 @@ Based on the code in `apps/mobile` on 2026-12-15. Re-check before any submission
 | Amount, tokens, your address as recipient, IP address | Across (`app.across.to`), Relay (`api.relay.link`) | Bridge quotes, only when you press Compare | Not by OMEGA. The provider can see the IP. |
 | Amount, tokens, IP address | KyberSwap, ParaSwap | Price comparison on the swap screen | Not by OMEGA. |
 | Signed transactions you approved | Robinhood Chain / Ethereum RPC | Broadcast | Public on chain. |
+| A private withdrawal you confirmed (the proof, the pool call, the recipient address and the amount, all of which become public on chain) and IP address | Omega privacy relayer (`relay.omegavault.tech`), only when "Omega relayer" is picked | The relayer sends the withdrawal so the user's wallet does not appear | Not linked: the request carries no wallet address of the user, no note and no secret. The relayer can see the IP. "This wallet" sends it from the phone instead (no relayer call). |
+| The pool's approved-deposit list (download only) and IP address | Omega privacy relayer (`relay.omegavault.tech`) | Make a private withdrawal proof | Nothing about the user is sent. When it is unreachable the list is rebuilt from the chain. |
+| Proving-key files (download only) and IP address | Omega web app (`app.omegavault.tech/privacy/keys/`) | Make proofs for the privacy pools, once per key file, checked against fingerprints built into the app | Nothing about the user is sent. |
 | Diagnostics report (redacted) | Whoever the user picks in the system share sheet | Support | The user chooses. |
 
-On iOS the answer is "Data Not Collected": the RPC calls fetch public chain data on the user's request and OMEGA does not receive it.
+On iOS the answer is "Data Not Collected": the RPC calls fetch public chain data on the user's request and OMEGA does not receive it. The privacy relayer is an OMEGA server: it receives a withdrawal the user asked it to send, made of data that is published on chain by that same request, with no account, wallet address or identifier of the user. It keeps no user data beyond the request (IP address in the server log). Counsel confirms this answer for the relayer.
 
 ## Data stored only on the device
 - Encrypted wallet (recovery phrase and keys), sealed with your password (expo-secure-store, this device only).
 - Encrypted device-key container and wrapping key (Keychain / Keystore via expo-secure-store, this device only, excluded from backups).
 - Settings, the watched address, and the activity list (non-sensitive; amounts hidden by default) in app storage.
 - The recovery kit is **not** stored. Only its key hash is.
+- Privacy-pool notes (the secrets that unlock deposits) in `Documents/privacy/notes.omgs`, sealed with the notes passphrase (Argon2id, XChaCha20-Poly1305), the same file format as the website and the extension. The passphrase is never stored; the unlocked notes are kept in memory only and are locked with the app. The user exports the sealed file through the system share sheet as a backup. On iOS the Documents folder is part of the device backup (the file stays sealed); Android sets `allowBackup=false`.
+- Proving-key files for the privacy pools in `Documents/privacy/keys` (public data, about 85 MB once both withdraw keys are present; one is downloaded the first time it is needed). The proofs are made on the phone in a hidden WebView that loads a page shipped inside the app and cannot reach the network (no secret leaves the phone).
 
 ## Permissions
 | Permission | When asked | Purpose text |

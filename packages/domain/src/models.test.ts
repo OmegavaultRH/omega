@@ -134,7 +134,8 @@ describe('maturity registry', () => {
     expect(ECONOMICS_LIVE).toEqual({ buyback, rewards });
     for (const id of ['revenue-split', 'buyback-burn'] as const) expect(getFeature(id).availability, id).toBe(buyback ? 'Live' : 'Launching soon');
     expect(getFeature('weekly-rewards').availability).toBe(buyback && rewards && omegaToken() !== null ? 'Live' : 'Launching soon');
-    for (const id of ['sdk', 'cross-chain-infra'] as const) expect(getFeature(id).availability, id).toBe('Launching soon');
+    expect(getFeature('sdk').availability).toBe('Live'); // on npm as @omegavaultrh/sdk since 2026-12-20
+    expect(getFeature('cross-chain-infra').availability).toBe('Launching soon');
     for (const k of ['buybackExecutor', 'burnVerifier', 'eligibilityAdapter', 'privacyPoolFactory']) expect(deployed(k), `core omega.json never holds ${k}`).toBe(false);
     const privacy = addOn('privacy.json', ['privacyPoolRegistry', 'privacyPoolEth', 'privacyPoolUsdg', 'quantumPoolEth', 'quantumPoolUsdg']);
     for (const id of ['privacy-pools', 'quantum-privacy-pools', 'private-sends', 'private-swap', 'private-bridge', 'shielded-swaps', 'relayer'] as const) expect(getFeature(id).availability, id).toBe(privacy ? 'Live' : 'Coming soon');

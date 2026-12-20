@@ -199,8 +199,8 @@
           "file": "developers/sdk.md",
           "title": "SDK",
           "order": 2,
-          "summary": "The typed TypeScript SDK. Built in the repository with the live contract addresses; not on npm yet.",
-          "status": "Launching soon"
+          "summary": "The typed TypeScript SDK for building on Omega on Robinhood Chain. Six MIT packages under @omegavaultrh on npm.",
+          "status": "{{status:sdkOnNpm}}"
         },
         {
           "slug": "developers/api",

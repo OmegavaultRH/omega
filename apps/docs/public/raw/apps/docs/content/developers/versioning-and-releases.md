@@ -8,19 +8,45 @@ status: Live
 
 # Versioning and releases
 
-> Status: Live. The web app and docs are released; the browser extension is coming soon to the Chrome Web Store and Firefox Add-ons;
-> packages are private at version `0.1.0`.
+:::unless sdkOnNpm
+> Status: Live. The web app and docs are released; the browser extension is coming soon to the Chrome Web Store and
+> Firefox Add-ons; the SDK packages are ready to publish on npm as `@omegavaultrh/*` at version `0.1.0` but are not
+> published yet.
+:::
+:::when sdkOnNpm
+> Status: Live. The web app and docs are released; the browser extension is coming soon to the Chrome Web Store and
+> Firefox Add-ons; the SDK packages are published on npm as `@omegavaultrh/*`.
+:::
 
 ## Version schemes
 
 | Artifact | Scheme |
 | --- | --- |
-| Packages (`@omega/*`) | Semantic versioning. `0.x` means unstable APIs |
+| SDK packages (`@omegavaultrh/*` on npm) | Semantic versioning, all six released together with one version. `0.x` means unstable APIs |
+| Internal packages (`@omega/*` in the repository) | Not published; versioned with the repository |
 | Web app, extension, mobile | Semantic versioning, shown in Settings → About |
 | Public API | Path major version (`/v1`). See [API](api.md) |
 | Contracts | Each deployment recorded with chain id, address, source commit, compiler version and verification link. Contracts are not upgraded in place; a new version is a new deployment |
 | Signed payloads | Carry an explicit version field, checked by the contract |
 | Docs | Versioned with the product; each page shows its status |
+
+## SDK releases
+
+The six SDK packages (`@omegavaultrh/domain`, `crypto`, `chain`, `security`, `sdk`, `privacy`, see [SDK](sdk.md)) are
+published from the repository by `scripts/publish-sdk.sh`, which:
+
+1. installs from the lockfile, type-checks and tests the six packages;
+2. builds them (ES modules and TypeScript declarations), stages each one under its npm name and checks what would be
+   published: only built files, README and LICENSE; every import a declared dependency; no proving keys or key
+   files;
+3. packs the tarballs and installs them into a fresh project outside the repository, runs the examples there and
+   type-checks against the published declarations;
+4. publishes in dependency order (domain, crypto, chain, security, sdk, privacy). Without `--publish` it only runs
+   `npm publish --dry-run`.
+
+Releases are made by the founder's npm account with two-factor authentication. Every version is tagged in git as
+`sdk-v<version>` and has a [changelog](../changelog.md) entry. A broken release is deprecated with `npm deprecate` and
+fixed by a new version; published versions are never unpublished.
 
 ## Release channels
 

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatFixed } from '@omega/design/geometry';
 import { getFeature, type FeatureId } from '@omega/domain';
 import { phoneAvailability } from '../../src/lib/phoneAvailability';
-import { APP_NAME, STORE_BUILD_HIDES_UNFINISHED } from '../../src/lib/storeBuild';
+import { APP_NAME } from '../../src/lib/storeBuild';
 import { setDemo, setPrefs, useApp } from '../../src/state/store';
 import { useCoreModel } from '../../src/core/model';
 import { readPortfolio, readWatchedBalance, useChainHead, useLoad } from '../../src/chain/reads';
@@ -15,6 +15,8 @@ import { gType, radius, space, useTheme } from '../../src/theme';
 import { AvailabilityTag, Badge, Btn, Card, DemoStamp, EmptyState, ErrorState, Glass, Icon, IconButton, ListItem, LoadingRows, Note, OmegaBlocks, PressScale, Pulse, Rise, SectionHeader, Shimmer, Stamp, T, TAB_BAR_CLEARANCE, TokenIcon, TokenLogoTag, type IconName } from '../../src/ui';
 import { QuickStrip, Receipt } from '../../src/ui/print';
 import { tap } from '../../src/platform/haptics';
+import { claimReady, timeLeftText } from '../../src/lib/officialBridge';
+import { useBridgeRecordRefresh } from '../../src/chain/officialBridgeLive';
 
 const ROUTE: Record<string, string> = { send: '/move', receive: '/move?tab=receive', swap: '/swap', bridge: '/bridge', security: '/security' };
 const fmt = (raw: bigint, dec = 18, dp = 4) => formatFixed(raw, dec, dp).text;
@@ -32,6 +34,8 @@ export default function Home() {
   const wallet = useApp((s) => s.wallet);
   const hasKey = useApp((s) => !!s.vault);
   const jobs = useApp((s) => s.jobs);
+  const bridges = useApp((s) => s.bridges);
+  useBridgeRecordRefresh();
   const [showProof, setShowProof] = useState(params.proof === '1');
   const [hidden, setHidden] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -178,6 +182,9 @@ export default function Home() {
           </Rise>
         ) : null}
 
+        {/* Official bridge: a move to Ethereum that is ready to collect, or still in its waiting period */}
+        <OfficialBridgeCard bridges={bridges} now={now} onOpen={() => router.push('/bridge')} />
+
         {/* Now */}
         {mode !== 'none' ? (
           <Rise index={2}>
@@ -224,7 +231,7 @@ export default function Home() {
         <Rise index={4} style={{ gap: space[2] }}>
           <SectionHeader label="Explore" action="All" onAction={() => router.push('/more')} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
-            <Tile icon={STORE_BUILD_HIDES_UNFINISHED ? 'stealth' : 'privacy'} title={STORE_BUILD_HIDES_UNFINISHED ? 'Stealth addresses' : 'Privacy'} feature="stealth-addresses" onPress={() => router.push(STORE_BUILD_HIDES_UNFINISHED ? '/stealth' : '/privacy')} />
+            <Tile icon="privacy" title="Privacy" feature="privacy-pools" onPress={() => router.push('/privacy')} />
             <Tile icon="vault" title="Quantum vault" feature="pq-vault" onPress={() => router.push('/vault/create')} />
             <Tile icon="lock" title="HoodLock" feature="hoodlock-actions" onPress={() => router.push('/hoodlock')} />
             <Tile icon="shield" title="Security" feature="allowance-review" onPress={() => router.push('/security')} dot={!!riskN} />
@@ -247,6 +254,28 @@ export default function Home() {
         {isDemo ? <Note tone="dotted">Demo mode uses made-up numbers and never touches real money. Leave it in Settings.</Note> : null}
       </ScrollView>
     </View>
+  );
+}
+
+function OfficialBridgeCard({ bridges, now, onOpen }: { bridges: ReturnType<typeof claimReady>; now: number; onOpen: () => void }) {
+  const { g } = useTheme();
+  const ready = claimReady(bridges);
+  const waiting = bridges.filter((b) => b.direction === 'withdraw' && (b.state === 'pending' || b.state === 'challenge'));
+  if (!ready.length && !waiting.length) return null;
+  const next = waiting.reduce<(typeof waiting)[number] | null>((a, b) => (!a || (b.readyAt ?? Infinity) < (a.readyAt ?? Infinity) ? b : a), null);
+  return (
+    <Rise index={2}>
+      <Card tone={ready.length ? 'good' : 'info'} onPress={onOpen} label={ready.length ? 'Claim is ready: collect on Ethereum' : 'Official bridge: waiting period'}>
+        <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
+          <Icon name="bridge" size={22} color={ready.length ? g.good : g.info} />
+          <View style={{ flex: 1 }}>
+            <T role="label">{ready.length ? `Claim is ready: collect ${ready.length === 1 ? 'your ETH' : `${ready.length} transfers`} on Ethereum` : 'Moving to Ethereum: safety waiting period'}</T>
+            <T role="bodySm" muted>{ready.length ? 'The waiting period is over. Open Bridge and approve the collection on Ethereum.' : next ? `Ready to collect: ${timeLeftText(next, now)}.` : ''}</T>
+          </View>
+          <Icon name="chevron" size={16} color={g.text3} />
+        </View>
+      </Card>
+    </Rise>
   );
 }
 

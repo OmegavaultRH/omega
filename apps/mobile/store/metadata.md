@@ -54,7 +54,8 @@ Swap and bridge
   reads the token first and blocks tokens that cannot be sold or that copy a well-known token.
 - Approvals are for the exact amount only. The Omega fee is shown on the review before you sign.
 - Compare bridges (the official bridge, Across and Relay) by amount received, fee and time. Bridge through Across or
-  Relay after the deposit is checked against your request, and track official-bridge withdrawals and deposits.
+  Relay after the deposit is checked against your request, or with the official bridge: the app follows the waiting
+  period and tells you when your ETH is ready to collect on Ethereum.
 
 Stay in control
 - Find the spending permissions you gave to apps and take them away.

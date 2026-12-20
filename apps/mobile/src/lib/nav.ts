@@ -1,4 +1,4 @@
-/** App information architecture (pure data; tested). Five tabs (four in the store build); everything else is reachable from More. */
+/** App information architecture (pure data; tested). Five tabs; everything else is reachable from More. */
 import { STORE_BUILD_HIDDEN_ROUTES, STORE_BUILD_HIDDEN_TABS, STORE_BUILD_HIDES_TOKEN_PROMOTION } from './storeBuild';
 
 export type TabIcon = 'home' | 'swap' | 'move' | 'privacy' | 'more';

@@ -41,7 +41,7 @@ release). OMEGA's core contracts are deployed on Robinhood Chain mainnet since 1
 | Adjustable fees | Live |
 | Shielded swaps from a privacy pool | Live |
 | 40/50/10 revenue split, `$LOCK` buyback and burn | Live |
-| SDK on npm | Launching soon |
+| SDK on npm | {{status:sdkOnNpm}} |
 | Omega's own bridge between Robinhood Chain and Ethereum | Launching soon |
 | Weekly rewards for locked `$OMEGA` | Live |
 | `$OMEGA` token (`0xb08eFB3599B2fab3Df19CeF1009524fd168A8fa4`, on Pons) | Live |

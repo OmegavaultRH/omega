@@ -24,7 +24,10 @@ const ALIASES = {
   '@omega/chain': path.join(packagesRoot, 'chain/src/index.ts'),
   '@omega/crypto': path.join(packagesRoot, 'crypto/src/index.ts'),
   '@omega/security': path.join(packagesRoot, 'security/src/index.ts'),
-  // From @omega/sdk only the client-side builders the app uses (not the whole SDK entry).
+  // Privacy pools: the same shared code as the web app and the extension. It imports the SDK's root entry (pure
+  // builders and types; no Node-only module, which the resolver below refuses anyway).
+  '@omega/privacy': path.join(packagesRoot, 'privacy/src/index.ts'),
+  '@omega/sdk': path.join(packagesRoot, 'sdk/src/index.ts'),
   '@omega/sdk/stealth': path.join(packagesRoot, 'sdk/src/stealth.ts'),
   '@omega/sdk/shielded': path.join(packagesRoot, 'sdk/src/shielded.ts'),
   // From @omega/tokens only the framework-free parts (no React DOM component, no Vite plugin). Verified logo PNGs are
@@ -43,8 +46,13 @@ const ALIASES = {
   '@omega/design/glass/mark': path.join(packagesRoot, 'design/src/glass/mark.ts'),
 };
 
+// The circuit programs (.wasm) of the privacy pools ship inside the app as assets, from the web app's published keys
+// (src/privacy/circuitAssets.generated.ts). Only that folder of the web app is visible to Metro.
+const privacyKeysRoot = path.resolve(projectRoot, '../web/public/privacy/keys');
+
 const config = getDefaultConfig(projectRoot);
-config.watchFolders = [packagesRoot];
+config.watchFolders = [packagesRoot, privacyKeysRoot];
+config.resolver.assetExts = [...config.resolver.assetExts, 'wasm'];
 config.resolver.nodeModulesPaths = [path.join(projectRoot, 'node_modules')];
 config.resolver.blockList = [
   /packages[\\/][^\\/]+[\\/]node_modules[\\/].*/,

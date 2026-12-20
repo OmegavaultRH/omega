@@ -1,0 +1,22 @@
+{
+  "//": "Build for the npm package: ESM JavaScript and .d.ts in dist/. Workspace dependencies resolve to their built dist, so build in dependency order (scripts/sdk/build.mjs).",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "sourceMap": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": []
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/__snapshots__",
+    "src/fixtures",
+    "src/authVectors.ts"
+  ]
+}

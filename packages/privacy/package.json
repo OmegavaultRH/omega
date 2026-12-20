@@ -2,12 +2,58 @@
   "name": "@omega/privacy",
   "version": "0.1.0",
   "private": true,
+  "description": "OMEGA privacy pools: shielded action builders, pool reads, note maths, the encrypted notes file, on-device PLONK proving inputs with proving keys downloaded and pinned by sha256, and the relayer client.",
+  "keywords": [
+    "omega",
+    "omegavault",
+    "robinhood-chain",
+    "ethereum",
+    "web3",
+    "typescript",
+    "privacy-pool",
+    "zk",
+    "plonk",
+    "shielded"
+  ],
+  "license": "MIT",
+  "author": "OMEGA (https://omegavault.tech)",
+  "homepage": "https://docs.omegavault.tech/developers/sdk",
+  "bugs": {
+    "url": "https://github.com/OmegavaultRH/omega/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OmegavaultRH/omega.git",
+    "directory": "packages/privacy"
+  },
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build": "node ../../scripts/sdk/build.mjs --no-stage privacy"
   },
   "dependencies": {
     "@omega/chain": "workspace:*",

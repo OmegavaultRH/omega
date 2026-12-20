@@ -1,30 +1,22 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { Redirect, useRouter } from 'expo-router';
-import { STORE_BUILD_HIDES_UNFINISHED } from '../../src/lib/storeBuild';
-import { FEE_SCHEDULE, formatFeeBps, getFeature, type FeatureId } from '@omega/domain';
-
-const feeOf = (k: string) => FEE_SCHEDULE.find((f) => f.key === k)!.startingBps;
-import { gType, radius, useTheme, space } from '../../src/theme';
-import { AvailabilityTag, Badge, Btn, Card, Choice, Field, Glass, Icon, Note, Row, Screen, Section, SectionHeader, Stamp, T } from '../../src/ui';
+/**
+ * Privacy: stealth addresses and the privacy pools on Robinhood Chain. Pools use the same shared code as the web app
+ * and the extension (@omega/privacy): notes encrypted on this phone (src/privacy/notes.ts), proofs made on this phone
+ * in a hidden WebView (src/privacy/proverHost.ts), transactions signed by this phone's wallet through its normal review.
+ * Deposit, private withdrawal (by the Omega relayer or from this wallet), emergency exit, private balance and backups.
+ */
+import { useEffect, useState } from 'react';
+import { Alert, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { needsBackup, reconcileSpent, refreshIncoming, type Note as PoolNote, type ShieldedNetwork, type VaultContents } from '@omega/privacy';
+import { readClient } from '../../src/chain/reads';
+import { notes, notesStore, saveNotes, useNotes } from '../../src/privacy/notes';
+import { dropPendingDeposit, privateBalances } from '../../src/privacy/flows';
+import { poolAmount } from '../../src/privacy/intents';
+import { usePrivacyNetwork } from '../../src/privacy/usePrivacy';
+import { gType, useTheme, space } from '../../src/theme';
+import { Badge, Btn, Card, ErrorState, Icon, LoadingRows, Note, Row, Screen, Section, SectionHeader, T } from '../../src/ui';
 import { FeatureTag } from '../../src/ui/review';
-import { inspectReceiveCode, PRIVATE_SEND_VISIBILITY } from '../../src/lib/receiveCode';
-
-// Shielded actions: a privacy-pool note spent straight into an action, in one transaction. Text and availability
-// come from the @omega/domain registry; the line below each says what stays public.
-const ACTIONS: { id: FeatureId; title: string; publicLine: string }[] = [
-  { id: 'shielded-swaps', title: 'Shielded swap', publicLine: 'The swap itself, the tokens, amounts and time. A grouped version (many people, one swap) exists in tests only.' },
-  { id: 'private-sends', title: 'Private send', publicLine: 'The amount and time. Pays someone using their receive code or a private address.' },
-  { id: 'private-bridge-out', title: 'Private bridge out', publicLine: 'Who gets it on Ethereum, the amount and time. Collecting on Ethereum still takes about 6.4 days.' },
-];
-
-type Pool = 'omega' | 'omega-pq' | 'oxbow';
-const POOLS: Record<Pool, { name: string; feature: FeatureId; line: string }> = {
-  omega: { name: 'OMEGA Privacy Pool', feature: 'privacy-pools', line: 'A shared pool that makes it hard to tell which deposit is yours. Live on Robinhood Chain: use it on the website (app.omegavault.tech/privacy). This app can\'t put money in yet. (Technical: association-set pool in the 0xbow v1 style.)' },
-  'omega-pq': { name: 'Quantum Privacy Pool (PQ authorization)', feature: 'quantum-privacy-pools', line: 'Same kind of pool, but taking money out also needs your phone key (ML-DSA). Only that signature is post-quantum; the privacy math itself is not quantum resistant.' },
-  oxbow: { name: '0xbow Privacy Pools v2', feature: 'privacy-pools', line: 'An outside pool. Its code exists on Robinhood Chain, but 0xbow doesn\'t officially support this network yet, so we don\'t use it.' },
-};
+import { NoteList, NotesGate } from '../../src/ui/privacyKit';
 
 // What everyone can see vs what stays on the device or hidden.
 const VISIBILITY: { field: string; deposit: 'public' | 'private' | 'hidden' | 'n/a'; withdraw: 'public' | 'private' | 'hidden' | 'n/a' }[] = [
@@ -32,9 +24,9 @@ const VISIBILITY: { field: string; deposit: 'public' | 'private' | 'hidden' | 'n
   { field: 'Asset and amount', deposit: 'public', withdraw: 'public' },
   { field: 'When it happens', deposit: 'public', withdraw: 'public' },
   { field: 'The address money goes out to', deposit: 'n/a', withdraw: 'public' },
-  { field: 'Helper and fee (if used)', deposit: 'n/a', withdraw: 'public' },
+  { field: 'Relayer and its fee (if used)', deposit: 'n/a', withdraw: 'public' },
   { field: 'Which deposit was yours', deposit: 'n/a', withdraw: 'hidden' },
-  { field: 'Your secret note (and its spend code)', deposit: 'private', withdraw: 'private' },
+  { field: 'Your secret note', deposit: 'private', withdraw: 'private' },
   { field: 'Your internet address (IP), to the services the app talks to', deposit: 'public', withdraw: 'public' },
 ];
 
@@ -50,182 +42,152 @@ function Cell({ v }: { v: 'public' | 'private' | 'hidden' | 'n/a' }) {
   );
 }
 
-/** Top of the Privacy tab: what is live today (stealth) and what opens with the pools. */
-function PrivacyHub() {
+/** Stealth addresses: get paid at a fresh one-time address. */
+function StealthCard() {
   const { g } = useTheme();
   const router = useRouter();
   return (
+    <Card hero>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+        <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: g.fill2, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="stealth" size={24} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={[gType('headline'), { color: g.text }]}>Stealth addresses</Text>
+          <FeatureTag id="stealth-addresses" />
+        </View>
+      </View>
+      <T role="bodySm" muted>Get paid at a fresh one-time address every time, so payments can't be linked to your account. The sender, token and amount stay public.</T>
+      <View style={{ flexDirection: 'row', gap: space[2] }}>
+        <Btn style={{ flex: 1 }} size="sm" label="Receive" icon="receive" onPress={() => router.push('/stealth')} />
+        <Btn style={{ flex: 1 }} size="sm" kind="secondary" label="Send" icon="send" onPress={() => router.push('/move?kind=stealth')} />
+      </View>
+    </Card>
+  );
+}
+
+/** Notes that landed or were spent since the last look (public chain data only). */
+function useSync(net: ShieldedNetwork | null, unlocked: boolean) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (!net?.deployed || busy) return;
+    setBusy(true);
+    try {
+      const st = notesStore.get();
+      if (st.status !== 'unlocked') return;
+      const a = await refreshIncoming(readClient(), net, st.contents, saveNotes);
+      const st2 = notesStore.get();
+      const b = st2.status === 'unlocked' ? await reconcileSpent(readClient(), net, st2.contents, saveNotes) : 0;
+      setMsg(a + b ? `Updated ${a + b} note${a + b === 1 ? '' : 's'} from the chain.` : `Checked at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`);
+    } catch (e) {
+      setMsg(`Could not check the chain: ${e instanceof Error ? e.message.split('\n')[0]!.slice(0, 120) : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (unlocked && net?.deployed) void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unlocked, net]);
+  return { msg, busy, run };
+}
+
+function Pools({ net, c }: { net: ShieldedNetwork; c: VaultContents }) {
+  const router = useRouter();
+  const sync = useSync(net, true);
+  const balances = privateBalances(net, c);
+  const ready = c.notes.some((n) => n.chainId === net.chainId && n.status === 'unspent');
+  const forget = (n: PoolNote) =>
+    Alert.alert('Forget this deposit?', 'Only if it never went in: the app checks the pool first and keeps the note if the deposit is there.', [
+      { text: 'Keep', style: 'cancel' },
+      {
+        text: 'Check and forget',
+        style: 'destructive',
+        onPress: async () => {
+          await sync.run();
+          const cur = notesStore.get();
+          if (cur.status === 'unlocked' && cur.contents.notes.find((x) => x.id === n.id)?.status === 'pending') await dropPendingDeposit(n.id, saveNotes);
+        },
+      },
+    ]);
+  const stale = c.notes.filter((n) => n.chainId === net.chainId && n.status === 'pending' && n.origin.kind === 'deposit' && Date.now() - n.createdAt > 30 * 60_000);
+  return (
     <>
       <Card hero>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-          <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: g.fill2, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="stealth" size={24} />
-          </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={[gType('headline'), { color: g.text }]}>Stealth addresses</Text>
-            <FeatureTag id="stealth-addresses" />
-          </View>
-        </View>
-        <T role="bodySm" muted>Get paid at a fresh one-time address every time, so payments can't be linked to your account. The sender, token and amount stay public.</T>
+        <T role="micro" muted>
+          PRIVATE BALANCE ON THIS PHONE
+        </T>
+        {balances.length ? (
+          balances.map((b, i) => <Row key={b.pool.address} label={b.pool.label} value={poolAmount(b.unspent, b.pool)} sub={b.pending > 0n ? `+ ${poolAmount(b.pending, b.pool)} waiting to land` : undefined} last={i === balances.length - 1} />)
+        ) : (
+          <T role="bodySm" muted>Nothing in the pools yet. Put money in from your wallet to start.</T>
+        )}
         <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <Btn style={{ flex: 1 }} size="sm" label="Receive" icon="receive" onPress={() => router.push('/stealth')} />
-          <Btn style={{ flex: 1 }} size="sm" kind="secondary" label="Send" icon="send" onPress={() => router.push('/move?kind=stealth')} />
+          <Btn style={{ flex: 1 }} size="sm" label="Deposit" icon="arrowDown" onPress={() => router.push('/pool/deposit')} />
+          <Btn style={{ flex: 1 }} size="sm" kind="secondary" label="Withdraw" icon="send" disabled={!ready} onPress={() => router.push('/pool/withdraw')} />
         </View>
+        <T role="label" muted>
+          {sync.busy ? 'Checking the pools for your notes…' : (sync.msg ?? ' ')}
+        </T>
       </Card>
+      {needsBackup(c) && c.notes.length ? (
+        <Note tone="signal" title="Back up your notes">Your notes changed since the last backup. Without them the money in the pools can't be taken out. A backup is the encrypted file, useless without your passphrase.</Note>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: space[2] }}>
-        {([['privacy-pools', 'Privacy pools', 'layers'], ['quantum-privacy-pools', 'Quantum pools', 'vault'], ['shielded-swaps', 'Shielded swap', 'swap']] as const).map(([id, title, icon]) => (
-          <Glass key={id} level="weak" style={{ flex: 1, padding: space[3], gap: 6 }}>
-            <Icon name={icon} size={20} color={g.text2} />
-            <Text style={[gType('label'), { color: g.text, fontSize: 13 }]}>{title}</Text>
-            <FeatureTag id={id} />
-          </Glass>
-        ))}
+        <Btn style={{ flex: 1 }} size="sm" kind="secondary" label="Back up" icon="download" onPress={() => router.push('/pool/backup')} />
+        <Btn style={{ flex: 1 }} size="sm" kind="secondary" label="Emergency exit" icon="alert" disabled={!ready} onPress={() => router.push('/pool/exit')} />
       </View>
+      <SectionHeader label="Your notes" action={sync.busy ? undefined : 'Check now'} onAction={() => void sync.run()} />
+      <NoteList net={net} c={c} onPick={(n) => router.push({ pathname: '/pool/withdraw', params: { note: n.id } })} />
+      {stale.map((n) => (
+        <Btn key={n.id} kind="quiet" size="sm" label={`Deposit ${n.id.slice(2, 8)} never landed? Check and forget it`} onPress={() => forget(n)} />
+      ))}
+      <Btn kind="quiet" size="sm" icon="lock" label="Lock notes" onPress={() => notes.lock()} />
     </>
   );
 }
 
-/**
- * The store build has no Privacy tab: privacy pools can't be used from the phone, so an old link here opens the
- * stealth addresses screen, which works (src/lib/storeBuild.ts).
- */
 export default function Privacy() {
-  if (STORE_BUILD_HIDES_UNFINISHED) return <Redirect href="/stealth" />;
-  return <PrivacyPools />;
-}
-
-function PrivacyPools() {
   const { g } = useTheme();
-  const p = useLocalSearchParams<{ step?: string }>();
-  const [pool, setPool] = useState<Pool>('omega');
-  type Step = 'choose' | 'visibility' | 'actions' | 'code' | 'notes';
-  const [step, setStep] = useState<Step>((['visibility', 'actions', 'code', 'notes'] as const).find((k) => k === p.step) ?? 'choose');
-  const router = useRouter();
-  const [codeText, setCodeText] = useState('');
-  const code = codeText.trim() ? inspectReceiveCode(codeText, { expectedChainId: 4663 }) : null;
-  const info = POOLS[pool];
-
+  const [netL, reload] = usePrivacyNetwork();
+  const state = useNotes();
+  const net = netL.status === 'ok' ? netL.data : null;
   return (
-    <Screen title="Privacy" kicker="PRIVATE ADDRESSES · PRIVACY POOLS ON THE WEBSITE" back={false}>
-      <PrivacyHub />
-      <SectionHeader label="Privacy pools" right={<AvailabilityTag state={getFeature('privacy-pools').availability} compact />} />
-      <Note tone="dotted" title="Use the website for pools">Privacy pools are live on Robinhood Chain at app.omegavault.tech/privacy. You can't put money in from this app yet, and a pool doesn't make your normal wallet private.</Note>
-      <Choice label="Step" value={step} options={[{ key: 'choose', label: 'How it works' }, { key: 'visibility', label: 'Who sees what' }, { key: 'actions', label: 'Actions' }, { key: 'code', label: 'Get paid' }, { key: 'notes', label: 'My notes' }]} onChange={setStep} />
+    <Screen title="Privacy" kicker="PRIVACY POOLS · PRIVATE ADDRESSES" back={false} onRefresh={reload} refreshing={netL.status === 'loading'}>
+      <StealthCard />
+      <SectionHeader label="Privacy pools" right={<FeatureTag id="privacy-pools" />} />
+      <T role="bodySm" muted>
+        Put ETH or USDG into a shared pool on Robinhood Chain, then take it out later to any address. Everyone sees money going in and coming out, but not which deposit paid which withdrawal. The proof that you may take it out is made on this phone.
+      </T>
+      {netL.status === 'loading' || netL.status === 'idle' ? <LoadingRows rows={3} /> : null}
+      {netL.status === 'error' ? <ErrorState title="Could not read the pools" body={netL.error} onRetry={reload} /> : null}
+      {net && !net.deployed ? <Note tone="signal" title="Privacy pools can't be used right now">{net.notDeployedReason}</Note> : null}
+      {net && net.deployed ? <NotesGate state={state}>{(c) => <Pools net={net} c={c} />}</NotesGate> : null}
 
-      {step === 'choose' ? (
-        <Section label="HOW IT WORKS" n="01">
-          <T role="bodySm">Think of a privacy pool as a big shared box. Lots of people put money in. Later you take yours out to a new address. Everyone can see money going in and coming out, but it is hard to tell which one was yours.</T>
-          <T role="bodySm">1. Put money in from your normal wallet (this part is public). 2. Wait a while: the more people use the pool, the harder you are to spot. 3. Take it out to a new address.</T>
-          <T role="micro" muted>
-            CHOOSE A POOL
+      <Section label="WHO SEES WHAT" n="01">
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space[2], paddingBottom: 4 }}>
+          <T role="micro" muted style={{ width: 84, textAlign: 'center' }}>
+            PUT IN
           </T>
-          {(Object.keys(POOLS) as Pool[]).map((k) => (
-            <View key={k} style={{ borderRadius: radius.md, backgroundColor: k === pool ? g.glassStrong : g.fill, boxShadow: k === pool ? `inset 0 0 0 1.5px ${g.text}` : undefined, padding: space[3], gap: 6 } as object}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <T role="label">{POOLS[k].name}</T>
-                {k === pool ? <Badge tone="accent" icon="check" plain>Selected</Badge> : null}
-              </View>
-              <T role="bodySm">{POOLS[k].line}</T>
-              <AvailabilityTag state={getFeature(POOLS[k].feature).availability} />
-              {k !== pool ? <Btn kind="quiet" label="Select" onPress={() => setPool(k)} style={{ paddingHorizontal: 0, minHeight: 36 }} /> : null}
-            </View>
-          ))}
-          <Row label="Coins" value="ETH first" mono={false} />
-          <Row label="Network" value="Robinhood Chain, after launch" mono={false} />
-          <Row label="Fee" value={`${formatFeeBps(feeOf('POOL_DEPOSIT'))} on deposits at launch (never above 1%). Nothing is charged today.`} mono={false} last />
-          <Btn label="See who can see what" onPress={() => setStep('visibility')} />
-        </Section>
-      ) : null}
-
-      {step === 'visibility' ? (
-        <Section label={`WHO SEES WHAT · ${info.name.toUpperCase()}`} n="02">
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space[2], paddingBottom: 4 }}>
-            <T role="micro" muted style={{ width: 84, textAlign: 'center' }}>
-              PUT IN
+          <T role="micro" muted style={{ width: 84, textAlign: 'center' }}>
+            TAKE OUT
+          </T>
+        </View>
+        {VISIBILITY.map((r) => (
+          <View key={r.field} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: 7, borderBottomWidth: 1, borderColor: g.hair }}>
+            <T role="bodySm" style={{ flex: 1 }}>
+              {r.field}
             </T>
-            <T role="micro" muted style={{ width: 84, textAlign: 'center' }}>
-              TAKE OUT
-            </T>
+            <Cell v={r.deposit} />
+            <Cell v={r.withdraw} />
           </View>
-          {VISIBILITY.map((r) => (
-            <View key={r.field} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: 7, borderBottomWidth: 1, borderColor: g.hair }}>
-              <T role="bodySm" style={{ flex: 1 }}>
-                {r.field}
-              </T>
-              <Cell v={r.deposit} />
-              <Cell v={r.withdraw} />
-            </View>
-          ))}
-          <T role="bodySm" muted>
-            * You only blend in with other people who put in the same coin and a similar amount. In a small pool, with an unusual amount, or if you take money out right after putting it in, people can still guess. Tip: use round amounts and wait. Privacy pools make links harder to see; they do not hide everything.
-          </T>
-          <Btn label="Put money in" disabled hint="Not open for real money yet (test version only)." />
-        </Section>
-      ) : null}
-
-      {step === 'actions' ? (
-        <Section label="PRIVATE ACTIONS" n="03">
-          <T role="bodySm">Use money from the pool directly for a swap, payment or bridge, so your normal account never shows up. The pool hides which deposit paid. Everything else listed below is still public.</T>
-          {ACTIONS.map((a) => (
-            <View key={a.id} style={{ borderRadius: radius.md, backgroundColor: g.fill, padding: space[3], gap: 6 }}>
-              <T role="label">{a.title}</T>
-              <T role="bodySm">{getFeature(a.id).availabilityText}</T>
-              <T role="bodySm" muted>
-                Everyone can see: {a.publicLine}
-              </T>
-              <FeatureTag id={a.id} />
-            </View>
-          ))}
-          <Note tone="dotted" title="Emergency exit">Money in the pool always has a way out you choose. Even if the pool never approves your deposit, you can take all of it out publicly. Using the emergency exit shows that money was yours.</Note>
-          <Btn label="Start a private action" disabled hint="Privacy pools aren't live on any network yet." />
-        </Section>
-      ) : null}
-
-      {step === 'code' ? (
-        <Section label="GET PAID PRIVATELY" n="04" right={<FeatureTag id="private-sends" />}>
-          <T role="bodySm">To get paid privately, share a receive code. It holds no secret and no address. Each code works for one payment only.</T>
-          <Field label="PASTE SOMEONE'S RECEIVE CODE (omega-rc2:…)" placeholder="omega-rc2:4663:0x…" autoCapitalize="none" autoCorrect={false} value={codeText} onChangeText={setCodeText} />
-          {code && !code.ok ? <Note tone="signal" title="Can't use this code">{code.reason}</Note> : null}
-          {code && code.ok ? (
-            <View style={{ gap: space[2] }}>
-              {code.facts.map((f, i) => (
-                <Row key={f.label} label={f.label} value={f.value} last={i === code.facts.length - 1} />
-              ))}
-              {code.warnings.map((w) => (
-                <T key={w} role="bodySm" muted>
-                  · {w}
-                </T>
-              ))}
-              <Stamp tone="outline">{`CODE LOOKS GOOD · ${code.actionBytes}-BYTE PAYMENT DETAILS`}</Stamp>
-            </View>
-          ) : null}
-          <T role="micro" muted>
-            WHO SEES WHAT IN A PRIVATE PAYMENT
-          </T>
-          {PRIVATE_SEND_VISIBILITY.map((r) => (
-            <View key={r.field} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], paddingVertical: 6, borderBottomWidth: 1, borderColor: g.hair }}>
-              <T role="bodySm" style={{ flex: 1 }}>
-                {r.field}
-              </T>
-              <Cell v={r.state} />
-            </View>
-          ))}
-          <Btn label="Send privately" disabled hint="Privacy pools aren't live on any network yet." />
-          <Btn kind="secondary" label="Create my receive code" disabled hint="Needs money in a live pool. Not available yet." />
-          <Btn kind="quiet" label="Private addresses →" onPress={() => router.push('/stealth' as never)} />
-        </Section>
-      ) : null}
-
-      {step === 'notes' ? (
-        <Section label="YOUR SECRET NOTES ON THIS PHONE" n="05">
-          <T role="bodySm">A note is like a secret receipt that lets you take your money out of the pool. Lose it and you lose the money. It never leaves this phone unless you export it yourself.</T>
-          <Row label="Notes stored" value="0" />
-          <Row label="Pools with notes" value="None" />
-          <Row label="Last checked" value="Never (no live pool)" />
-          <Row label="Backup" value="Not applicable" last />
-          <Btn kind="secondary" label="Export notes" disabled hint="Off by default. We ask you to confirm separately before exporting secrets." />
-        </Section>
-      ) : null}
+        ))}
+        <T role="bodySm" muted>
+          * You only blend in with other people who put in the same coin and a similar amount. In a small pool, with an unusual amount, or if you take money out right after putting it in, people can still guess. Use round amounts and wait. Privacy pools make links harder to see; they do not hide everything.
+        </T>
+        <Note tone="dotted" title="Emergency exit">Money in a pool always has a way out. Even if the pool never approves your deposit, you can take all of it back publicly to the account that put it in. Using the emergency exit shows that money was yours.</Note>
+      </Section>
     </Screen>
   );
 }

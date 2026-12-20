@@ -11,8 +11,7 @@ import { getFeature, type FeatureId, type Job } from '@omega/domain';
 import { phoneAvailability } from '../lib/phoneAvailability';
 import { saveJob, useApp } from '../state/store';
 import { gType, space, useTheme } from '../theme';
-import type { TxIntent } from '../wallet/tx';
-import { keccak256 } from 'viem';
+import type { SendProgress, TxIntent } from '../wallet/tx';
 import { AvailabilityTag, Badge, Btn, Card, Icon } from './index';
 import { NeedWallet, SignSheet } from './sign';
 
@@ -41,22 +40,15 @@ export function Checks({ checks }: { checks: readonly { label: string; ok: boole
   );
 }
 
-export interface SignStep {
-  title: string;
-  intent: TxIntent;
-}
-
-/** Build a sign step from a raw transaction and the reviewed material (fingerprint and value filled in). */
-export function stepFrom(title: string, kind: TxIntent['kind'], from: `0x${string}`, tx: { chainId: number; to: `0x${string}`; data: `0x${string}`; value: bigint }, base: Omit<TxIntent['material'], 'to' | 'valueRaw' | 'calldataHash' | 'from'>): SignStep {
-  return { title, intent: { chainId: tx.chainId, from, to: tx.to, data: tx.data, value: tx.value, title, kind, material: { ...base, from: from.toLowerCase(), to: tx.to.toLowerCase(), valueRaw: tx.value.toString(), calldataHash: keccak256(tx.data) } } };
-}
+export { stepFrom, type SignStep } from './reviewSteps';
+import type { SignStep } from './reviewSteps';
 
 /**
  * Signing block. `ready` = every check passed. `steps` = the exact transactions to sign, in order (an exact-amount
  * approval first when needed), built by the same builders the web app uses. `buildJob` = an unsigned, reviewed job
  * for Activity.
  */
-export function HandOff({ ready, buildJob, signLabel = 'Review and sign', why, tx, steps: stepsIn, summary, omegaFee }: { ready: boolean; buildJob?: () => { ok: true; job: Job } | { ok: false; message: string }; signLabel?: string; why?: string; tx?: TxIntent | null; steps?: SignStep[]; summary?: { label: string; value: string }[]; omegaFee?: string }) {
+export function HandOff({ ready, buildJob, signLabel = 'Review and sign', why, tx, steps: stepsIn, summary, omegaFee, onStep }: { ready: boolean; buildJob?: () => { ok: true; job: Job } | { ok: false; message: string }; signLabel?: string; why?: string; tx?: TxIntent | null; steps?: SignStep[]; summary?: { label: string; value: string }[]; omegaFee?: string; /** Every outcome of a signed step (sent, confirmed or failed), with its index. */ onStep?: (p: SendProgress, index: number) => void }) {
   const [saved, setSaved] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -101,7 +93,7 @@ export function HandOff({ ready, buildJob, signLabel = 'Review and sign', why, t
       ) : null}
       {err ? <Text style={[gType('label'), { fontWeight: '400' }]}>{err}</Text> : null}
       {steps === undefined ? <AvailabilityTag state={phoneAvailability('mobile')} /> : null}
-      <SignSheet visible={open} onClose={() => setOpen(false)} intent={current?.intent ?? null} {...(summary ? { summary } : {})} {...(omegaFee ? { omegaFee } : {})} onDone={(r) => { if (r.stage === 'confirmed') setAt((n) => n + 1); }} />
+      <SignSheet visible={open} onClose={() => setOpen(false)} intent={current?.intent ?? null} {...(summary ? { summary } : {})} {...(omegaFee ? { omegaFee } : {})} onSent={(r) => onStep?.(r, at)} onDone={(r) => { onStep?.(r, at); if (r.stage === 'confirmed') setAt((n) => n + 1); }} />
     </View>
   );
 }

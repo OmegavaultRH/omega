@@ -1,0 +1,53 @@
+{
+  "//": "Build for the npm package: ESM JavaScript and .d.ts in dist/. Workspace dependencies resolve to their built dist, so build in dependency order (scripts/sdk/build.mjs).",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "sourceMap": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": [],
+    "paths": {
+      "@omega/chain": [
+        "../chain/dist/index.d.ts"
+      ],
+      "@omega/chain/*": [
+        "../chain/dist/*.d.ts"
+      ],
+      "@omega/crypto": [
+        "../crypto/dist/index.d.ts"
+      ],
+      "@omega/crypto/*": [
+        "../crypto/dist/*.d.ts"
+      ],
+      "@omega/domain": [
+        "../domain/dist/index.d.ts"
+      ],
+      "@omega/domain/*": [
+        "../domain/dist/*.d.ts"
+      ],
+      "@omega/sdk": [
+        "../sdk/dist/index.d.ts"
+      ],
+      "@omega/sdk/*": [
+        "../sdk/dist/*.d.ts"
+      ],
+      "@omega/security": [
+        "../security/dist/index.d.ts"
+      ],
+      "@omega/security/*": [
+        "../security/dist/*.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/__snapshots__",
+    "src/fixtures"
+  ]
+}

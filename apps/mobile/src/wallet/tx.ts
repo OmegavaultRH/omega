@@ -105,7 +105,9 @@ export async function signAndSend(p: PreparedTx, auth: WalletAuth, onProgress: (
     onProgress(out);
     return out;
   }
-  job = step(job, { type: 'SUBMITTED', txHash: hash });
+  // A job whose material names a destination chain is a bridge job: its lifecycle uses the source-side events.
+  const bridge = job.flow === 'bridge';
+  job = step(job, bridge ? { type: 'SOURCE_SUBMITTED', txHash: hash } : { type: 'SUBMITTED', txHash: hash });
   await saveJob(job).catch(() => undefined);
   onProgress({ stage: 'sent', hash, job });
   try {
@@ -117,8 +119,11 @@ export async function signAndSend(p: PreparedTx, auth: WalletAuth, onProgress: (
       onProgress(out);
       return out;
     }
-    job = step(job, { type: 'INCLUDED', block: receipt.blockNumber });
-    job = step(job, { type: 'FINALIZED', block: receipt.blockNumber });
+    if (bridge) job = step(job, { type: 'SOURCE_FINALIZED', block: receipt.blockNumber });
+    else {
+      job = step(job, { type: 'INCLUDED', block: receipt.blockNumber });
+      job = step(job, { type: 'FINALIZED', block: receipt.blockNumber });
+    }
     await saveJob(job).catch(() => undefined);
     const out: SendProgress = { stage: 'confirmed', hash, block: receipt.blockNumber, job };
     onProgress(out);

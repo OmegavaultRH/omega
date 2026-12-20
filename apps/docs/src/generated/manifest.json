@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-19T22:27:20.935Z",
+ "generated": "2026-12-20T19:37:04.375Z",
  "statuses": [
   "Live",
   "Launching soon",
@@ -109,7 +109,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/what-is-omega.md",
    "raw": "/raw/apps/docs/content/user/what-is-omega.md",
-   "updated": "2026-12-19T22:21:19.899Z",
+   "updated": "2026-12-20T17:22:13.557Z",
    "headings": [
     {
      "id": "current-state",
@@ -945,7 +945,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/official-support-and-anti-impersonation.md",
    "raw": "/raw/apps/docs/content/user/official-support-and-anti-impersonation.md",
-   "updated": "2026-12-19T22:27:12.880Z",
+   "updated": "2026-12-19T22:31:22.325Z",
    "headings": [
     {
      "id": "omega-support-will-never-ask-for",
@@ -987,7 +987,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/browser-extension.md",
    "raw": "/raw/apps/docs/content/user/browser-extension.md",
-   "updated": "2026-12-19T22:27:12.884Z",
+   "updated": "2026-12-19T22:31:22.325Z",
    "headings": [
     {
      "id": "what-it-does",
@@ -1131,18 +1131,28 @@
    "route": "/developers/sdk",
    "key": "developers__sdk",
    "title": "SDK",
-   "summary": "The typed TypeScript SDK. Built in the repository with the live contract addresses; not on npm yet.",
-   "status": "Launching soon",
+   "summary": "The typed TypeScript SDK for building on Omega on Robinhood Chain. Six MIT packages under @omegavaultrh on npm.",
+   "status": "Live",
    "section": "developers",
    "group": null,
    "kind": "doc",
    "source": "apps/docs/content/developers/sdk.md",
    "raw": "/raw/apps/docs/content/developers/sdk.md",
-   "updated": "2026-12-19T19:42:56.302Z",
+   "updated": "2026-12-20T19:33:18.060Z",
    "headings": [
     {
      "id": "packages",
      "text": "Packages",
+     "depth": 2
+    },
+    {
+     "id": "install",
+     "text": "Install",
+     "depth": 2
+    },
+    {
+     "id": "examples",
+     "text": "Examples",
      "depth": 2
     },
     {
@@ -1151,13 +1161,23 @@
      "depth": 2
     },
     {
-     "id": "omegasdk",
-     "text": "@omega/sdk",
+     "id": "omegavaultrhsdk",
+     "text": "@omegavaultrh/sdk",
      "depth": 2
     },
     {
-     "id": "omegadomain",
-     "text": "@omega/domain",
+     "id": "omegavaultrhdomain",
+     "text": "@omegavaultrh/domain",
+     "depth": 2
+    },
+    {
+     "id": "privacy-pools-and-proving-keys",
+     "text": "Privacy pools and proving keys",
+     "depth": 2
+    },
+    {
+     "id": "versioning",
+     "text": "Versioning",
      "depth": 2
     },
     {
@@ -1519,7 +1539,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/security-contact-and-disclosure.md",
    "raw": "/raw/apps/docs/content/developers/security-contact-and-disclosure.md",
-   "updated": "2026-12-19T22:21:19.896Z",
+   "updated": "2026-12-20T19:33:18.060Z",
    "headings": [
     {
      "id": "scope",
@@ -1561,11 +1581,16 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/versioning-and-releases.md",
    "raw": "/raw/apps/docs/content/developers/versioning-and-releases.md",
-   "updated": "2026-12-19T22:21:19.897Z",
+   "updated": "2026-12-20T19:33:18.061Z",
    "headings": [
     {
      "id": "version-schemes",
      "text": "Version schemes",
+     "depth": 2
+    },
+    {
+     "id": "sdk-releases",
+     "text": "SDK releases",
      "depth": 2
     },
     {
@@ -2117,7 +2142,7 @@
    "kind": "doc",
    "source": "apps/docs/content/status/index.md",
    "raw": "/raw/apps/docs/content/status/index.md",
-   "updated": "2026-12-19T22:27:12.882Z",
+   "updated": "2026-12-19T22:31:22.325Z",
    "headings": [
     {
      "id": "current-state",

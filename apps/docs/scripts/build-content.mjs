@@ -74,7 +74,22 @@ function plain(md) {
 const pages = []; // { route, key, title, summary, status, section, group, source (abs), body, kind }
 const byFile = new Map(); // abs path -> route
 
-const manifestSrc = JSON.parse(readFileSync(resolve(CONTENT, 'index.json'), 'utf8'));
+// Release switches (content/releases.json): one flag per thing that ships after its docs are written, such as
+// "sdkOnNpm". In index.json and every content page, {{status:<flag>}} becomes "Live" when the flag is true and
+// "Launching soon" when it is false, and the lines between ":::when <flag>" (or ":::unless <flag>") and ":::" are kept
+// only when the flag is true (or false). Flipping the flag is the whole release step for the docs.
+const RELEASES = JSON.parse(readFileSync(resolve(CONTENT, 'releases.json'), 'utf8'));
+function applyReleases(src, file) {
+  const flag = (name) => {
+    if (typeof RELEASES[name] !== 'boolean') { warn(`${file}: unknown release switch "${name}" (content/releases.json)`); return false; }
+    return RELEASES[name];
+  };
+  return src
+    .replace(/^:::(when|unless)[ \t]+([A-Za-z0-9_]+)[ \t]*\n([\s\S]*?)^:::[ \t]*(?:\n|$)/gm, (_, kind, name, inner) => (flag(name) === (kind === 'when') ? inner : ''))
+    .replace(/\{\{status:([A-Za-z0-9_]+)\}\}/g, (_, name) => (flag(name) ? 'Live' : 'Launching soon'));
+}
+
+const manifestSrc = JSON.parse(applyReleases(readFileSync(resolve(CONTENT, 'index.json'), 'utf8'), 'index.json'));
 const routeFor = (slug) => (slug === 'status/index' ? '/status' : '/' + slug.replace(/\/index$/, ''));
 const NAV_SECTION = { user: 'user', developers: 'developers', legal: 'legal', status: 'status', changelog: 'status' };
 
@@ -82,7 +97,7 @@ for (const sec of manifestSrc.sections) {
   for (const p of [...sec.pages].sort((a, b) => a.order - b.order)) {
     const abs = resolve(CONTENT, p.file);
     if (!existsSync(abs)) { warn(`index.json: ${p.file} does not exist`); continue; }
-    const src = readFileSync(abs, 'utf8');
+    const src = applyReleases(readFileSync(abs, 'utf8'), p.file);
     const { data, body } = parseFrontmatter(src, p.file);
     const status = data.status ?? p.status;
     if (!STATUSES.includes(status)) warn(`${p.file}: status "${status}" is not in the vocabulary`);

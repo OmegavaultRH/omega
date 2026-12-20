@@ -9,6 +9,7 @@ import type { Job } from '@omega/domain';
 import type { AddressBookEntry } from '@omega/security';
 import type { DemoScenario } from '../lib/demo';
 import { JobStore } from '../lib/jobStore';
+import { BridgeRecordStore, type BridgeRecord } from '../lib/officialBridge';
 import { SessionLock, type LockReason } from '../lib/lockTimer';
 import type { KV } from '../lib/kv';
 
@@ -96,6 +97,8 @@ export type Persisted = z.infer<typeof PersistedSchema>;
 export interface AppState extends Persisted {
   ready: boolean;
   jobs: Job[];
+  /** Official-bridge transfers (own storage key, lib/officialBridge.ts). */
+  bridges: BridgeRecord[];
   /** Memory only. */
   locked: boolean;
   lockReason: LockReason;
@@ -104,12 +107,13 @@ export interface AppState extends Persisted {
 }
 
 const KEY = 'omega.app.v1';
-const initial = (): AppState => ({ ...PersistedSchema.parse({ v: 1 }), ready: false, jobs: [], locked: true, lockReason: 'not_unlocked', lastCopiedByApp: null, errors: [] });
+const initial = (): AppState => ({ ...PersistedSchema.parse({ v: 1 }), ready: false, jobs: [], bridges: [], locked: true, lockReason: 'not_unlocked', lastCopiedByApp: null, errors: [] });
 
 let state: AppState = initial();
 const listeners = new Set<() => void>();
 let kv: KV | null = null;
 let jobStore: JobStore | null = null;
+let bridgeStore: BridgeRecordStore | null = null;
 export const session = new SessionLock();
 
 function emit() {
@@ -121,7 +125,7 @@ function schedulePersist() {
   if (!kv) return;
   if (persistTimer) clearTimeout(persistTimer);
   persistTimer = setTimeout(() => {
-    const { ready: _r, jobs: _j, locked: _l, lockReason: _lr, lastCopiedByApp: _c, errors: _e, ...p } = state;
+    const { ready: _r, jobs: _j, bridges: _b, locked: _l, lockReason: _lr, lastCopiedByApp: _c, errors: _e, ...p } = state;
     kv?.setItem(KEY, JSON.stringify(p)).catch(() => undefined);
   }, 150);
 }
@@ -151,6 +155,7 @@ export function useApp<T>(select: (s: AppState) => T): T {
 export async function initStore(storage: KV) {
   kv = storage;
   jobStore = new JobStore(storage);
+  bridgeStore = new BridgeRecordStore(storage);
   let persisted = PersistedSchema.parse({ v: 1 });
   try {
     const raw = await storage.getItem(KEY);
@@ -162,8 +167,9 @@ export async function initStore(storage: KV) {
     /* corrupted → defaults */
   }
   const jobs = await jobStore.load();
+  const bridges = await bridgeStore.load();
   session.setPolicy({ idleMs: persisted.prefs.idleMinutes * 60_000, backgroundGraceMs: persisted.prefs.backgroundGraceSec * 1000 });
-  state = { ...state, ...persisted, jobs, ready: true };
+  state = { ...state, ...persisted, jobs, bridges, ready: true };
   emit();
 }
 
@@ -181,7 +187,15 @@ export async function saveJob(job: Job) {
 
 export async function clearJobs() {
   await jobStore?.clear();
-  setState({ jobs: [] }, false);
+  await bridgeStore?.clear();
+  setState({ jobs: [], bridges: [] }, false);
+}
+
+/** Keep an official-bridge transfer record (created when the wallet sends, updated by every check). */
+export async function saveBridgeRecord(r: BridgeRecord) {
+  if (!bridgeStore) return;
+  await bridgeStore.upsert(r);
+  setState({ bridges: bridgeStore.list() }, false);
 }
 
 export function recordError(e: unknown) {

@@ -2,12 +2,59 @@
   "name": "@omega/chain",
   "version": "0.1.0",
   "private": true,
+  "description": "Robinhood Chain access for OMEGA: chain registry, typed read client, the deployed Omega contract addresses, Omega swap routing and fees, Uniswap, HoodLock, canonical bridge, Across and Relay adapters.",
+  "keywords": [
+    "omega",
+    "omegavault",
+    "robinhood-chain",
+    "ethereum",
+    "web3",
+    "typescript",
+    "robinhood-chain",
+    "viem",
+    "uniswap",
+    "bridge",
+    "hoodlock"
+  ],
+  "license": "MIT",
+  "author": "OMEGA (https://omegavault.tech)",
+  "homepage": "https://docs.omegavault.tech/developers/sdk",
+  "bugs": {
+    "url": "https://github.com/OmegavaultRH/omega/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OmegavaultRH/omega.git",
+    "directory": "packages/chain"
+  },
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build": "node ../../scripts/sdk/build.mjs --no-stage chain"
   },
   "dependencies": {
     "@omega/domain": "workspace:*",

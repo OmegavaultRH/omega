@@ -10,6 +10,9 @@ export default defineConfig({
     alias: [
       { find: /^@omega\/domain\/([A-Za-z-]+)$/, replacement: pkg('domain/src') + '/$1.ts' },
       { find: /^@omega\/domain$/, replacement: pkg('domain/src/index.ts') },
+      // Exact matches: the bare SDK entry must not rewrite @omega/sdk/stealth or /shielded.
+      { find: /^@omega\/sdk$/, replacement: pkg('sdk/src/index.ts') },
+      { find: /^@omega\/privacy$/, replacement: pkg('privacy/src/index.ts') },
       ...Object.entries({
       '@omega/chain': pkg('chain/src/index.ts'),
       '@omega/tokens/list': pkg('tokens/src/list.ts'),

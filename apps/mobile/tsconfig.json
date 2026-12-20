@@ -12,6 +12,8 @@
       "@omega/chain": ["../../packages/chain/src/index.ts"],
       "@omega/crypto": ["../../packages/crypto/src/index.ts"],
       "@omega/security": ["../../packages/security/src/index.ts"],
+      "@omega/privacy": ["../../packages/privacy/src/index.ts"],
+      "@omega/sdk": ["../../packages/sdk/src/index.ts"],
       "@omega/sdk/stealth": ["../../packages/sdk/src/stealth.ts"],
       "@omega/sdk/shielded": ["../../packages/sdk/src/shielded.ts"],
       "@omega/tokens": ["../../packages/tokens/src/index.ts"],

@@ -44,8 +44,7 @@ describe('store build switches', () => {
 describe('no token promotion in the phone app (Apple 3.1.5(iv), Play blockchain content)', () => {
   const BANNED = [/OMEGA_TOKEN_TEXT\.(buy|earn|earnDetail|noEarningsYet)/, /ponsTokenUrl\(/, /\$OMEGA on Pons/, /Buy \$OMEGA/, /WHO EARNS/, /\{SPLIT_LINE\}/, /earn \d+%/i, /WEEKLY REWARDS/, /getFeature\('(weekly-rewards|revenue-split|omega-token)'\)/];
   it('no buy button, Pons link, earnings or fee-share text is left outside the flag', () => {
-    // app/(tabs)/privacy.tsx: unreachable in the store build (redirects to Stealth addresses).
-    const hits = SCREENS.filter((f) => f !== 'app/(tabs)/privacy.tsx').filter((f) => f.startsWith('app/') || f.startsWith('src/ui') || f === 'src/lib/nav.ts').flatMap((f) => BANNED.filter((b) => b.test(shipped(f))).map((b) => `${f}: ${b}`));
+    const hits = SCREENS.filter((f) => f.startsWith('app/') || f.startsWith('src/ui') || f === 'src/lib/nav.ts').flatMap((f) => BANNED.filter((b) => b.test(shipped(f))).map((b) => `${f}: ${b}`));
     expect(hits).toEqual([]);
   });
 
@@ -68,8 +67,8 @@ describe('no token promotion in the phone app (Apple 3.1.5(iv), Play blockchain 
 });
 
 describe('no coming-soon teasers (Apple 2.1)', () => {
-  // The Privacy tab's own screen redirects to Stealth addresses in the store build (checked below).
-  const REACHABLE = SCREENS.filter((f) => f !== 'app/(tabs)/privacy.tsx' && (f.startsWith('app/') || f.startsWith('src/ui')));
+  // Every screen is reachable in the store build, the Privacy tab and the pool screens (app/pool) included.
+  const REACHABLE = SCREENS.filter((f) => f.startsWith('app/') || f.startsWith('src/ui'));
 
   it('no disabled-by-design button and no "coming soon" text outside the flag', () => {
     const teaser = /<Btn\b[^>]*\sdisabled(\s+hint=|\s+\/>|\s+label=|\s+kind=)/;
@@ -81,15 +80,27 @@ describe('no coming-soon teasers (Apple 2.1)', () => {
     expect(hits).toEqual([]);
   });
 
-  it('the Privacy tab is out of the tab bar and its route redirects to Stealth addresses', () => {
-    expect(STORE_BUILD_HIDDEN_TABS.has('privacy')).toBe(true);
-    expect(VISIBLE_TAB_ITEMS.map((t) => t.name)).toEqual(['index', 'swap', 'move', 'more']);
+  it('the Privacy tab is in the tab bar: privacy pools and stealth addresses work on the phone', () => {
+    expect(STORE_BUILD_HIDDEN_TABS.size).toBe(0);
+    expect(VISIBLE_TAB_ITEMS.map((t) => t.name)).toEqual(['index', 'swap', 'move', 'privacy', 'more']);
     expect(read('app/(tabs)/_layout.tsx')).toContain('VISIBLE_TAB_ITEMS');
-    expect(code(read('app/(tabs)/privacy.tsx'))).toMatch(/if \(STORE_BUILD_HIDES_UNFINISHED\) return <Redirect href="\/stealth" \/>/);
+    const privacy = shipped('app/(tabs)/privacy.tsx');
+    expect(privacy).not.toMatch(/<Redirect\b/);
+    // Every pool action the tab offers has its screen, and each runs the shared pipeline (no stand-in text).
+    for (const r of ['deposit', 'withdraw', 'exit', 'backup']) {
+      expect(privacy).toContain(`'/pool/${r}'`);
+      expect(existsSync(path.join(ROOT, `app/pool/${r}.tsx`))).toBe(true);
+    }
+    expect(shipped('app/pool/deposit.tsx')).toContain('startDeposit(');
+    expect(shipped('app/pool/withdraw.tsx')).toMatch(/proveAction\(readClient\(\), net, prep/);
+    expect(shipped('app/pool/exit.tsx')).toContain('prepareExit(');
+    // Nothing on the tab points to the website for the pools, and the hidden prover is mounted at the root.
+    expect(privacy).not.toMatch(/app\.omegavault\.tech|use the website/i);
+    expect(code(read('app/_layout.tsx'))).toContain('<ProverWebView />');
     const routes = MORE_GROUPS.flatMap((g) => g.items.map((e) => e.route));
     for (const r of STORE_BUILD_HIDDEN_ROUTES) expect(routes).not.toContain(r);
     expect(routes).toContain('/stealth');
-    expect(shipped('app/(tabs)/index.tsx')).not.toContain("router.push('/privacy')");
+    expect(shipped('app/(tabs)/index.tsx')).toContain("router.push('/privacy')");
   });
 
   it('the Send tab offers only the kinds that work on the phone (no privacy-pool send)', () => {
@@ -112,6 +123,10 @@ describe('availability override: implemented and tested on the phone = available
     'public-swap': { screen: 'app/(tabs)/swap.tsx', test: 'test/omegaSwap.test.ts' },
     'hoodlock-actions': { screen: 'app/hoodlock.tsx', test: 'test/parity.test.ts' },
     'stealth-addresses': { screen: 'app/stealth.tsx', test: 'test/claims.test.ts' },
+    'public-bridge': { screen: 'app/bridge.tsx', test: 'test/officialBridge.test.ts' },
+    'public-bridge-deposits': { screen: 'app/bridge.tsx', test: 'test/officialBridge.test.ts' },
+    'privacy-pools': { screen: 'app/(tabs)/privacy.tsx', test: 'test/privacyPhone.fork.test.ts' },
+    'quantum-privacy-pools': { screen: 'app/pool/deposit.tsx', test: 'test/privacyNotes.test.ts' },
   };
 
   it('every override has a screen and a test in this app', () => {
@@ -123,7 +138,7 @@ describe('availability override: implemented and tested on the phone = available
   });
 
   it('never covers features the phone cannot do', () => {
-    for (const id of ['privacy-pools', 'quantum-privacy-pools', 'shielded-swaps', 'private-sends', 'private-bridge-out', 'private-swap', 'private-bridge', 'walletconnect', 'protected-liquidity', 'public-bridge', 'public-bridge-deposits', 'extension', 'extension-wallet'] as const) expect([id, STORE_BUILD_READY_ON_PHONE.has(id)]).toEqual([id, false]);
+    for (const id of ['shielded-swaps', 'private-sends', 'private-bridge-out', 'private-swap', 'private-bridge', 'walletconnect', 'protected-liquidity', 'extension', 'extension-wallet'] as const) expect([id, STORE_BUILD_READY_ON_PHONE.has(id)]).toEqual([id, false]);
   });
 
   it('features on the list show their own registry label (Live today), the phone wallet is Live, the rest stay capped', () => {
@@ -170,8 +185,7 @@ describe('the app names itself Omega Wallet', () => {
   it('Face ID prompts and the app-name strings say Omega Wallet, not OMEGA', () => {
     expect(read('src/wallet/keystore.ts')).toContain("authenticationPrompt: 'Unlock your Omega Wallet'");
     expect(read('src/platform/secureKeys.ts')).toContain("'Unlock your Omega Wallet vault key'");
-    // app/(tabs)/privacy.tsx: unreachable in the store build (redirects to Stealth addresses).
-    const hits = SCREENS.filter((f) => f !== 'app/(tabs)/privacy.tsx').filter((f) => f.startsWith('app/') || f.startsWith('src/ui') || f.startsWith('src/screens')).flatMap((f) => {
+    const hits = SCREENS.filter((f) => f.startsWith('app/') || f.startsWith('src/ui') || f.startsWith('src/screens')).flatMap((f) => {
       const s = shipped(f).replace(/\$OMEGA|OMEGA_[A-Z_]+|OMEGA FEE|'OMEGA'|"OMEGA"/g, '');
       return /\bOMEGA\b/.test(s) ? [`${f}: ${s.match(/.{0,40}\bOMEGA\b.{0,40}/)![0]}`] : [];
     });
