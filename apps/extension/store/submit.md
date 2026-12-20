@@ -5,7 +5,7 @@ Nothing here needs a secret in the repository.
 
 ## 0. The package to upload
 
-Upload **0.1.3** (or later). In 0.1.1 the privacy prover downloaded its circuit programs (`.wasm`) from
+Upload **0.1.4** (or later). In 0.1.1 the privacy prover downloaded its circuit programs (`.wasm`) from
 app.omegavault.tech at run time. Both stores treat a downloaded `.wasm` as remote code, which Manifest V3 and AMO do
 not allow, even with a sha256 check. From 0.1.2 the circuit programs ship inside the package and only the proving keys
 (data) are downloaded. 0.1.2 also declares the Firefox data category truthfully (`financialAndPaymentInfo`).
@@ -15,11 +15,11 @@ Publish the release the usual way (same as extension-v0.1.1):
 1. Merge the change, then build on a clean checkout of that commit:
 
        pnpm install --frozen-lockfile
-       pnpm --filter @omega/extension build          # → apps/extension/omega-extension-0.1.3.zip (+ .sha256)
-       pnpm package:extension:firefox                # → omega-extension-firefox-0.1.3.zip, then Mozilla's linter: 0 errors
+       pnpm --filter @omega/extension build          # → apps/extension/omega-extension-0.1.4.zip (+ .sha256)
+       pnpm package:extension:firefox                # → omega-extension-firefox-0.1.4.zip, then Mozilla's linter: 0 errors
 
    Expected linter result: 0 errors, 5 warnings, all explained in section 4.
-2. Update the public repository and tag the same tree `extension-v0.1.3`, then create the GitHub release with both
+2. Update the public repository and tag the same tree `extension-v0.1.4`, then create the GitHub release with both
    zips and a `SHA256SUMS` file. The build is deterministic, so anyone who builds the tag gets the same zip.
 3. Keep the two zips from the release at hand: these are the files you upload below.
 
@@ -41,7 +41,7 @@ Account (once):
    which helps users tell the real OMEGA from copies.
 
 New item:
-1. Items, **New item**, upload `omega-extension-0.1.3.zip` from the GitHub release.
+1. Items, **New item**, upload `omega-extension-0.1.4.zip` from the GitHub release.
 2. **Store listing** tab:
    - Description: the block under "Description" in `listing.md`. The name and summary come from the package.
    - Category: Tools. Language: English.
@@ -63,7 +63,7 @@ New item:
    ("defer publishing"); waiting lets you announce it at a time you pick.
 
 If the item was already submitted earlier with 0.1.1: open that item instead, Package tab, **Upload new package**
-with 0.1.3, update the tabs as above, and submit. The review then covers 0.1.3.
+with 0.1.4, update the tabs as above, and submit. The review then covers 0.1.4.
 
 Updates later: raise `version` in `apps/extension/package.json`, cut a new release, upload the new zip on the same item.
 
@@ -76,14 +76,14 @@ Account (once):
 
 Submit:
 1. **Submit a New Add-on**, choose **On this site** (listed on addons.mozilla.org).
-2. Upload `omega-extension-firefox-0.1.3.zip` from the GitHub release. Platforms: Firefox for desktop only (the add-on
+2. Upload `omega-extension-firefox-0.1.4.zip` from the GitHub release. Platforms: Firefox for desktop only (the add-on
    needs Firefox 140 or later and is not built for Android).
 3. "Do you need to submit source code?": **Yes** (the package is bundled and minified with Vite). Upload a source
    archive made from the public repository at the release tag. Leave out only the proving keys (`.zkey`, 160 MB of
    data the build does not read), so the archive is about 18 MB, under AMO's 200 MB limit:
 
        git clone https://github.com/OmegavaultRH/omega.git && cd omega
-       git archive --format=zip -o omega-extension-source-0.1.3.zip extension-v0.1.3 -- . ':(exclude)apps/web/public/privacy/keys/*.zkey'
+       git archive --format=zip -o omega-extension-source-0.1.4.zip extension-v0.1.4 -- . ':(exclude)apps/web/public/privacy/keys/*.zkey'
 
 4. Describe the add-on, from `listing.md`: name OMEGA, summary (the AMO summary), description, categories Privacy &
    Security and Other, tags, support website https://docs.omegavault.tech/user/browser-extension, license "All Rights Reserved" (the repository's LICENSE file), privacy policy https://omegavault.tech/privacy-policy (paste the URL, or the policy text if
@@ -94,12 +94,12 @@ Submit:
        OS: macOS 15 or later, or Ubuntu 24.04. Tools: Node.js 26.0.0, pnpm 11.17.0 (corepack enable; the version is
        pinned in package.json "packageManager"), unzip. No network access is needed after pnpm install.
 
-       unzip omega-extension-source-0.1.3.zip -d omega && cd omega
+       unzip omega-extension-source-0.1.4.zip -d omega && cd omega
        corepack enable
        pnpm install --frozen-lockfile
        pnpm --filter @omega/extension build:firefox
-       # output: apps/extension/dist-firefox/ and apps/extension/omega-extension-firefox-0.1.3.zip
-       # check: sha256sum apps/extension/omega-extension-firefox-0.1.3.zip  matches the uploaded file
+       # output: apps/extension/dist-firefox/ and apps/extension/omega-extension-firefox-0.1.4.zip
+       # check: sha256sum apps/extension/omega-extension-firefox-0.1.4.zip  matches the uploaded file
        # per-file list: apps/extension/dist-firefox.SHA256SUMS
 
        Build script: apps/extension/scripts/build.mjs (Vite, three bundles plus the manifest, fixed zip timestamps).

@@ -12,6 +12,8 @@ import {
   AcrossTargetMismatchError,
   acrossFeesUrl,
   acrossQuoteFromResponse,
+  acrossFlooredOutput,
+  ACROSS_MIN_FEE_BPS,
   acrossStatusFromResponse,
   bridgeTokenPair,
   bridgeAssetsTo,
@@ -45,10 +47,28 @@ describe('Across adapter', () => {
     expect(q.outputAmount).toBe(99868733274651514n);
     expect(q.totalFee).toBe(131266725348486n);
     expect(q.fees.relayerCapital + q.fees.relayerGas + q.fees.lp).toBe(q.totalFee);
+    expect(q.feeFloorTopUp).toBe(0n);
     expect(q.estimatedFillTimeSec).toBe(7);
     expect(q.native).toBe(true);
     expect(q.inputToken).toBe(WETH_4663);
     expect(q.outputToken).toBe('0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2');
+  });
+
+  it('raises an Across fee below the floor from Robinhood Chain so relayers fill it (2026-12-20 stuck deposit)', () => {
+    // The stuck deposit: 1.136418 WETH quoted at 0.0001015 fee (0.009%). The floor (5 bps) asks for less output.
+    const amount = 1136418465648176805n;
+    const raw = clone(fx('across-suggested-fees-weth-4663-1.json'));
+    raw.outputAmount = '1136316962683986221';
+    const q = acrossQuoteFromResponse({ ...ethReq, amount }, raw, NOW_ACROSS);
+    const minFee = (amount * 5n + 9_999n) / 10_000n;
+    expect(q.outputAmount).toBe(amount - minFee);
+    expect(q.totalFee).toBe(minFee);
+    expect(q.feeFloorTopUp).toBe(1136316962683986221n - (amount - minFee));
+    expect(acrossFlooredOutput(4663, amount, 1136316962683986221n)).toBe(q.outputAmount);
+    // A quote already above the floor is left alone; routes without a floor are left alone.
+    expect(acrossFlooredOutput(4663, 100000000000000000n, 99868733274651514n)).toBe(99868733274651514n);
+    expect(acrossFlooredOutput(1, amount, 1136316962683986221n)).toBe(1136316962683986221n);
+    expect(ACROSS_MIN_FEE_BPS[4663]).toBe(5);
   });
 
   it('builds depositV3 itself, bound to the request, for the pinned SpokePool', () => {

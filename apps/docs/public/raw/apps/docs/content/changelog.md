@@ -9,9 +9,19 @@ status: Live
 # Changelog
 
 Dates are UTC. The website, web app (with its built-in wallet), docs and public API are live. OMEGA's core contracts are
-deployed on Robinhood Chain mainnet (15 Dec 2026). The packages are not published yet.
+deployed on Robinhood Chain mainnet (15 Dec 2026). The SDK is published on npm as `@omegavaultrh/*`.
 
 ## Unreleased
+
+### 2026-12-20: Bridging from Robinhood Chain with Across always pays out; SDK on npm
+
+- Across transfers from Robinhood Chain now pay at least 0.05% to the relayer (about 0.0005 ETH per 1 ETH), so a
+  relayer always picks them up. Some Across quotes from Robinhood Chain were below 0.02%, and relayers left those
+  unpaid until they were refunded hours later. The extra goes to the relayer, not to Omega, and the route shows it.
+  Web app, browser extension 0.1.4 and SDK 0.1.1.
+- The web app's bridge popup says "Taking longer than usual" after 2 minutes without a payout, with the time a refund
+  would start.
+- The [Omega SDK](developers/sdk.md) is on npm: six MIT packages under `@omegavaultrh`.
 
 ### 2026-12-20: Browser extension guide, `$OMEGA` in the extension
 

@@ -268,6 +268,8 @@ export interface AcrossQuote {
   /** inputAmount − outputAmount, in the input token (same decimals for every offered pair). */
   totalFee: bigint;
   fees: { relayerCapital: bigint; relayerGas: bigint; lp: bigint };
+  /** Extra relayer fee Omega added so the deposit reaches ACROSS_MIN_FEE_BPS (0 when Across quoted enough). Goes to the relayer, not Omega. */
+  feeFloorTopUp: bigint;
   /** Omega fee inside totalFee (0 unless the route goes through the Omega Across contract). */
   omegaFee: bigint;
   /** Set when the deposit goes through OmegaAcrossFeeWrapper: inputAmount is then the GROSS amount, Across was quoted for gross − omegaFee. */
@@ -286,6 +288,23 @@ export interface AcrossQuote {
 }
 
 export const ACROSS_QUOTE_TTL_MS = 60_000;
+
+/**
+ * Lowest Across fee (relayer + LP, in bps of the amount Across receives) Omega sends, per origin chain.
+ * Across's API quotes some deposits from Robinhood Chain at under 0.02%, and relayers leave those unfilled until they
+ * expire and refund hours later (2026-12-20: a 1.136 ETH deposit at 0.009% sat "unfilled"). Of 1,000 deposits from
+ * chain 4663 that day, every one at 0.02% or more was filled and every failure was under 0.02%. Omega raises a lower
+ * quote to this floor by asking for less output, so relayers take it. Deposits INTO Robinhood Chain filled at any fee.
+ */
+export const ACROSS_MIN_FEE_BPS: Readonly<Record<number, number>> = { 4663: 5 };
+
+/** The output after the fee floor: never more than Across quoted, never more than amount minus the floor. */
+export function acrossFlooredOutput(originChainId: number, amount: bigint, quotedOutput: bigint): bigint {
+  const bps = BigInt(ACROSS_MIN_FEE_BPS[originChainId] ?? 0);
+  const minFee = (amount * bps + 9_999n) / 10_000n;
+  const cap = amount - minFee;
+  return quotedOutput < cap ? quotedOutput : cap;
+}
 
 export function acrossFeesUrl(r: PartnerBridgeRequest): string {
   const p = bridgeTokenPair(r);
@@ -328,7 +347,9 @@ export function acrossQuoteFromResponse(r: PartnerBridgeRequest, raw: unknown, n
   if (r.amount > f.limits.maxDeposit) throw new Error(`amount is above the Across maximum (${f.limits.maxDeposit} base units)`);
   if (p.inputDecimals !== p.outputDecimals) throw new Error('input and output decimals differ; not offered');
   if (f.outputAmount <= 0n || f.outputAmount > r.amount) throw new Error('Across output amount is out of range');
-  const totalFee = r.amount - f.outputAmount;
+  const outputAmount = acrossFlooredOutput(r.originChainId, r.amount, f.outputAmount);
+  if (outputAmount <= 0n) throw new Error('Across output amount is out of range');
+  const totalFee = r.amount - outputAmount;
   if (totalFee * 10_000n > r.amount * BigInt(PARTNER_MAX_FEE_BPS)) throw new Error(`Across fee is above ${PARTNER_MAX_FEE_BPS / 100}% of the amount; refused`);
   const nowS = Math.floor(now / 1000);
   const quoteTimestamp = Number(f.timestamp);
@@ -346,9 +367,10 @@ export function acrossQuoteFromResponse(r: PartnerBridgeRequest, raw: unknown, n
     outputToken: getAddress(p.outputToken),
     native: p.native,
     inputAmount: r.amount,
-    outputAmount: f.outputAmount,
+    outputAmount,
     totalFee,
     fees: { relayerCapital: f.relayerCapitalFee?.total ?? 0n, relayerGas: f.relayerGasFee?.total ?? 0n, lp: f.lpFee?.total ?? 0n },
+    feeFloorTopUp: f.outputAmount - outputAmount,
     omegaFee: 0n,
     exclusiveRelayer: getAddress(f.exclusiveRelayer),
     exclusivityDeadline: f.exclusivityDeadline,

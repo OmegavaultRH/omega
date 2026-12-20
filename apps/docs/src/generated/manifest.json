@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-20T19:37:04.375Z",
+ "generated": "2026-12-20T20:19:08.386Z",
  "statuses": [
   "Live",
   "Launching soon",
@@ -945,7 +945,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/official-support-and-anti-impersonation.md",
    "raw": "/raw/apps/docs/content/user/official-support-and-anti-impersonation.md",
-   "updated": "2026-12-19T22:31:22.325Z",
+   "updated": "2026-12-20T20:18:45.326Z",
    "headings": [
     {
      "id": "omega-support-will-never-ask-for",
@@ -987,7 +987,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/browser-extension.md",
    "raw": "/raw/apps/docs/content/user/browser-extension.md",
-   "updated": "2026-12-19T22:31:22.325Z",
+   "updated": "2026-12-20T20:18:45.324Z",
    "headings": [
     {
      "id": "what-it-does",
@@ -2142,7 +2142,7 @@
    "kind": "doc",
    "source": "apps/docs/content/status/index.md",
    "raw": "/raw/apps/docs/content/status/index.md",
-   "updated": "2026-12-19T22:31:22.325Z",
+   "updated": "2026-12-20T20:18:45.328Z",
    "headings": [
     {
      "id": "current-state",
@@ -2184,12 +2184,17 @@
    "kind": "doc",
    "source": "apps/docs/content/changelog.md",
    "raw": "/raw/apps/docs/content/changelog.md",
-   "updated": "2026-12-19T22:21:19.895Z",
+   "updated": "2026-12-20T20:18:42.064Z",
    "headings": [
     {
      "id": "unreleased",
      "text": "Unreleased",
      "depth": 2
+    },
+    {
+     "id": "2026-12-20-bridging-from-robinhood-chain-with-across-always-pays-out-sdk-on-npm",
+     "text": "2026-12-20: Bridging from Robinhood Chain with Across always pays out; SDK on npm",
+     "depth": 3
     },
     {
      "id": "2026-12-20-browser-extension-guide-omega-in-the-extension",

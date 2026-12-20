@@ -30,6 +30,7 @@ import {
   splitRelayAmount,
   relayFeeWrapperAddress,
   RelayTargetMismatchError,
+  ACROSS_MIN_FEE_BPS,
   type AcrossOmegaFee,
   type AcrossQuote,
   type FetchLike,
@@ -162,7 +163,7 @@ function errRow(id: 'across' | 'relay', e: unknown): RouteRow {
 
 export function acrossRow(q: AcrossQuote): RouteRow {
   const t = TRUST_TEXT.across;
-  return { id: 'across', name: 'Across', trustModel: t.model, trustText: t.plain, eta: `${fmtSecs(q.estimatedFillTimeSec)} (Across estimate)`, receive: q.outputAmount, fee: q.totalFee, feeText: `Relayer capital + gas fee, taken from the amount. Plus origin-chain gas.${q.viaOmega && q.omegaFee > 0n ? ` Includes the Omega fee (${(q.viaOmega.bps / 100).toFixed(2)}%), taken by the Omega Across contract.` : ' Omega fee: none yet.'}`, omegaFee: q.omegaFee, status: 'ok', across: q };
+  return { id: 'across', name: 'Across', trustModel: t.model, trustText: t.plain, eta: `${fmtSecs(q.estimatedFillTimeSec)} (Across estimate)`, receive: q.outputAmount, fee: q.totalFee, feeText: `Relayer capital + gas fee, taken from the amount. Plus origin-chain gas.${q.feeFloorTopUp > 0n ? ` Raised to the minimum relayers reliably pay out (${(ACROSS_MIN_FEE_BPS[q.request.originChainId] ?? 0) / 100}%), so it does not get stuck.` : ''}${q.viaOmega && q.omegaFee > 0n ? ` Includes the Omega fee (${(q.viaOmega.bps / 100).toFixed(2)}%), taken by the Omega Across contract.` : ' Omega fee: none yet.'}`, omegaFee: q.omegaFee, status: 'ok', across: q };
 }
 
 export function relayRow(q: RelayQuote, viaOmega?: RelayOmegaRoute): RouteRow {

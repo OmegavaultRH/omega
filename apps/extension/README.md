@@ -1,7 +1,7 @@
 # @omega/extension — OMEGA for Chromium (MV3)
 
-Status: **Live** as a direct download from the GitHub release `extension-v0.1.3` (Chrome and Firefox zips with SHA256SUMS);
-Chrome Web Store and Firefox Add-ons: version 0.1.3 is the store package; listing text, images and the step-by-step
+Status: **Live** as a direct download from the GitHub release `extension-v0.1.4` (Chrome and Firefox zips with SHA256SUMS);
+Chrome Web Store and Firefox Add-ons: version 0.1.4 is the store package; listing text, images and the step-by-step
 upload guide are in `store/` (`store/submit.md`). The optional built-in wallet
 signs only what the user approved in an Omega window: sends (ETH and tokens), swaps through the Omega swap contract
 (OmegaSwapRouter, exact-amount approvals), HoodLock actions and requests from sites the user allowed.
@@ -19,7 +19,7 @@ node e2e/firefox.mjs             # real Firefox (Marionette)
 
 ```sh
 pnpm install --prefer-offline
-pnpm --filter @omega/extension build          # release flavour → dist/ + omega-extension-0.1.3.zip (+ .sha256)
+pnpm --filter @omega/extension build          # release flavour → dist/ + omega-extension-0.1.4.zip (+ .sha256)
 pnpm --filter @omega/extension build:dev      # dev flavour: allows the localhost web-app handoff origin
 ```
 
@@ -35,7 +35,7 @@ The zip is deterministic (fixed timestamps, sorted entries): two clean builds ga
 Same features, same code, a second build target. Built with `--browser firefox`:
 
 ```sh
-pnpm --filter @omega/extension build:firefox     # → apps/extension/dist-firefox/ + omega-extension-firefox-0.1.3.zip (+ .sha256)
+pnpm --filter @omega/extension build:firefox     # → apps/extension/dist-firefox/ + omega-extension-firefox-0.1.4.zip (+ .sha256)
 pnpm package:extension:firefox                   # same build, then `web-ext lint` on the exact zip; fails on any lint error
 pnpm --filter @omega/extension e2e:firefox       # real Firefox, headless (below)
 ```

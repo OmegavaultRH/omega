@@ -72,6 +72,17 @@ const FILL_PLAIN: Record<string, string> = {
 };
 export const fillPlain = (st?: string) => FILL_PLAIN[st ?? 'unknown'] ?? FILL_PLAIN.unknown!;
 
+/** After this long without a payout, the popup stops saying "usually seconds" (owner 2026-12-20: a stuck deposit showed it for minutes). */
+export const SLOW_BRIDGE_MS = 2 * 60_000;
+
+/** What a slow transfer's popup says: nothing is lost, and when the refund starts if nobody pays out. */
+export function slowBridgeText(fillDeadline?: number): string {
+  if (!fillDeadline) return 'The bridge has not paid out yet. Nothing is lost: if it is not paid out in time, it is refunded to your sending address.';
+  const at = new Date(fillDeadline * 1000);
+  const hhmm = at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `The bridge has not paid out yet. Nothing is lost: if it is not paid out by ${hhmm}, it is refunded to your sending address (that can take a few hours more).`;
+}
+
 /** True when the status is a problem the user should see (refund, delay, failure). */
 export const isProblem = (st?: string) => (FILL_WORD[st ?? ''] ?? FILL_WORD.unknown!).tone === 'warn';
 
@@ -124,6 +135,9 @@ function WatchOne({ t }: { t: WatchedPartner }) {
   const seenOpen = useRef(false);
   const key = `bridge:${t.txHash}`;
   const route = `${t.send ? `${t.send} ` : ''}${name(t.originChainId)} → ${name(t.destinationChainId)}${t.route ? ` via ${t.route}` : ''}`;
+  // Re-evaluated on every status poll (6 s), so the popup changes once the transfer passes SLOW_BRIDGE_MS.
+  const slow = !!w && w.tone === 'wait' && Date.now() - t.at > SLOW_BRIDGE_MS;
+  const fillDeadline = q.data?.onchain?.deposits[0]?.fillDeadline;
   useEffect(() => {
     if (!w) return;
     settleBridgeJob(t.txHash, st, fillInfo(q.data));
@@ -139,9 +153,13 @@ function WatchOne({ t }: { t: WatchedPartner }) {
       return;
     }
     seenOpen.current = true;
+    if (slow) {
+      toast({ key, title: 'Taking longer than usual', body: `${route}. ${slowBridgeText(fillDeadline)}`, stamp: 'pending', timeout: 0 });
+      return;
+    }
     toast({ key, title: 'Bridging', body: `${route}. ${st === 'pending' || st === 'submitted' ? 'Paying out now, usually seconds.' : 'On its way.'}`, stamp: 'pending', timeout: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [w?.word, st]);
+  }, [w?.word, st, slow, fillDeadline]);
   return null;
 }
 
