@@ -2,7 +2,7 @@
 title: AI agents (MCP)
 section: developers
 order: 2.5
-summary: Let AI agents swap, check tokens and check transactions on Robinhood Chain through Omega, with an MCP server. Read-only and unsigned.
+summary: Let AI agents swap, check tokens and check transactions on Robinhood Chain through Omega, with an MCP server (local or hosted) or as tools for TypeScript agent frameworks. Read-only and unsigned.
 status: {{status:mcpOnNpm}}
 ---
 
@@ -35,6 +35,52 @@ signs and sends them; Omega never holds keys and never signs.
 
 Set `OMEGA_RPC_URL` to use your own Robinhood Chain
 RPC instead of the public one. Needs Node 20.19 or later.
+
+## Hosted server (remote MCP)
+
+:::unless mcpHosted
+> **Status: Launching soon.** The hosted server is built and tested in the OMEGA repository (`services/mcp-http`) but
+> is not deployed yet, so the URL below does not answer until it is. Until then, use the local server above.
+:::
+:::when mcpHosted
+> **Status: Live.**
+:::
+
+For MCP clients that connect to remote servers, the same tools are served over MCP Streamable HTTP at:
+
+```
+https://mcp.omegavault.tech/mcp
+```
+
+Add it in any MCP client that supports remote servers as a server with transport "Streamable HTTP" (sometimes called
+"HTTP") and that URL. No account, API key or authentication. A client configured with JSON usually takes:
+
+```json
+{
+  "mcpServers": {
+    "omega": { "type": "http", "url": "https://mcp.omegavault.tech/mcp" }
+  }
+}
+```
+
+The field names vary between clients; the transport and the URL are what matter. A client that only speaks stdio can
+use the local server above instead.
+
+What is different from the local server:
+
+- **No signing tools, ever.** The hosted server offers the read and unsigned-build tools only (18 tools). It never
+  offers `omega_agent_key_create` or `omega_agent_execute`, holds no key and never signs: keys stay on the user's
+  machine. For an agent key, run the local server with `OMEGA_AGENT_SIGNER=1`.
+- **Stateless.** One JSON-RPC message per HTTP request, answered as JSON. No sessions, no server-sent event stream,
+  no JSON-RPC batches.
+- **Limits.** Request bodies up to 128 KiB; a per-client rate limit (a tool call costs more than listing tools;
+  `429` with `Retry-After` past it); a bounded number of tool calls at once (`503` with `Retry-After`); 30 seconds
+  per tool call.
+- **Browsers.** Requests from web pages are refused unless their origin is allowlisted. MCP clients that are not web
+  pages send no `Origin` and are not affected.
+- **Privacy.** The server logs the route, the status, the duration, the JSON-RPC method and the tool name. It never
+  logs request bodies, tool arguments, results, addresses, IP addresses or user agents.
+- `GET https://mcp.omegavault.tech/health` answers `{"status":"ok", ...}` with no data.
 
 ## Tools
 
@@ -100,6 +146,141 @@ upgrades, no fee). Details: `docs/agents/agent-wallets.md` in the repository.
   appears in any tool output. If the agent's machine is compromised, the loss is bounded by the caps, the key's expiry
   and the owner's pause.
 
+### Set one up in the Omega app
+
+The owner can do everything without code on the **Agents** page of the web app (`/agents`), on Robinhood Chain and
+Base, signed in the owner's own wallet:
+
+1. On the agent's machine, start the MCP server with the signer on and let the agent call `omega_agent_key_create`.
+   It shows only the new key's address.
+2. In the app, open **Agents**, pick the network and press **Create agent wallet**. Paste the agent's address, set the
+   most it may move per transaction and per period for each asset (ETH and USDC on Base; ETH, WETH and USDG on Robinhood
+   Chain), how many days the key works (30 by default) and who it may pay or bridge to (your own wallet by default).
+   The preview says it in plain words and shows the wallet's address before you sign `createWallet`.
+3. Deposit into the wallet from the same page. Withdraw, pause, change limits, add or remove agents and recipients
+   there at any time; withdrawing also works while the wallet is paused.
+4. Copy the MCP settings and the line that tells the agent its wallet address from **Connect agent**:
+
+```json
+{
+  "mcpServers": {
+    "omega": {
+      "command": "npx",
+      "args": ["-y", "@omegavaultrh/mcp"],
+      "env": { "OMEGA_AGENT_SIGNER": "1", "OMEGA_AGENT_PASSPHRASE": "<a long passphrase, kept on the agent's machine>" }
+    }
+  }
+}
+```
+
+The agent then passes `agentWallet` (and `chainId`) to `omega_swap_build`, `omega_bridge_build` or `omega_send_build`
+and sends with `omega_agent_execute`. The agent's key also needs a little ETH of its own for network fees.
+
+| Network | OmegaAgentWalletFactory |
+| --- | --- |
+| Robinhood Chain (4663) | `0xB388A3E05E052eaa1341B77E15a5cE6c83981515` |
+| Base (8453) | `0x9B45cD136775A84525Dc3b8657cdfbFcE62e779f` |
+
+## Agent frameworks (TypeScript)
+
+:::unless agentToolsOnNpm
+> **Status: Launching soon.** `@omegavaultrh/agent-tools` is built and tested in the OMEGA repository
+> (`packages/agent-tools`) but is not on npm yet.
+:::
+:::when agentToolsOnNpm
+> **Status: Live.** `@omegavaultrh/agent-tools` is published on npm.
+:::
+
+`@omegavaultrh/agent-tools` gives TypeScript agents the same tools without an MCP client. The definitions (names,
+descriptions, zod input schemas and handlers) come from `@omegavaultrh/mcp` itself, so the tools, their checks and
+their refusals are the same everywhere.
+
+```sh
+npm install @omegavaultrh/agent-tools
+```
+
+**Any framework.** `createOmegaAgentTools()` returns each tool with `name`, `description`, `kind` (`read`, `build`
+or `sign`), `inputSchema` (zod), `jsonSchema` and `execute(input)`. `execute` validates the input first and throws
+`OmegaAgentToolError` with a message that is safe to show; `runOmegaTool(tool, input)` returns the result or
+`{ error }` instead of throwing. Put `OMEGA_AGENT_INSTRUCTIONS` in the system prompt.
+
+**AI SDK** (`@omegavaultrh/agent-tools/ai-sdk`): a tool set in the shape the AI SDK's `tool()` returns, for AI SDK 5, 6
+and 7.
+
+```ts
+import { generateText, stepCountIs } from 'ai';
+import { createOmegaAiSdkTools, OMEGA_AGENT_INSTRUCTIONS } from '@omegavaultrh/agent-tools/ai-sdk';
+
+const { text } = await generateText({
+  model, // any AI SDK language model
+  system: OMEGA_AGENT_INSTRUCTIONS,
+  tools: createOmegaAiSdkTools(),
+  stopWhen: stepCountIs(5),
+  prompt: 'What would 0.01 ETH buy in USDG through Omega?',
+});
+```
+
+**LangChain.js** (`@omegavaultrh/agent-tools/langchain`, needs `@langchain/core` 1.x): `DynamicStructuredTool`s that
+return JSON strings.
+
+```ts
+import { createOmegaLangChainTools } from '@omegavaultrh/agent-tools/langchain';
+
+const modelWithTools = chatModel.bindTools(createOmegaLangChainTools());
+```
+
+A refusal reaches the model as `{ "error": "..." }`, an answer it can explain to the user. The signing tools (agent key, execute, strategies, paid requests) are
+left out unless you pass `signer: true` and the agent's machine has `OMEGA_AGENT_SIGNER=1`. Options: `rpcUrl`,
+`baseRpcUrl`, and `only` to offer a subset of the tools.
+
+## Strategies (DCA, limit orders, rebalancing)
+
+With the agent's own key on (`OMEGA_AGENT_SIGNER=1`), the agent can leave a strategy running in its agent wallet
+(Robinhood Chain or Base). The MCP server runs it while the server process runs; it signs nothing the agent could not
+sign by hand, and every run goes through the same checks as `omega_agent_execute`: the wallet's policy, the caps that
+are left and a simulation, then one `execute` through the Omega swap router.
+
+| Tool | What it does |
+| --- | --- |
+| `omega_strategy_create` | Starts a strategy. `dca`: buy `buy` with `amountPerRun` of `sell` every `everyMinutes`, until `totalAmount`, `maxRuns` or `endAt`. `limit`: sell `amount` once the router quote gives at least `minPrice` of `buy` per 1 `sell`, until `expiresAt` (at most 30 days); the limit is the swap's minimum output, so it holds on chain. `rebalance`: keep ETH and the dollar token (USDC on Base, USDG on Robinhood Chain, plus $OMEGA there) at `targetPercent` within `bandPercent`, checked every `everyMinutes`; a trade is cut to the cap that is left. |
+| `omega_strategy_list` | Every local strategy with its status, runs and next run |
+| `omega_strategy_status` | One strategy: parameters, progress, the last runs with transaction hashes and refusals |
+| `omega_strategy_cancel` | Stops a strategy; no new run is signed |
+
+- **Inside the caps, always.** A run that would break a cap, call something the wallet does not allow or fail in
+  simulation is recorded as refused and skipped; the strategy tries again at its next run. The wallet checks the caps
+  again on chain.
+- **Pinned tokens only.** Strategies trade ETH, WETH and the chain's dollar token, plus $OMEGA on Robinhood Chain. No
+  other token can be named. The owner must cap every asset a strategy sells.
+- **Each run at most once.** The signed transaction is written to the local state file before it is sent. After a
+  crash, a restart or a slow receipt, the server first finds out what happened to it (mined, still pending, never sent,
+  or replaced) and never signs a second transaction for the same run. Re-sending the same signed bytes cannot execute
+  twice.
+- **Local state.** `~/.omega-agent/strategies.json` next to the keystore (or `OMEGA_AGENT_STRATEGY_FILE`), file mode
+  600. It holds parameters, progress and transaction hashes; no keys. One server process per file runs the strategies.
+- **Timing.** Runs start with a small random delay; RPC errors back off up to 30 minutes; three reverted runs in a row
+  stop a strategy. Runs missed while the server was not running are not caught up.
+
+## Paying for APIs per call (HTTP 402)
+
+`omega_pay_request` (also only with `OMEGA_AGENT_SIGNER=1`) fetches an https URL for the agent. When the server
+answers **402 Payment Required** with payment requirements in the open x402 format (version 1 in the body, version 2
+in the `PAYMENT-REQUIRED` header) asking for **USDC on Base**, the tool pays from the agent wallet and asks again with
+the proof (`X-PAYMENT` or `PAYMENT-SIGNATURE`), then returns the response.
+
+- **Only payees the owner allowlisted.** The payee must be on the wallet's recipient list; the agent cannot add it.
+- **Two limits.** Never more than the `maxAmount` the agent passes for this call, and never more than the wallet's
+  USDC caps allow (checked before signing and again by the contract).
+- **Never paid twice.** A payment the server did not accept is reused for the same request within an hour.
+- **Guarded fetching.** https only; private, loopback, link-local and other special addresses are refused, also when a
+  name resolves to one; redirects only within the same site; responses are limited in size (256 KiB by default,
+  1 MiB at most) and time (15 s by default, 30 s at most).
+- **Limitation.** x402's standard payment is an off-chain signature (EIP-3009 or Permit2) by the payer. An agent
+  wallet is a contract that cannot make such signatures, so the tool pays with a direct on-chain USDC transfer and
+  sends the transaction hash as the proof (transfer method `direct-transfer`). It works with APIs that verify a USDC
+  transfer on Base by its hash; an API that accepts only signed authorizations answers 402 again, and the tool says
+  so.
+
 ## Fees
 
 Every swap through the Omega swap contract pays the Omega fee shown in the quote: 0.30%, or 0.10% between
@@ -112,8 +293,15 @@ its fee as a separate exact transfer before the lock. Each build shows the fee b
 
 ## Tested
 
-The tools are tested against the MCP protocol in `packages/mcp/src/mcp.test.ts`. On a local copy of Robinhood Chain,
+The tools are tested against the MCP protocol in `packages/mcp/src/mcp.test.ts`, the hosted server over HTTP with an MCP client and as red-team regressions (signing tools, body size, batches, rate limits, CORS and Origin, Host, log contents, timeouts) in `services/mcp-http/src`, and the framework adapters in `packages/agent-tools/src/agent-tools.test.ts`. On a local copy of Robinhood Chain,
 an agent account bought $OMEGA with 0.01 ETH and sold 1,000 OMEGA for USDG with the transactions `omega_swap_build`
 returned; both received at least the minimum the quote promised. On the same kind of local copy, an ETH send, a USDG
 send, an approval revoke and an Across deposit to Base built by these tools all went through; the deposit emitted
 Across's `FundsDeposited` event with the requested recipient, destination chain and output.
+
+Strategies and paid requests are tested against a simulated chain in `packages/mcp/src/strategies.test.ts`
+(scheduling, a run that is never sent twice across a crash and a restart, refusals over the caps, limit and rebalance
+decisions, x402 parsing, refusals and address guards). On a local copy of Base, an agent wallet created through the
+live Omega agent wallet factory ran two DCA runs (0.001 ETH to USDC each) through the live Omega swap router (about
+310,000 to 345,000 gas per run) and then paid 0.01 USDC to a test API that answered 402, which checked the transfer
+on chain and answered (about 104,000 gas).

@@ -76,12 +76,14 @@ describe('MCP server', () => {
     expect(c.getInstructions()).not.toMatch(/signer is ON/);
   });
 
-  it('adds the two signing tools only when the operator enabled the signer', async () => {
+  it('adds the signing, strategy and paid-request tools only when the operator enabled the signer', async () => {
     const c = await client(true);
     const { tools: list } = await c.listTools();
-    expect(list).toHaveLength(20);
+    expect(list).toHaveLength(25);
     const signing = list.filter((t) => t.annotations?.readOnlyHint !== true).map((t) => t.name).sort();
-    expect(signing).toEqual(['omega_agent_execute', 'omega_agent_key_create']);
+    expect(signing).toEqual(['omega_agent_execute', 'omega_agent_key_create', 'omega_pay_request', 'omega_strategy_cancel', 'omega_strategy_create']);
+    expect(list.map((t) => t.name)).toEqual(expect.arrayContaining(['omega_strategy_list', 'omega_strategy_status']));
+    expect(c.getInstructions()).toMatch(/omega_pay_request/);
     expect(c.getInstructions()).toMatch(/signer is ON/);
     const D = '0x000000000000000000000000000000000000dEaD';
     const r = await c.callTool({ name: 'omega_agent_execute', arguments: { agentWallet: D, transaction: { to: D, data: '0x' } } });

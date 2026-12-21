@@ -28,15 +28,22 @@
  *    made, only where the Base vault capability cell for the operation is usable in this build, the staged factory is
  *    in the Base deployments file, the Mainnet environment is chosen and the transaction passes baseVaultTxRule: the
  *    exact contract and function, no ETH, and an explicit gas limit below Base's 2^24 per-transaction cap.
+ *  - Agent wallets (/agents) on Robinhood Chain (4663) and Base (8453): the owner's own wallet, in the Mainnet environment,
+ *    where OmegaAgentWalletFactory is in the deployments file of that chain, after review and the live acknowledgement.
+ *    Every transaction must pass agentWalletTxRule: createWallet on the deployed factory; an owner function (setCap,
+ *    removeCap, setAgent, revokeAgent, setPaused, setRecipient, withdraw) on the agent wallet the page checked; a deposit
+ *    to that wallet (plain ETH, or transfer() of a verified token of the chain). On Base with an explicit gas limit below
+ *    the 2^24 per-transaction cap.
  *  - Liquidity: design only.
  */
-import { canonicalBridgeDeployment, CANCEL_STAGE_SELECTOR, omegaDeployment, privacyPoolKeys, STAGED_GAS, stagedVaultFactoryFor, stealthDeployment, SUBMIT_PROOF_SELECTOR, TX_GAS_CAP } from '@omega/chain';
+import { AGENT_CREATE_WALLET_SELECTOR, AGENT_OWNER_FUNCTIONS, ERC20_TRANSFER_SELECTOR, agentWalletFactory, canonicalBridgeDeployment, CANCEL_STAGE_SELECTOR, omegaDeployment, privacyPoolKeys, STAGED_GAS, stagedVaultFactoryFor, stealthDeployment, SUBMIT_PROOF_SELECTOR, TX_GAS_CAP } from '@omega/chain';
 import type { Environment } from '../state/settings.ts';
 import { BASE, capabilityCell, cellUsable, type Capability } from '@omega/domain';
 import { BUILD, basePrivacyOffered, webCell } from './multichain.ts';
-import { keccak256, toBytes, type Hex } from 'viem';
+import { decodeFunctionData, erc20Abi, keccak256, toBytes, type Hex } from 'viem';
+import { tokensFor } from './tokens.ts';
 
-export type WriteKind = 'swap' | 'approve' | 'transfer' | 'revoke' | 'vault_create' | 'vault_deposit' | 'vault_action' | 'bridge' | 'liquidity' | 'privacy' | 'stealth' | 'handoff' | 'hoodlock' | 'activate';
+export type WriteKind = 'swap' | 'approve' | 'transfer' | 'revoke' | 'vault_create' | 'vault_deposit' | 'vault_action' | 'bridge' | 'liquidity' | 'privacy' | 'stealth' | 'handoff' | 'hoodlock' | 'activate' | 'agent_wallet';
 
 export interface WriteContext {
   kind: WriteKind;
@@ -46,8 +53,10 @@ export interface WriteContext {
   wallet: { connected: boolean; chainId: number | null };
   /** "I understand this is a live transaction on Robinhood Chain" was ticked. */
   liveAck?: boolean;
-  /** The transaction itself. Required for vault writes on Base (baseVaultTxRule). */
+  /** The transaction itself. Required for vault writes on Base (baseVaultTxRule) and agent wallet writes (agentWalletTxRule). */
   tx?: GateTx;
+  /** Agent wallet writes: the agent wallet the page read and checked (factory-made, owned by the connected account). */
+  agentWallet?: string;
 }
 
 export interface GateTx {
@@ -164,6 +173,8 @@ function basePolicy(c: WriteContext): WriteDecision {
       if (c.txChainId === MAINNET && c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
       if (c.txChainId === LOCAL && c.environment === 'local') return { allowed: true, mode: 'local_devnet', label: 'Local devnet' };
       return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Omega’s swap contracts are on Robinhood Chain mainnet. Switch the environment to Mainnet in Settings to send with your own wallet.' };
+    case 'agent_wallet':
+      return agentWalletPolicy(c);
     case 'liquidity':
       return { allowed: false, block: 'design_only', label: 'Coming soon', reason: 'This is planned but not built yet, so it can’t be sent.' };
   }
@@ -263,4 +274,61 @@ function baseVaultPolicy(c: WriteContext): WriteDecision {
   if (!cellUsable(cell, BUILD)) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: cell.reason };
   if (c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
   return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Base is a real network. Switch to Mainnet in Settings to use your vault on Base.' };
+}
+
+// ---- agent wallets ----
+/** Networks with Omega agent wallets (the factory must also be in that network's deployments file). */
+export const AGENT_WALLET_CHAINS: readonly number[] = [MAINNET, BASE.chainId];
+
+/** Agent wallets are offered on `chainId` in this build: a supported network with the factory deployed. */
+export function agentWalletsOpen(chainId: number): boolean {
+  return AGENT_WALLET_CHAINS.includes(chainId) && !!agentWalletFactory(chainId);
+}
+
+export type AgentWalletTxRule = { ok: true; fn: string } | { ok: false; reason: string };
+
+const same = (a: string | undefined, b: string | undefined) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+/**
+ * The exact transactions the Agents page may send: createWallet on the deployed OmegaAgentWalletFactory; an owner
+ * function on the agent wallet the page checked; or a deposit into that wallet (plain ETH, or transfer() of one of the
+ * chain's verified tokens to it). No ETH except a plain deposit. On Base an explicit gas limit below 2^24.
+ */
+export function agentWalletTxRule(tx: GateTx | undefined, chainId: number, agentWallet: string | undefined, factory: string | undefined = agentWalletFactory(chainId)): AgentWalletTxRule {
+  if (!tx) return { ok: false, reason: 'The transaction was not checked, so it can’t be sent.' };
+  if (!factory) return { ok: false, reason: 'Omega’s agent wallet factory is not deployed on this network.' };
+  if (chainId === BASE.chainId && (tx.gas === undefined || tx.gas <= 0n)) return { ok: false, reason: 'No gas limit was set. On Base every agent wallet transaction carries its own limit below the network cap.' };
+  if (tx.gas !== undefined && tx.gas >= TX_GAS_CAP) return { ok: false, reason: `Gas limit ${tx.gas} is not below the network cap of ${TX_GAS_CAP}.` };
+  const selector = tx.data.slice(0, 10).toLowerCase();
+  if (same(tx.to, factory)) {
+    if (selector !== AGENT_CREATE_WALLET_SELECTOR) return { ok: false, reason: 'Only createWallet is sent to the agent wallet factory.' };
+    if (tx.value !== 0n) return { ok: false, reason: 'Creating an agent wallet sends no ETH.' };
+    return { ok: true, fn: 'createWallet' };
+  }
+  if (!agentWallet || same(agentWallet, factory)) return { ok: false, reason: 'This is not a transaction for one of your agent wallets.' };
+  if (same(tx.to, agentWallet)) {
+    if (tx.data === '0x') return tx.value > 0n ? { ok: true, fn: 'deposit' } : { ok: false, reason: 'A deposit needs an amount.' };
+    const fn = AGENT_OWNER_FUNCTIONS[selector];
+    if (!fn) return { ok: false, reason: 'This is not an agent wallet function the app sends.' };
+    if (tx.value !== 0n) return { ok: false, reason: 'Agent wallet settings send no ETH.' };
+    return { ok: true, fn };
+  }
+  if (selector === ERC20_TRANSFER_SELECTOR && tx.value === 0n && tokensFor(chainId).some((t) => t.address !== 'native' && same(t.address, tx.to))) {
+    try {
+      const d = decodeFunctionData({ abi: erc20Abi, data: tx.data });
+      if (d.functionName === 'transfer' && same(d.args[0], agentWallet)) return { ok: true, fn: 'depositToken' };
+    } catch {
+      /* not a transfer */
+    }
+  }
+  return { ok: false, reason: 'Only agent wallet transactions are sent from this page.' };
+}
+
+function agentWalletPolicy(c: WriteContext): WriteDecision {
+  if (!AGENT_WALLET_CHAINS.includes(c.txChainId)) return { allowed: false, block: 'not_deployed', label: 'Not on this network', reason: 'Agent wallets run on Robinhood Chain and Base.' };
+  if (!agentWalletFactory(c.txChainId)) return { allowed: false, block: 'not_deployed', label: 'Launching soon', reason: 'Agent wallets open on this network once Omega’s agent wallet factory is deployed there.' };
+  const rule = agentWalletTxRule(c.tx, c.txChainId, c.agentWallet);
+  if (!rule.ok) return { allowed: false, block: 'not_deployed', label: 'Not allowed', reason: rule.reason };
+  if (c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+  return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Agent wallets live on Robinhood Chain and Base mainnet. Switch to Mainnet in Settings to use them.' };
 }

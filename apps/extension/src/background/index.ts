@@ -7,6 +7,7 @@ import { createReadClient, txFinality } from '@omega/chain';
 import type { ExtEnv } from '../platform/ext.ts';
 import { BackgroundApp } from './app.ts';
 import { createWcClient } from './wcClient.ts';
+import { BASE_CHAIN_ID, rpcUrlFor } from '../shared/baseNetwork.ts';
 
 const env: ExtEnv = {
   runtimeId: chrome.runtime.id,
@@ -32,7 +33,8 @@ const clients = new Map<number, ReturnType<typeof createReadClient>>();
 const app = new BackgroundApp(env, {
   probe: async (chainId, hash) => {
     let rc = clients.get(chainId);
-    if (!rc) clients.set(chainId, (rc = createReadClient(chainId, { timeoutMs: 10_000, retryCount: 1 })));
+    const rpcUrl = rpcUrlFor(chainId, env.build);
+    if (!rc) clients.set(chainId, (rc = createReadClient(chainId, { timeoutMs: 10_000, retryCount: 1, ...(chainId === BASE_CHAIN_ID && rpcUrl ? { rpcUrl } : {}) })));
     return txFinality(rc, hash);
   },
   wc: { ...(env.build.wcProjectId ? { projectId: env.build.wcProjectId } : {}), ...(env.build.wcRelayUrl ? { relayUrl: env.build.wcRelayUrl } : {}), ...(createWcClient ? { factory: createWcClient } : {}) },

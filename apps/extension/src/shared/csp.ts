@@ -1,7 +1,8 @@
 /**
  * Content-Security-Policy for extension pages (manifest `content_security_policy.extension_pages`), used by
  * scripts/build.mjs. connect-src lists every host the extension UI reads from:
- *  - Robinhood Chain RPCs, plus the Ethereum / Sepolia RPCs the canonical bridge reads (deposit and claim status);
+ *  - Robinhood Chain RPCs, plus the Ethereum / Sepolia RPCs the canonical bridge reads (deposit and claim status), and the
+ *    Base RPCs (public endpoint and the dedicated provider host, below);
  *  - keyless partner bridge APIs for the route comparison (Across, Relay). Quotes and status only; signing is handed
  *    off to the web app;
  *  - the Omega API, only for creator token pictures (`GET /v1/token-logo/:chain/:address`): the request carries the
@@ -16,7 +17,26 @@
  * withdrawals and the ASP approved set).
  * Plain TypeScript (no parameter properties, enums or namespaces) so Node can load it with type stripping.
  */
-export const EXTENSION_RPCS = ['https://rpc.mainnet.chain.robinhood.com', 'https://rpc.testnet.chain.robinhood.com', 'https://ethereum-rpc.publicnode.com', 'https://ethereum-sepolia-rpc.publicnode.com'];
+/**
+ * Base (8453): the public endpoint (packages/chain BASE_MAINNET.rpcUrls) and the dedicated provider host, the same two
+ * the web app allows (apps/web/csp.config.ts BASE_RPCS, BASE_RPC_PROVIDERS). A provider URL carries its key in the path:
+ * it is passed at build time (OMEGA_EXT_BASE_RPC_URL or VITE_OMEGA_BASE_RPC_URL, from the environment or a local .env
+ * file that is never committed), checked by baseRpcOverride, and used for Base reads and the wallet's Base requests.
+ */
+export const EXTENSION_BASE_RPCS = ['https://mainnet.base.org'];
+export const EXTENSION_BASE_RPC_PROVIDERS = ['https://base-mainnet.g.alchemy.com'];
+export const EXTENSION_RPCS = ['https://rpc.mainnet.chain.robinhood.com', 'https://rpc.testnet.chain.robinhood.com', 'https://ethereum-rpc.publicnode.com', 'https://ethereum-sepolia-rpc.publicnode.com', ...EXTENSION_BASE_RPCS, ...EXTENSION_BASE_RPC_PROVIDERS];
+
+/** A build-time Base RPC URL, kept only when it is https on an allowed provider host; anything else is dropped. */
+export function baseRpcOverride(url: unknown): string | undefined {
+  if (typeof url !== 'string' || !url.trim()) return undefined;
+  try {
+    const u = new URL(url.trim());
+    return u.protocol === 'https:' && !u.username && !u.password && EXTENSION_BASE_RPC_PROVIDERS.includes(u.origin) ? u.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export const EXTENSION_PARTNER_APIS = ['https://app.across.to', 'https://api.relay.link'];
 /** Omega's own API (creator token pictures). Dev/e2e builds may add a local stand-in through `devOrigins`. */
 export const EXTENSION_OMEGA_API = ['https://api.omegavault.tech'];

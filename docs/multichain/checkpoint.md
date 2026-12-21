@@ -42,6 +42,25 @@ Updated 2026-12-21. Read this first to resume.
   shown as "opens on <date>" until the Base router is on. The Base `private_*` cells are `local` and turn `live` in a
   build with the Base relayer URL. Evidence: `node apps/web/e2e/base-privacy-fork.mjs` against the REAL Base pools on
   an anvil fork (results in [base-vaults-privacy.md](base-vaults-privacy.md) "Tests").
+- Base in the browser extension (branch `extension/base`): choose Base in the network sheet or Settings; ETH, USDC and
+  WETH balances, receive (with the Base note), sends and swaps through the deployed Base `OmegaSwapRouter` (Omega
+  routes only, exact-amount approvals, plain ETH out with `swapToEth`), signed in the extension's built-in wallet after
+  the usual review. Base sends get a test run, gas estimate and data fee before the review; the sign sheet's maximum
+  network fee includes Base's data fee (GasPriceOracle `getL1Fee` of the exact unsigned transaction) and the worker
+  refuses to sign above it; no Base transaction is signed with a gas limit above 2^24 (+20 % headroom is lowered to the
+  cap, a larger estimate is refused). Websites and WalletConnect apps stay on Robinhood Chain (no `wallet_switchEthereumChain`
+  to Base, the extension's Base choice is not their chain); Base jobs are not handed to the website. Bridge, vaults,
+  privacy, HoodLock and permission checks show "not on Base" with a switch back. CSP adds `https://mainnet.base.org`
+  and `https://base-mainnet.g.alchemy.com`; a keyed provider URL comes only from the build environment
+  (`OMEGA_EXT_BASE_RPC_URL` or `VITE_OMEGA_BASE_RPC_URL`). The extension's Base cells follow its own release state
+  (`local` while the extension feature is not released, like its Robinhood Chain cells): dev and e2e builds show Base,
+  release builds once the cells are `live`. Evidence: `apps/extension/src/test/base.test.ts`; `node
+  apps/extension/e2e/baseFork.mjs` 8/8 on an anvil fork of Base (block 73,396,870) against the REAL deployed contracts:
+  ETH → USDC 0.01 ETH (gas used 277,797, limit 410,870; exactly 0.30% = 0.00003 WETH to the Base payments sink),
+  USDC approval (55,437 / 66,982), USDC → ETH 20 USDC with `swapToEth` (297,883 / 440,738; exactly 0.06 USDC to the
+  sink), ETH send (21,000 / 25,200), USDC send (44,843 / 54,072); router left empty, every gas limit far below
+  16,777,216. Found on the way: anvil's well-known test accounts carry an EIP-7702 delegation on Base mainnet that
+  forwards incoming ETH, so the router (correctly) refuses `swapToEth` to them; the fork run uses a fresh key.
 - Next chains prepared (branch `multichain/next-chains`, [next-chains.md](next-chains.md)): the Base deployment
   generalised into one remote-chain phase (`DeployOmegaRemote`, `plan.mjs --remote`; Base plans re-derive unchanged),
   verified configs for Arbitrum One, OP Mainnet and Ethereum (core + privacy), plans rehearsed on forks of each and the
@@ -60,7 +79,8 @@ Updated 2026-12-21. Read this first to resume.
 | Base vaults in the app (web) | Live; real factory fork-tested (create in two steps, deposit, withdraw with fee, recovery) |
 | Base privacy pools in the app | Wired and fork-tested; cells `local` until the Base relayer runs and `VITE_PRIVACY_RELAYER_URL_8453` is set (then `live`). The privacy tools page stays hidden in production web builds (owner decision 2026-12-17) |
 | Bridging from Base | Unsupported (Robinhood Chain → Base is offered) |
-| Base in extension, mobile, SDK | Unsupported |
+| Base in the extension (balances, receive, sends, checks, swaps) | Wired and fork-tested against the real Base contracts; cells `local` until the extension is released (dev and e2e builds show Base) |
+| Base in mobile, SDK | Unsupported |
 | Production Base RPC | The public endpoint `https://mainnet.base.org` (rate limited, best effort; see below) |
 
 ## Next executable tasks, in order
@@ -78,7 +98,8 @@ Updated 2026-12-21. Read this first to resume.
 4. The bridge from Base to Robinhood Chain (Across), so `$OMEGA` can be bought from Base without a second token.
 5. Base activity (sent and received) and address-poisoning checks against it; token approvals on Base
    (`approval_management`, planned).
-6. Base in the extension and the mobile app (same cells, same tests; their CSP and network lists too).
+6. Base in the mobile app (same cells, same tests; its CSP and network list too). The extension is done for balances,
+   receive, sends and swaps; vaults, privacy pools and Base dApp sessions in the extension are not wired.
 7. Deploy Arbitrum One, then OP Mainnet, then Ethereum (lean phase first), founder steps in
    [next-chains.md](next-chains.md); then wire each chain into the app as Base was.
 8. BNB Chain / Polygon PoS: a fee-conversion step (or fees only in bridgeable tokens) before their plans.
@@ -95,6 +116,11 @@ Updated 2026-12-21. Read this first to resume.
 - Merge `base/live-swaps` when reviewed and deploy the web app: that is what turns Base on in production (the
   host header in `infra/vercel/omega-app/vercel.json` already allows the Base RPC).
 - Merge `base/vaults` and deploy the web app: that turns vaults on Base on in production.
+- Merge `extension/base` when reviewed. Base then shows in dev builds of the extension; release builds show it once the
+  extension is released (feature `extension` Live in `packages/domain/src/maturity.ts`), or earlier if the extension's
+  Base cells are set to `live` in `packages/domain/src/networks.ts` (`baseExtensionCell`). A release build may carry a
+  dedicated Base RPC URL through `OMEGA_EXT_BASE_RPC_URL` (kept out of the repository; it ends up in the published zip,
+  like the web app's key ends up in its bundle).
 - Choose a production RPC provider for Base (cost, data retention).
 - Base fees wait in the Base sinks and FeeCollector until someone flushes the sinks and calls `settleAndBridge` on
   the fee forwarder (anyone can, with an Across quote). `services/base-fee-keeper` does this on a schedule. Run it

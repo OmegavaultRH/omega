@@ -17,6 +17,7 @@ const page = (f: () => Promise<{ default: ComponentType<{ params: Record<string,
 export const ROUTES: readonly RouteDef[] = [
   { path: '/', title: 'Overview', group: 'Home', hint: 'What you own, at a glance', nav: true, key: 'O', component: page(() => import('../pages/Overview.tsx')) },
   { path: '/vaults', title: 'Vaults', group: 'Protect', hint: 'Your protected safe, its keys and backup', nav: true, key: 'V', component: page(() => import('../pages/Vaults.tsx')) },
+  { path: '/agents', title: 'Agents', group: 'Protect', hint: 'Wallets your AI agents can use, with limits you set', nav: true, component: page(() => import('../pages/Agents.tsx')) },
   privacyToolsRouted()
     ? { path: '/privacy', title: 'Privacy', group: 'Protect', hint: 'Privacy pools and private addresses', nav: false, component: page(() => import('../pages/Privacy.tsx')) }
     : { path: '/privacy', title: 'Privacy', group: 'Protect', hint: 'Moved to Help', nav: false, component: page(() => import('../pages/PrivacyMoved.tsx')) },

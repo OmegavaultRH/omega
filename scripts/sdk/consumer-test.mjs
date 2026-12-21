@@ -3,7 +3,7 @@
 // project outside the repository, then:
 //   1. runs the examples there with Node (ESM), importing the public @omegavaultrh/* names;
 //   2. type-checks a TypeScript file against the published declarations (NodeNext, strict, skipLibCheck off for the
-//      @omegavaultrh packages).
+//      @omegavaultrh packages), including the agent-tools adapters (with @langchain/core, their optional peer).
 // Needs the npm registry for the third-party dependencies (viem, zod, @noble/*, @scure/*) and the Robinhood Chain RPC
 // for the examples. Pass --keep to keep the temporary project.
 import { execFileSync } from 'node:child_process';
@@ -23,10 +23,12 @@ try {
   run('npm', ['init', '-y', '--silent']);
   run('npm', ['pkg', 'set', 'type=module']);
   run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', ...tarballs]);
+  // The optional peer of @omegavaultrh/agent-tools/langchain, for the type check below.
+  run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', '@langchain/core@^1.0.0']);
   run('npm', ['ls', ...SDK_PACKAGES.map(publicName)]);
 
   // 1. ESM in Node: the examples, unchanged.
-  for (const f of ['check-omega-token.mjs', 'quote-omega-swap.mjs', 'read-vault.mjs', 'plan-vault-withdrawal.mjs']) {
+  for (const f of ['check-omega-token.mjs', 'quote-omega-swap.mjs', 'read-vault.mjs', 'plan-vault-withdrawal.mjs', 'agent-tools.mjs']) {
     copyFileSync(join(ROOT, 'examples', f), join(dir, f));
     process.stdout.write(`\n--- node ${f}\n`);
     run('node', [f]);
@@ -44,6 +46,10 @@ import { parseUnits, splitRevenue, type Amount, type RevenueSplit } from '@omega
 import { isOfficialOmega } from '@omegavaultrh/domain/omegaToken';
 import { formatFeeBps } from '@omegavaultrh/domain/fees';
 import * as privacy from '@omegavaultrh/privacy';
+import { createOmegaAgentTools, OmegaAgentToolError, type OmegaAgentTool } from '@omegavaultrh/agent-tools';
+import { createOmegaAiSdkTools, type OmegaAiSdkTool } from '@omegavaultrh/agent-tools/ai-sdk';
+import { createOmegaLangChainTools } from '@omegavaultrh/agent-tools/langchain';
+import { UNSIGNED_TOOL_NAMES, createOmegaMcpServer } from '@omegavaultrh/mcp';
 
 const sdk: OmegaSdk = createOmegaSdk({ chainId: 4663 });
 const fee: bigint = parseUnits('1.5', 6);
@@ -57,12 +63,19 @@ const tx: UnsignedTx | undefined = undefined;
 const amount: Amount | undefined = undefined;
 // @ts-expect-error amounts are bigint, never numbers
 splitRevenue(1.5);
-export { split, hoodlockShare, official, plan, route, tx, amount, formatFeeBps, hdAddress, isValidMnemonic, privacy };
+const agentTools: OmegaAgentTool[] = createOmegaAgentTools({ only: ['omega_swap_quote'] });
+const aiTools: Record<string, OmegaAiSdkTool> = createOmegaAiSdkTools();
+const lcNames: string[] = createOmegaLangChainTools().map((t) => t.name);
+const unsigned: readonly string[] = UNSIGNED_TOOL_NAMES;
+const hosted = createOmegaMcpServer({ hosted: true });
+const toolError: OmegaAgentToolError | undefined = undefined;
+export { split, hoodlockShare, official, plan, route, tx, amount, formatFeeBps, hdAddress, isValidMnemonic, privacy, agentTools, aiTools, lcNames, unsigned, hosted, toolError };
 `,
   );
+  // ESNext.Disposable: @langchain/core's own declarations use Symbol.asyncDispose.
   writeFileSync(
     join(dir, 'tsconfig.json'),
-    JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', strict: true, noEmit: true, skipLibCheck: false, types: [], lib: ['ES2022', 'DOM'] }, files: ['check.ts'] }, null, 2),
+    JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', strict: true, noEmit: true, skipLibCheck: false, types: [], lib: ['ES2022', 'DOM', 'ESNext.Disposable'] }, files: ['check.ts'] }, null, 2),
   );
   process.stdout.write('\n--- tsc --noEmit (NodeNext, strict)\n');
   run(join(ROOT, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.json']);

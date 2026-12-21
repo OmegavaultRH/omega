@@ -108,6 +108,8 @@ export class JobStore {
       const job = s.jobs[jobId];
       if (!job) throw new MessageError('not_found', 'job not found');
       if (job.state !== 'authorizing') throw new MessageError('conflict', job.txHash ? 'already submitted; nothing to sign' : 'confirm the review first');
+      // The website's handoff page signs only on Robinhood Chain and its parent chain; Base jobs sign in the Omega wallet.
+      if (job.material.chainId === 8453) throw new MessageError('unavailable', 'Base transactions are signed with the Omega wallet in the extension, not on the website');
       const t = this.now();
       if (job.quote && t >= job.quote.expiresAt) throw new MessageError('expired', 'quote expired; review a fresh quote');
       const cur = s.handoffs[jobId];

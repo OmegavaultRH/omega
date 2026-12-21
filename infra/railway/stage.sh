@@ -5,7 +5,7 @@
 # Dockerfile + railway.json at the root of the upload, and the published contracts/deployments/<chainId>/omega.json
 # (checked against the generated packages/chain/src/deployments.<chainId>.ts first). Never copies .env files, databases, keys or node_modules.
 #
-#   infra/railway/stage.sh <api|settlement|monitoring|relayer|ceremony> [dest-dir]
+#   infra/railway/stage.sh <api|settlement|monitoring|relayer|mcp-http|ceremony> [dest-dir]
 #
 # `ceremony` is not a workspace service: it stages only contracts/circuits/{package.json,package-lock.json,src,ceremony}
 # and infra/railway/ceremony (no build/, no node_modules, no upload tokens or ceremony data).
@@ -15,8 +15,8 @@ set -eu
 svc="${1:-}"
 case "$svc" in
   api) def=infra/railway ;;
-  settlement | monitoring | relayer | ceremony) def="infra/railway/$svc" ;;
-  *) echo "usage: $0 <api|settlement|monitoring|relayer|ceremony> [dest-dir]" >&2; exit 2 ;;
+  settlement | monitoring | relayer | mcp-http | ceremony) def="infra/railway/$svc" ;;
+  *) echo "usage: $0 <api|settlement|monitoring|relayer|mcp-http|ceremony> [dest-dir]" >&2; exit 2 ;;
 esac
 root=$(cd "$(dirname "$0")/../.." && pwd)
 dest="${2:-$(mktemp -d "${TMPDIR:-/tmp}/omega-railway-$svc.XXXXXX")}"

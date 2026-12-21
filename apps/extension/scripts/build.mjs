@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zipDir } from './zip.mjs';
 import { assertReleaseManifest } from './manifest-check.mjs';
-import { extensionPagesCsp } from '../src/shared/csp.ts';
+import { baseRpcOverride, extensionPagesCsp } from '../src/shared/csp.ts';
 import { tokenLogosPlugin } from '@omega/tokens/vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,7 +62,7 @@ const apiUrl = dev && process.env.OMEGA_API_URL ? new URL(process.env.OMEGA_API_
 // WalletConnect v2 (wallet side, src/background/wc.ts) is built in only when a project id (cloud.reown.com, 32 hex) is
 // supplied: VITE_WALLETCONNECT_PROJECT_ID or OMEGA_WC_PROJECT_ID, from the environment or apps/extension/.env*. Without
 // one the SDK is swapped for a stub (no WalletConnect code, no relay in the CSP) and the UI shows "Coming soon".
-const fileEnv = loadEnv(dev ? 'development' : 'production', root, ['VITE_WALLETCONNECT_', 'OMEGA_WC_']);
+const fileEnv = loadEnv(dev ? 'development' : 'production', root, ['VITE_WALLETCONNECT_', 'OMEGA_WC_', 'OMEGA_EXT_BASE_', 'VITE_OMEGA_BASE_']);
 const wcRaw = (process.env.VITE_WALLETCONNECT_PROJECT_ID ?? process.env.OMEGA_WC_PROJECT_ID ?? fileEnv.VITE_WALLETCONNECT_PROJECT_ID ?? fileEnv.OMEGA_WC_PROJECT_ID ?? '').trim();
 if (wcRaw && !/^[0-9a-f]{32}$/.test(wcRaw)) console.warn('[omega/extension] WalletConnect project id ignored: expected 32 lower-case hex characters');
 const wcProjectId = /^[0-9a-f]{32}$/.test(wcRaw) ? wcRaw : undefined;
@@ -75,8 +75,14 @@ const wcRelayUrl = dev && wcProjectId && process.env.OMEGA_WC_RELAY_URL ? proces
 const keysManifest = join(root, '../web/public/privacy/keys/manifest.json');
 const privacyKeysPin = existsSync(keysManifest) ? createHash('sha256').update(readFileSync(keysManifest)).digest('hex') : '';
 const privacyRelayerUrl = (dev && process.env.OMEGA_PRIVACY_RELAYER_URL) || 'https://relay.omegavault.tech';
+// Base (8453): an optional dedicated RPC provider URL (its key is in the path), the same variable the web app reads
+// (VITE_OMEGA_BASE_RPC_URL) or OMEGA_EXT_BASE_RPC_URL, from the environment or apps/extension/.env* (never committed).
+// Kept only when it is https on an allowed provider host (src/shared/csp.ts); otherwise Base uses the public RPC.
+const baseRaw = (process.env.OMEGA_EXT_BASE_RPC_URL ?? process.env.VITE_OMEGA_BASE_RPC_URL ?? fileEnv.OMEGA_EXT_BASE_RPC_URL ?? fileEnv.VITE_OMEGA_BASE_RPC_URL ?? '').trim();
+const baseRpcUrl = baseRpcOverride(baseRaw);
+if (baseRaw && !baseRpcUrl) console.warn('[omega/extension] Base RPC URL ignored: it must be https on an allowed provider host (src/shared/csp.ts)');
 const privacy = { keysPin: privacyKeysPin, keysBase: `${webAppUrl}/privacy/keys/`, relayerUrl: privacyRelayerUrl };
-const BUILD = { flavour: dev ? 'dev' : 'prod', handoffOrigins, ...(wcProjectId ? { wcProjectId } : {}), ...(wcRelayUrl ? { wcRelayUrl } : {}), ...(webAppUrl ? { webAppUrl } : {}), ...(devRpcUrl ? { devRpcUrl } : {}), ...(apiUrl ? { apiUrl } : {}), privacy, ...(e2e ? { e2e: true } : {}), builtAt: process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString() : 'unset', commit: process.env.OMEGA_COMMIT ?? 'local' };
+const BUILD = { flavour: dev ? 'dev' : 'prod', handoffOrigins, ...(wcProjectId ? { wcProjectId } : {}), ...(wcRelayUrl ? { wcRelayUrl } : {}), ...(webAppUrl ? { webAppUrl } : {}), ...(devRpcUrl ? { devRpcUrl } : {}), ...(apiUrl ? { apiUrl } : {}), ...(baseRpcUrl ? { baseRpcUrl } : {}), privacy, ...(e2e ? { e2e: true } : {}), builtAt: process.env.SOURCE_DATE_EPOCH ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString() : 'unset', commit: process.env.OMEGA_COMMIT ?? 'local' };
 // __OMEGA_BROWSER__ is a plain string so the minifier drops the other browser's branches (src/ui/lib/compat.ts).
 const define = { __OMEGA_BUILD__: JSON.stringify(BUILD), __OMEGA_BROWSER__: JSON.stringify(firefox ? 'firefox' : 'chromium'), 'process.env.NODE_ENV': JSON.stringify('production'), ...(wcProjectId ? { global: 'globalThis' } : {}) };
 /** Without a project id, the WalletConnect SDK module is replaced by a stub (nothing of it is bundled). */

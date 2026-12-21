@@ -84,6 +84,8 @@ export interface BuildConfig {
   webAppUrl?: string;
   /** Dev builds only: JSON-RPC endpoint of a local anvil (chain 31337) the built-in wallet may sign for. Never in prod. */
   devRpcUrl?: string;
+  /** Base (8453) dedicated RPC provider URL from the build (checked by baseRpcOverride); absent: the public Base RPC. */
+  baseRpcUrl?: string;
   /** WalletConnect project id (32 hex). Absent: WalletConnect shows as "Coming soon" and nothing connects. */
   wcProjectId?: string;
   /** Dev builds only: a local WalletConnect relay (e2e). */

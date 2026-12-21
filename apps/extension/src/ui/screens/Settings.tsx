@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Address, Button, Row, RuledList, Toggle } from '@omega/design';
-import { CHAINS, SUPPORT_MATRIX_VERSION } from '@omega/chain';
+import { BASE_MAINNET, CHAINS, SUPPORT_MATRIX_VERSION } from '@omega/chain';
+import { networkChoices, networkShort } from '../lib/networks.ts';
+import { BASE_CHAIN_ID, rpcUrlFor } from '../../shared/baseNetwork.ts';
 import { useApp, useLive } from '../lib/state.tsx';
 import { send } from '../lib/client.ts';
 import { Note, ScreenHeader, Section, age, useNav } from '../parts.tsx';
@@ -65,24 +67,24 @@ export function Settings() {
       <Section title="Privacy">
         <RuledList dense>
           <Row label="Analytics" value="None. No telemetry is collected or sent." data={false} />
-          <Row label="Network server" value="The public Robinhood Chain server (RPC) we ask for data sees your addresses and your IP address." data={false} />
+          <Row label="Network server" value={networkChoices().includes(BASE_CHAIN_ID) ? 'The Robinhood Chain and Base servers (RPC) we ask for data see your addresses and your IP address.' : 'The public Robinhood Chain server (RPC) we ask for data sees your addresses and your IP address.'} data={false} />
           <Row label="Your keys" value="Encrypted with your password on this computer. Never sent anywhere." data={false} />
           <Row label="Saved on this device" value="Settings, your address, your locked device key, transaction status, allowed websites and a local history." data={false} />
         </RuledList>
       </Section>
       <Section title="Network">
         <span className="g-seg" role="radiogroup" aria-label="Network">
-          {([[4663, 'Robinhood Chain'], [46630, 'Test network']] as const).map(([id, l]) => (
+          {networkChoices().map((id) => (
             <button key={id} type="button" role="radio" aria-checked={s.profile.chainId === id} className="g-seg__b" onClick={() => void send('chain.select', { chainId: id })}>
-              {l}
+              {networkShort(id)}
             </button>
           ))}
         </span>
       </Section>
       <Section title="Chains">
         <RuledList dense>
-          {CHAINS.filter((c) => c.id !== 31337).map((c) => (
-            <Row key={c.id} label={c.name} value={c.rpcUrls[0] ? new URL(c.rpcUrls[0]).host : 'n/a'} hint={`Chain ${c.id} · data server (API) Omega asks for balances and prices`} />
+          {[...CHAINS.filter((c) => c.id !== 31337), ...(networkChoices().includes(BASE_CHAIN_ID) ? [BASE_MAINNET] : [])].map((c) => (
+            <Row key={c.id} label={c.name} value={(() => { const u = c.id === BASE_CHAIN_ID ? rpcUrlFor(c.id, typeof __OMEGA_BUILD__ !== 'undefined' ? __OMEGA_BUILD__ : {}) : c.rpcUrls[0]; return u ? new URL(u).host : 'n/a'; })()} hint={`Chain ${c.id} · data server (API) Omega asks for balances and prices`} />
           ))}
           <Row label="Version" value={`Network list v${SUPPORT_MATRIX_VERSION}`} />
         </RuledList>

@@ -1,0 +1,20 @@
+/* Agent wallets (/agents). */
+.ag-how { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.5; max-width: 76ch; }
+.ag-form, .ag-plan { max-width: 760px; }
+.ag-plan { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--om-rule); }
+.ag-caps .om-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.ag-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .ag-pair { grid-template-columns: minmax(0, 1fr); } }
+.ag-card { display: grid; gap: 14px; padding: 18px; border-radius: 18px; border: 1px solid var(--g-hair); background: var(--g-glass); box-shadow: var(--g-inset); }
+.ag-card__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+.ag-card__addr { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.ag-status { font: 650 12px/1 var(--g-font); letter-spacing: 0.04em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--g-hair-strong); }
+.ag-status.is-paused { border-color: var(--om-signal); color: var(--om-signal); }
+.ag-preview { display: grid; gap: 8px; padding: 14px; border-radius: 14px; border: 1px solid var(--g-hair-strong); background: var(--g-glass-strong); }
+.ag-preview p { margin: 0; }
+.ag-preview__what { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.ag-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ag-list li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px dashed var(--om-rule); }
+.ag-code { display: grid; gap: 8px; justify-items: start; }
+.ag-code pre { margin: 0; width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--g-hair); background: var(--g-glass-strong); font: 13px/1.5 var(--g-mono, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ag-add { max-width: 560px; }

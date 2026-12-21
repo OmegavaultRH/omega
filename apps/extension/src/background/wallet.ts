@@ -12,7 +12,6 @@
  *    can never sign twice. A request stuck in `signing` after a worker death fails closed.
  */
 import { analyzeTransaction, analyzeTypedData, type AddressBookEntry, type AnalysisReport, type TypedDataInput } from '@omega/security';
-import { getReadableChain } from '@omega/chain';
 import { stealthKeysFromWalletSignature, stealthKeysTypedData, viewerOf, wipe, wipeStealthKeys } from '@omega/crypto';
 import { materialDigest } from '@omega/domain';
 import { bytesToHex, getAddress, isAddress, keccak256, type Hex } from 'viem';
@@ -23,7 +22,8 @@ import { checkOrigin } from '../shared/phishing.ts';
 import type { SenderInfo } from '../shared/sender.ts';
 import { JobsSchema, KEYS, ProfileSchema, SettingsSchema, WALLET_KEYS, WalletConnectionsSchema, WalletRequestsSchema, WalletSigningSchema, type WalletRequestRecord, type WcVia } from '../shared/store.ts';
 import { WalletStore } from '../shared/wallet.ts';
-import { RpcError, WalletRpc, fillTx, type FetchLike } from '../shared/walletRpc.ts';
+import { RpcError, WalletRpc, dataFee, fillTx, type FetchLike } from '../shared/walletRpc.ts';
+import { baseJobChains, rpcUrlFor } from '../shared/baseNetwork.ts';
 
 export const WALLET_INTERNAL_TYPES: ReadonlySet<RequestType> = new Set<RequestType>([
   'wallet.create', 'wallet.import', 'wallet.unlock', 'wallet.lock', 'wallet.revealPhrase', 'wallet.backupVerify', 'wallet.addAccount', 'wallet.importKey',
@@ -62,17 +62,27 @@ export class WalletService {
   }
 
   // ------------------------------------------------------------------ chains / rpc
+  /** Chains websites and WalletConnect apps may use (Robinhood Chain, its testnet, Ethereum; 31337 in dev builds). */
   signChains(): number[] {
     const dev = this.app.env.build.flavour === 'dev';
     const local = dev && (this.o.rpcUrls?.[31337] ?? this.app.env.build.devRpcUrl) ? [31337] : [];
     return [...WALLET_SIGN_CHAINS, ...local];
   }
 
+  /**
+   * Chains the extension's OWN reviewed jobs may be signed on: the dApp chains plus Base where this build offers Base
+   * sends or swaps (capability matrix, src/shared/baseNetwork.ts). Websites never get Base: their requests are checked
+   * against signChains().
+   */
+  jobChains(): number[] {
+    return [...this.signChains(), ...baseJobChains(this.app.env.build.flavour)];
+  }
+
   private rpcFor(chainId: number): WalletRpc {
-    if (!this.signChains().includes(chainId)) throw new MessageError('invalid_payload', `the wallet does not sign for chain ${chainId}`);
+    if (!this.jobChains().includes(chainId)) throw new MessageError('invalid_payload', `the wallet does not sign for chain ${chainId}`);
     let r = this.rpcs.get(chainId);
     if (r) return r;
-    const url = this.o.rpcUrls?.[chainId] ?? (chainId === 31337 ? this.app.env.build.devRpcUrl : getReadableChain(chainId)?.rpcUrls[0]);
+    const url = this.o.rpcUrls?.[chainId] ?? (chainId === 31337 ? this.app.env.build.devRpcUrl : rpcUrlFor(chainId, this.app.env.build));
     if (!url) throw new MessageError('unavailable', `no network endpoint for chain ${chainId}`);
     r = new WalletRpc(url, chainId, this.o.fetch);
     this.rpcs.set(chainId, r);
@@ -86,8 +96,10 @@ export class WalletService {
   private async signAndSend(chainId: number, from: string, tx: { to: string; data: string; value: bigint; gas?: bigint }, maxFeeWei: bigint, marker?: (raw: Hex, hash: Hex) => Promise<void>): Promise<Hex> {
     const rpc = this.rpcFor(chainId);
     const f = await fillTx(rpc, { from, ...tx });
-    // The user approved a maximum network fee (gas × maxFeePerGas). Never sign above it (red team EXT-10).
-    if (f.gas * f.maxFeePerGas > maxFeeWei) throw new MessageError('conflict', 'network fees rose above the maximum you approved; nothing was sent. Check the new fee and approve again');
+    // The user approved a maximum network fee (gas × maxFeePerGas, plus the data fee on OP Stack chains such as Base).
+    // Never sign above it (red team EXT-10).
+    const l1 = await dataFee(rpc, tx, f);
+    if (f.gas * f.maxFeePerGas + l1 > maxFeeWei) throw new MessageError('conflict', 'network fees rose above the maximum you approved; nothing was sent. Check the new fee and approve again');
     const raw = await this.store.withAccount(from, (acct) =>
       acct.signTransaction({ type: 'eip1559', chainId, nonce: f.nonce, to: getAddress(tx.to), data: tx.data as Hex, value: tx.value, gas: f.gas, maxFeePerGas: f.maxFeePerGas, maxPriorityFeePerGas: f.maxPriorityFeePerGas }),
     );
@@ -178,7 +190,9 @@ export class WalletService {
   private async chainFor(origin: string): Promise<number> {
     const c = await this.connectionFor(origin);
     if (c?.chainId && this.signChains().includes(c.chainId)) return c.chainId;
-    return (await this.app.local.readOr(KEYS.profile, ProfileSchema)).chainId;
+    // The extension's own network choice, unless websites cannot use it (Base): then Robinhood Chain.
+    const own = (await this.app.local.readOr(KEYS.profile, ProfileSchema)).chainId;
+    return this.signChains().includes(own) ? own : 4663;
   }
 
   private async connectedAccounts(origin: string): Promise<string[]> {
@@ -672,7 +686,7 @@ export class WalletService {
 
   // ------------------------------------------------------------------ extension jobs
   /** Read-only fee preview (fills nonce/gas/fees from the network; never touches a key). */
-  private async feeQuote(q: PayloadOf<'wallet.feeQuote'>): Promise<{ chainId: number; gas: string; maxFeePerGas: string; maxPriorityFeePerGas: string; maxFeeWei: string }> {
+  private async feeQuote(q: PayloadOf<'wallet.feeQuote'>): Promise<{ chainId: number; gas: string; maxFeePerGas: string; maxPriorityFeePerGas: string; dataFeeWei: string; maxFeeWei: string }> {
     let chainId: number;
     let tx: { from: string; to: string; data: string; value: bigint; gas?: bigint };
     if ('jobId' in q) {
@@ -688,8 +702,11 @@ export class WalletService {
       chainId = r.chainId;
       tx = { from: r.tx.from, to: r.tx.to, data: r.tx.data, value: BigInt(r.tx.value), ...(r.tx.gas ? { gas: BigInt(r.tx.gas) } : {}) };
     }
-    const f = await fillTx(this.rpcFor(chainId), tx);
-    return { chainId, gas: f.gas.toString(), maxFeePerGas: f.maxFeePerGas.toString(), maxPriorityFeePerGas: f.maxPriorityFeePerGas.toString(), maxFeeWei: (f.gas * f.maxFeePerGas).toString() };
+    const rpc = this.rpcFor(chainId);
+    const f = await fillTx(rpc, tx);
+    // OP Stack chains (Base): the data fee is part of the maximum the user approves (0 elsewhere).
+    const l1 = await dataFee(rpc, tx, f);
+    return { chainId, gas: f.gas.toString(), maxFeePerGas: f.maxFeePerGas.toString(), maxPriorityFeePerGas: f.maxPriorityFeePerGas.toString(), dataFeeWei: l1.toString(), maxFeeWei: (f.gas * f.maxFeePerGas + l1).toString() };
   }
 
   private async signLocal(jobId: string, maxFeeWei: bigint): Promise<{ txHash: string; duplicate?: boolean }> {
@@ -712,7 +729,7 @@ export class WalletService {
       const h = s.handoffs[jobId];
       if (h && (h.fetchedAt !== undefined || Object.keys(h.retiredFetched ?? {}).length)) throw new MessageError('conflict', 'this job was already opened for signing in the web app; finish or reject it there');
       if (!(await this.store.hasAccount(m.from))) throw new MessageError('invalid_payload', 'the sending address is not an account of this wallet');
-      if (!this.signChains().includes(m.chainId)) throw new MessageError('invalid_payload', `the wallet does not sign for chain ${m.chainId}`);
+      if (!this.jobChains().includes(m.chainId)) throw new MessageError('invalid_payload', `the wallet does not sign for chain ${m.chainId}`);
       let txHash: Hex;
       if (marker) {
         // A previous attempt signed this job; re-send exactly those bytes instead of signing again.

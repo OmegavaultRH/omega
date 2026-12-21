@@ -32,10 +32,11 @@ import { formatUnits, parseUnits } from '@omega/domain';
 import { OMEGA_TOKEN } from '@omega/domain/omegaToken';
 import { createActionTools } from './actions.ts';
 import { createAgentTools } from './agentTools.ts';
+import { createStrategyTools } from './strategyTools.ts';
 import type { KdfParams } from './agentSigner.ts';
 import { buildOmegaRouterSwap, checkTokenRisk, tokenRiskGate, type TokenRiskReport } from '@omega/security';
 
-export const OMEGA_MCP_VERSION = '0.2.0' as const;
+export const OMEGA_MCP_VERSION = '0.2.1' as const;
 export const CHAIN_ID = 4663;
 /** A built swap is valid for this long (the contract refuses more than 30 minutes). */
 export const SWAP_DEADLINE_SECONDS = 600n;
@@ -130,12 +131,13 @@ export function createTools(opts: CreateToolsOptions = {}) {
   const rc = sdk.readClient;
   const env = opts.env ?? process.env;
   let baseClient: ReturnType<typeof createReadClient> | undefined;
+  const readClientFor = (chainId: number) => {
+    if (chainId === CHAIN_ID) return rc;
+    baseClient ??= createReadClient(8453, { rpcUrl: opts.baseRpcUrl ?? env.OMEGA_BASE_RPC_URL ?? 'https://mainnet.base.org' });
+    return baseClient;
+  };
   const agent = createAgentTools({
-    clientFor: (chainId) => {
-      if (chainId === CHAIN_ID) return rc.client;
-      baseClient ??= createReadClient(8453, { rpcUrl: opts.baseRpcUrl ?? env.OMEGA_BASE_RPC_URL ?? 'https://mainnet.base.org' });
-      return baseClient.client;
-    },
+    clientFor: (chainId) => readClientFor(chainId).client,
     pinned: (chainId) => (chainId === CHAIN_ID ? pinnedTokens(chainId) : []),
     env,
     ...(opts.kdf ? { kdf: opts.kdf } : {}),
@@ -187,10 +189,12 @@ export function createTools(opts: CreateToolsOptions = {}) {
   });
 
   const actions = createActionTools(sdk, opts.fetchFn ? { fetchFn: opts.fetchFn } : {});
+  const strategies = createStrategyTools({ env, readClientFor });
   const api = {
     sdk,
     ...actions,
     ...agent,
+    ...strategies,
 
     /** With agentWallet: built for the agent wallet (it pays and receives), then wrapped in one execute from `account`, the agent key. */
     async bridgeBuild(i: Parameters<typeof actions.bridgeBuild>[0] & { agentWallet?: string }) {

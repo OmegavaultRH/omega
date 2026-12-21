@@ -59,7 +59,9 @@ OMEGA shows a transaction as **finalized** only after a finality check, not at s
   stablecoins). There is no fee-free direct route on Base.
 - Base fees include a small Ethereum data fee; OMEGA's network-fee estimate includes it.
 - Vaults on Base are activated in two steps from your wallet. See [Vaults vs wallet balances](vaults-vs-wallet-balances.md#vaults-on-base).
-- The browser extension and the Omega Wallet phone app do not offer Base yet.
+- The Omega Wallet phone app does not offer Base yet. Base in the browser extension (balances, receive, sends and swaps
+  through the Omega swap contract) is built and tested and arrives with a later extension release; version 0.1.4 does
+  not have it. See [Browser extension](browser-extension.md#base).
 
 ### Other networks
 

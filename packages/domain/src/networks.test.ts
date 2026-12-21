@@ -36,7 +36,8 @@ describe('network registry and capability matrix', () => {
       const on = withBuildConditions(c, { base_privacy_relayer: true });
       expect(on.state, op).toBe('live');
       expect(cellUsable(on, 'production'), op).toBe(true);
-      for (const cl of ['extension', 'mobile', 'sdk'] as const) expect(capabilityCell(cl, BASE, op).state).toBe('unsupported');
+      for (const cl of ['mobile', 'sdk'] as const) expect(capabilityCell(cl, BASE, op).state).toBe('unsupported');
+      expect(cellUsable(capabilityCell('extension', BASE, op), 'local'), op).toBe(false);
     }
     // A condition never promotes a cell that is not local.
     expect(withBuildConditions(capabilityCell('web', BASE, 'buy_omega'), { base_privacy_relayer: true }).state).toBe('unsupported');
@@ -52,7 +53,25 @@ describe('network registry and capability matrix', () => {
     expect(capabilityCell('web', BASE, 'swap').reason).toMatch(/0\.30%.*0\.10%/);
     expect(capabilityCell('web', BASE, 'swap').evidence).toContain('contracts/deployments/8453/omega.json');
     expect(capabilityCell('web', BASE, 'approval_management').state).toBe('planned');
-    for (const c of ['extension', 'mobile', 'sdk'] as const) expect(capabilityCell(c, BASE, 'swap').state).toBe('unsupported');
+    for (const c of ['mobile', 'sdk'] as const) expect(capabilityCell(c, BASE, 'swap').state).toBe('unsupported');
+  });
+
+  it('Base in the browser extension: balances, receive, sends, checks and swaps, capped like every extension cell until it is released', () => {
+    for (const op of ['discover', 'watch', 'receive', 'send', 'simulation', 'swap'] as const) {
+      const c = capabilityCell('extension', BASE, op);
+      // The extension is not released yet (feature registry): the same cap as its Robinhood Chain cells.
+      expect(c.state, op).toBe(capabilityCell('extension', ROBINHOOD, 'send').state === 'live' ? 'live' : 'local');
+      expect(c.evidence).toContain('apps/extension/e2e/baseFork.mjs');
+      expect(c.evidence).toContain('contracts/deployments/8453/omega.json');
+      expect(cellUsable(c, 'local'), op).toBe(true);
+    }
+    expect(capabilityCell('extension', BASE, 'swap').reason).toMatch(/Omega’s swap contract on Base/);
+    // Not wired in the extension: never usable, whatever the build.
+    for (const op of ['dapp_sessions', 'bridge', 'buy_omega', 'approval_management', 'vault_deposit', 'protected_withdrawal', 'recovery', 'private_receive', 'private_spend', 'private_swap'] as const) {
+      const c = capabilityCell('extension', BASE, op);
+      expect(['unsupported', 'planned'], op).toContain(c.state);
+      expect(cellUsable(c, 'local'), op).toBe(false);
+    }
   });
 
   it('offers vaults on Base in the web app (staged factory, two-step creation), in the web app only', () => {
@@ -61,7 +80,8 @@ describe('network registry and capability matrix', () => {
       expect(c.state, op).toBe('live');
       expect(cellUsable(c, 'production'), op).toBe(true);
       expect(c.evidence).toContain('apps/web/e2e/base-vault-fork.mjs');
-      for (const client of ['extension', 'mobile', 'sdk'] as const) expect(capabilityCell(client, BASE, op).state).toBe('unsupported');
+      for (const client of ['mobile', 'sdk'] as const) expect(capabilityCell(client, BASE, op).state).toBe('unsupported');
+      expect(cellUsable(capabilityCell('extension', BASE, op), 'local'), op).toBe(false);
     }
     expect(capabilityCell('web', BASE, 'vault_deposit').reason).toMatch(/two steps/);
     expect(capabilityCell('web', BASE, 'protected_withdrawal').reason).toMatch(/0\.10%/);
@@ -71,7 +91,9 @@ describe('network registry and capability matrix', () => {
     expect(offeredNetworks('web', 'production')).toEqual([ROBINHOOD, BASE]);
     for (const c of ['extension', 'mobile', 'sdk'] as const) expect(offeredNetworks(c, 'production')).toEqual([ROBINHOOD]);
     expect(offeredNetworks('web', 'local')).toEqual([ROBINHOOD, BASE, ARBITRUM, OPTIMISM, ETHEREUM]);
-    for (const c of ['extension', 'mobile', 'sdk'] as const) expect(offeredNetworks(c, 'local')).toEqual([ROBINHOOD]);
+    for (const c of ['mobile', 'sdk'] as const) expect(offeredNetworks(c, 'local')).toEqual([ROBINHOOD]);
+    // The extension offers Base in dev / e2e builds; in release builds once the extension is released.
+    expect(offeredNetworks('extension', 'local')).toEqual([ROBINHOOD, BASE]);
     expect(cellUsable({ state: 'paused', reason: 'x', restrictions: [], dependsOn: [], evidence: [], owner: 'engineering' }, 'local')).toBe(false);
   });
 

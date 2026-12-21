@@ -55,22 +55,22 @@ derived from the feature registry (`packages/domain/src/maturity.ts`). Remote co
 
 | Operation | web | extension | mobile | sdk |
 | --- | --- | --- | --- | --- |
-| discover | live (read_only) | unsupported | unsupported | unsupported |
-| watch | live (read_only) | unsupported | unsupported | unsupported |
-| receive | live (read_only) | unsupported | unsupported | unsupported |
-| send | live | unsupported | unsupported | unsupported |
+| discover | live (read_only) | local (read_only) | unsupported | unsupported |
+| watch | live (read_only) | local (read_only) | unsupported | unsupported |
+| receive | live (read_only) | local (read_only) | unsupported | unsupported |
+| send | live | local | unsupported | unsupported |
 | dapp_sessions | unsupported | unsupported | unsupported | unsupported |
-| simulation | live (read_only) | unsupported | unsupported | unsupported |
-| approval_management | planned | unsupported | unsupported | unsupported |
-| swap | live | unsupported | unsupported | unsupported |
+| simulation | live (read_only) | local (read_only) | unsupported | unsupported |
+| approval_management | planned | planned | unsupported | unsupported |
+| swap | live | local | unsupported | unsupported |
 | bridge | unsupported | unsupported | unsupported | unsupported |
 | buy_omega | unsupported | unsupported | unsupported | unsupported |
-| vault_deposit | live | unsupported | unsupported | unsupported |
-| protected_withdrawal | live | unsupported | unsupported | unsupported |
-| recovery | live | unsupported | unsupported | unsupported |
-| private_receive | unsupported | unsupported | unsupported | unsupported |
-| private_spend | unsupported | unsupported | unsupported | unsupported |
-| private_swap | unsupported | unsupported | unsupported | unsupported |
+| vault_deposit | live | planned | unsupported | unsupported |
+| protected_withdrawal | live | planned | unsupported | unsupported |
+| recovery | live | planned | unsupported | unsupported |
+| private_receive | local | planned | unsupported | unsupported |
+| private_spend | local | planned | unsupported | unsupported |
+| private_swap | local | planned | unsupported | unsupported |
 
 <details><summary>Reasons and evidence (web)</summary>
 
@@ -89,9 +89,9 @@ derived from the feature registry (`packages/domain/src/maturity.ts`). Remote co
 | vault_deposit | Quantum-resistant vaults on Base: the same vault as on Robinhood Chain, created in two steps from your wallet through Omega’s staged vault factory (Base limits the gas of one transaction). Deposits are plain sends to the vault address. | `apps/web/src/components/StagedCreate.tsx`, `apps/web/src/flows/writeGate.ts`, `packages/chain/src/stagedVault.ts`, `apps/web/e2e/base-vault-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/omega.json` |
 | protected_withdrawal | Protected withdrawals on Base: signed with your vault’s quantum-safe device key on this device, sent by your wallet. Omega fee 0.10%, paid to Omega’s Base fee address in the same review. | `apps/web/src/components/StagedCreate.tsx`, `apps/web/src/flows/writeGate.ts`, `packages/chain/src/stagedVault.ts`, `apps/web/e2e/base-vault-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/omega.json` |
 | recovery | Vault recovery on Base: your 24 words and the waiting time you chose, as on Robinhood Chain. | `apps/web/src/components/StagedCreate.tsx`, `apps/web/src/flows/writeGate.ts`, `packages/chain/src/stagedVault.ts`, `apps/web/e2e/base-vault-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/omega.json` |
-| private_receive | Private receive codes are available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
-| private_spend | Private sends are available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
-| private_swap | Private swaps are available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
+| private_receive | Private receive codes for the Base ETH and USDC privacy pools. Private addresses (ERC-5564) stay on Robinhood Chain. Opens on Base once Omega’s Base relayer is running. | `apps/web/src/pages/PrivacyShielded.tsx`, `apps/web/e2e/base-privacy-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/privacy.json` |
+| private_spend | Base privacy pools (ETH and USDC, classical and quantum): deposit (0.25% pool fee), private withdrawal and private send through the relayer or your own wallet, emergency exit. Opens on Base once Omega’s Base relayer is running. | `apps/web/src/pages/PrivacyShielded.tsx`, `apps/web/e2e/base-privacy-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/privacy.json` |
+| private_swap | Shielded swaps between the Base ETH and USDC pools, through Omega’s swap contract on Base, once its Uniswap router is switched on. Opens on Base once Omega’s Base relayer is running. | `apps/web/src/pages/PrivacyShielded.tsx`, `apps/web/e2e/base-privacy-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/privacy.json` |
 
 </details>
 

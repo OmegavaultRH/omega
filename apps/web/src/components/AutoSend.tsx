@@ -36,7 +36,8 @@ export const SENT_STATES: ReadonlySet<string> = new Set(['submitted', 'confirmin
 
 /** `quiet`: the caller draws its own progress; only problems (wrong network, mismatch) are shown here. */
 /** `last`: no later step follows, so the wallet may be switched back to where it was. */
-export function AutoSend({ jobId, kind, step, waiting = false, quiet = false, last = true, onStopped }: { jobId: string; kind: WriteKind; step: AutoStep; waiting?: boolean; quiet?: boolean; last?: boolean; onStopped: (message: string) => void }) {
+/** `agentWallet`: agent wallet writes name the wallet the page checked (writeGate agentWalletTxRule). */
+export function AutoSend({ jobId, kind, step, waiting = false, quiet = false, last = true, agentWallet, onStopped }: { jobId: string; kind: WriteKind; step: AutoStep; waiting?: boolean; quiet?: boolean; last?: boolean; agentWallet?: string; onStopped: (message: string) => void }) {
   const s = useSettings();
   const w = useWallet();
   const all = useJobs();
@@ -47,7 +48,7 @@ export function AutoSend({ jobId, kind, step, waiting = false, quiet = false, la
   const st = rec?.job.state;
   // Vault transactions on Base carry an explicit gas limit below the network cap (the write gate checks it).
   const tx = withVaultGas(kind, step.tx);
-  const gate = evaluateWrite({ kind, environment: s.environment, txChainId: step.tx.chainId, wallet: { connected: w.status === 'connected', chainId: w.chainId }, liveAck: true, tx });
+  const gate = evaluateWrite({ kind, environment: s.environment, txChainId: step.tx.chainId, wallet: { connected: w.status === 'connected', chainId: w.chainId }, liveAck: true, tx, ...(agentWallet ? { agentWallet } : {}) });
   const checksOk = step.checks.every((c) => c.ok);
   const block = gate.allowed ? null : gate.block;
   // Wrong network (e.g. a bridge from Ethereum while the wallet is on Robinhood Chain): ask the wallet to switch by

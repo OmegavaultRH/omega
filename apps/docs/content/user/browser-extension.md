@@ -33,6 +33,22 @@ The extension puts OMEGA beside every site you use, without the website.
 You can also keep using your own wallet: the extension can hand a reviewed transaction to the OMEGA web app, where
 your wallet signs it.
 
+## Base
+
+Base (chain 8453) is coming to the extension: it is built and tested on a copy of Base with Omega's deployed Base
+contracts, and arrives with a later release. Version 0.1.4 does not have it. Once it is in your version:
+
+- Choose **Base** in the network list (tap your account on Home) or in Settings.
+- You see your ETH, USDC and WETH on Base, receive on the same address, send, and swap. Swaps on Base always go
+  through the Omega swap contract on Base and pay the Omega fee shown (0.30%; 0.10% between stablecoins).
+- Every Base transaction is checked before you sign: a test run, the gas, and Base's small Ethereum data fee, which is
+  part of the maximum network fee you approve. OMEGA never signs above that maximum.
+- Base transactions are signed with the built-in wallet. Sites you connect to the extension stay on Robinhood Chain.
+- The bridge, vaults, privacy pools and HoodLock stay on Robinhood Chain in the extension; their screens say so and
+  switch you back in one tap. Vaults on Base are in the [web app](vaults-vs-wallet-balances.md#vaults-on-base).
+
+See [Supported networks and wallets](supported-networks-and-wallets.md).
+
 ## Install
 
 Download the files from the

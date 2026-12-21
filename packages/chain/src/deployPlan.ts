@@ -474,6 +474,7 @@ export const ADDON_DEPLOYMENT_FILES: Readonly<Record<string, string>> = {
   rewards: 'rewards.json',
   vaultfactory: 'vaultfactory.json',
   agentwallet: 'agentwallet.json',
+  agentwalletv2: 'agentwalletv2.json',
   // plan.mjs --remote on a chain whose omega.json already holds other Omega contracts (Ethereum: the fee contracts of
   // deploy/ethereum.config.json): the remote core goes to omega-core.json (config chain.coreRecord).
   'remote-core': 'omega-core.json',

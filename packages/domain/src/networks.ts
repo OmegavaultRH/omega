@@ -174,6 +174,40 @@ const BASE_WEB: Record<Capability, CapabilityCell> = {
   private_swap: basePrivacy('Shielded swaps between the Base ETH and USDC pools, through Omega’s swap contract on Base, once its Uniswap router is switched on.'),
 };
 
+/**
+ * Base, browser extension. Balances, watch, receive, sends, pre-sign checks and swaps through Omega's swap contract on
+ * Base, signed by the extension's own wallet after the same review as on Robinhood Chain (the review job, the reviewed
+ * digest, the maximum network fee including Base's data fee, Base's 2^24 per-transaction gas cap). Fork-tested against
+ * the deployed Base contracts (apps/extension/e2e/baseFork.mjs). Like every extension cell, `live` only once the
+ * extension itself is released (feature `extension`); until then `local`, so release builds do not offer Base yet and
+ * dev / e2e builds do. Websites connected to the extension stay on Robinhood Chain (dapp_sessions unsupported on Base).
+ */
+const BASE_EXTENSION_EVIDENCE = ['apps/extension/src/shared/baseNetwork.ts', 'apps/extension/src/background/wallet.ts', 'apps/extension/src/test/base.test.ts', 'apps/extension/e2e/baseFork.mjs', BASE_DEPLOYMENT];
+function baseExtensionCell(op: Capability): CapabilityCell {
+  const wired: Partial<Record<Capability, { reason: string; restrictions?: CapabilityCell['restrictions']; dependsOn?: readonly Capability[]; evidence?: readonly string[] }>> = {
+    discover: { reason: 'Base balances (ETH, USDC, WETH), read from the Base RPC.', restrictions: ['read_only'] },
+    watch: { reason: 'Viewing an address on Base, read-only.', restrictions: ['read_only'] },
+    receive: { reason: 'Receiving on Base: the same address as on Robinhood Chain, shown with the network named.', restrictions: ['read_only'] },
+    send: { reason: 'Sending ETH, USDC and WETH on Base, signed in the extension’s wallet after the same review as on Robinhood Chain (test run, gas and Base’s data fee).', dependsOn: ['simulation'] },
+    simulation: { reason: 'Base transactions are test-run against the Base RPC before you sign (eth_call, gas estimate and the OP Stack data fee).', restrictions: ['read_only'] },
+    swap: { reason: 'Swaps on Base run only through Omega’s swap contract on Base (Omega fee 0.30%, 0.10% between stablecoins), signed in the extension’s wallet after the same review as on Robinhood Chain. Approvals are exact-amount only.', dependsOn: ['simulation'] },
+  };
+  const w = wired[op];
+  if (!w) {
+    if (op === 'buy_omega') return cell('unsupported', '$OMEGA exists on Robinhood Chain only. There is no $OMEGA on Base, and Omega will not create one.', []);
+    if (op === 'dapp_sessions') return cell('unsupported', 'Websites connected to the extension stay on Robinhood Chain; connecting apps on Base is not offered yet.', []);
+    if (op === 'bridge') return cell('unsupported', 'Bridging from Base is not offered in the extension.', []);
+    if (op === 'approval_management') return cell('planned', 'Checking token permissions on Base is planned.', []);
+    return cell('planned', `${capabilityLabel(op)} on Base: offered in the web app, planned in the extension.`, ['docs/multichain/checkpoint.md']);
+  }
+  const rel = getFeature(CLIENT_FEATURE.extension);
+  const evidence = [...BASE_EXTENSION_EVIDENCE, `feature:${CLIENT_FEATURE.extension}`];
+  if (rel.availability !== 'Live') return cell('local', `${w.reason} The browser extension is not released yet.`, evidence, w.restrictions ?? [], w.dependsOn ?? []);
+  return cell('live', w.reason, evidence, w.restrictions ?? [], w.dependsOn ?? []);
+}
+const CAPABILITY_LABEL: Partial<Record<Capability, string>> = { vault_deposit: 'Quantum-resistant vaults', protected_withdrawal: 'Protected withdrawals', recovery: 'Vault recovery', private_receive: 'Private receive codes', private_spend: 'Private sends', private_swap: 'Private swaps' };
+const capabilityLabel = (op: Capability) => CAPABILITY_LABEL[op] ?? op;
+
 /** The cell as this build offers it: a `local` cell whose liveWhen condition holds here is `live`. */
 export function withBuildConditions(c: CapabilityCell, conditions: BuildConditions): CapabilityCell {
   return c.state === 'local' && c.liveWhen && conditions[c.liveWhen] ? { ...c, state: 'live' } : c;
@@ -221,6 +255,7 @@ const UNSUPPORTED_CLIENT = (n: NetworkInfo, client: Client) => cell('unsupported
 export function capabilityCell(client: Client, network: NetworkInfo, op: Capability): CapabilityCell {
   if (network.home) return robinhoodCell(client, op);
   if (network.id === BASE.id && client === 'web') return BASE_WEB[op];
+  if (network.id === BASE.id && client === 'extension') return baseExtensionCell(op);
   const next = client === 'web' ? NEXT_WEB[network.id] : undefined;
   if (next) return next[op];
   return UNSUPPORTED_CLIENT(network, client);

@@ -4,6 +4,9 @@
 // DeployOmegaAgentWalletFactory (one contract creation, no arguments) → VerifyOmegaAgentWalletFactory. Chain-agnostic:
 // the config's chainId picks the chain (4663 Robinhood Chain, 8453 Base with --rpc https://mainnet.base.org). Modelled
 // on plan-vaultfactory.mjs, without a core deployment input (the factory depends on nothing).
+// Version 2 (config "factory": "OmegaAgentWalletFactoryV2", deploy/agentwalletv2.<chainId>.config.json): the same flow
+// with DeployOmegaAgentWalletFactoryV2 → VerifyOmegaAgentWalletFactoryV2, phase `agentwalletv2` (deployments file
+// agentwalletv2.json, key agentWalletFactoryV2). The v1 factory is not touched.
 import { mkdirSync, readFileSync, rmSync, writeFileSync, mkdtempSync, cpSync, existsSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -12,19 +15,34 @@ import path from 'node:path';
 import { getAddress } from '../../../packages/chain/node_modules/viem/_esm/index.js';
 import { DEPLOY_PLAN_FORMAT, computePlanHash, describeStep, predictCreateAddress, validatePlan } from '../../../packages/chain/src/deployPlan.ts';
 
-const RSCRIPTS = { deploy: 'script/deploy/DeployOmegaAgentWalletFactory.s.sol', verify: 'script/deploy/VerifyOmegaAgentWalletFactory.s.sol' };
+const VARIANTS = {
+  OmegaAgentWalletFactory: {
+    phase: 'agentwallet',
+    scripts: { deploy: 'script/deploy/DeployOmegaAgentWalletFactory.s.sol', verify: 'script/deploy/VerifyOmegaAgentWalletFactory.s.sol' },
+    title: 'Add the Omega agent wallet factory (agent accounts with owner-set spend caps; no owner, no admin)',
+  },
+  OmegaAgentWalletFactoryV2: {
+    phase: 'agentwalletv2',
+    scripts: { deploy: 'script/deploy/DeployOmegaAgentWalletFactoryV2.s.sol', verify: 'script/deploy/VerifyOmegaAgentWalletFactoryV2.s.sol' },
+    title: 'Add the Omega agent wallet factory v2 (rolling spend limits, owner-approved requests above the caps; no owner, no admin)',
+  },
+};
 
 export async function generateAgentWallet(o, h) {
   const { CONTRACTS, SCRIPTS, TIME_SHIFT, Fork, rpc, log, sha256, lc, isAddr, codeOf, broadcastPhase, verifyReads, matchArtifact, codeEntry, mergeReads, safeActionsFrom, buildLabels, treeHash, FORGE } = h;
   const cfgPath = path.resolve(o.config);
   const cfgRaw = readFileSync(cfgPath);
   const cfg = JSON.parse(cfgRaw);
+  const variant = VARIANTS[cfg.factory ?? 'OmegaAgentWalletFactory'];
+  if (!variant) throw new Error(`config.factory ${cfg.factory} is not one of ${Object.keys(VARIANTS).join(', ')}`);
+  const RSCRIPTS = variant.scripts;
+  const PHASE = variant.phase;
   if (!isAddr(o.deployer)) throw new Error('--deployer must be an address');
   const deployer = getAddress(o.deployer);
   if (lc(cfg.deployer) !== lc(deployer)) throw new Error(`--deployer ${deployer} differs from config.deployer ${cfg.deployer}: the script refuses any other sender`);
 
   const t0 = Date.now();
-  const tmpRel = `deployments/.plan-agentwallet-tmp-${process.pid}-${randomBytes(3).toString('hex')}`;
+  const tmpRel = `deployments/.plan-${PHASE}-tmp-${process.pid}-${randomBytes(3).toString('hex')}`;
   const tmpAbs = path.join(CONTRACTS, tmpRel);
   const sys = mkdtempSync(path.join(os.tmpdir(), 'omega-plan-agentwallet-'));
   const tmp = { broadcast: path.join(sys, 'broadcast'), cache: path.join(sys, 'cache') };
@@ -57,8 +75,8 @@ export async function generateAgentWallet(o, h) {
       await rpc(url, 'anvil_setBalance', [deployer, '0x' + (10n ** 20n).toString(16)]);
       adjustments.push('deployer balance on the LOCAL fork set to 100 ETH so the scripts can run (real balance: generation.deployerBalanceWei); the page checks the real balance');
     }
-    const cfgRel = `${tmpRel}/agentwallet.config.json`;
-    const depRel = `${tmpRel}/agentwallet.json`;
+    const cfgRel = `${tmpRel}/${PHASE}.config.json`;
+    const depRel = `${tmpRel}/${PHASE}.json`;
     writeFileSync(path.join(CONTRACTS, cfgRel), JSON.stringify({ ...cfg, output: depRel }, null, 2));
     const env = {};
 
@@ -70,7 +88,7 @@ export async function generateAgentWallet(o, h) {
         for (const a of t.additionalContracts ?? []) created.add(lc(a.address));
       }
       const deploymentAfter = JSON.parse(readFileSync(path.join(CONTRACTS, depRel), 'utf8'));
-      log(`  agentwallet: ${r.broadcast.transactions.length} transactions`);
+      log(`  ${PHASE}: ${r.broadcast.transactions.length} transactions`);
       const verify = await verifyReads(fork, tmp, cfgRel, depRel, created, RSCRIPTS.verify, env);
       log(`  verify: ${verify.passed} PASS, ${verify.checks.reduce((n, c) => n + c.reads.length, 0)} reads`);
       const codes = {};
@@ -123,7 +141,7 @@ export async function generateAgentWallet(o, h) {
       gasTotal += gasUsed;
       const step = {
         index: i,
-        phase: 'agentwallet',
+        phase: PHASE,
         nonce,
         kind: isCreate ? 'create' : 'call',
         from: deployer,
@@ -147,12 +165,12 @@ export async function generateAgentWallet(o, h) {
     }
     const roles = Object.fromEntries(Object.entries(cfg.roles).filter(([k, v]) => !k.startsWith('_') && isAddr(v)).map(([k, v]) => [k, getAddress(v)]));
     const phase = {
-      id: 'agentwallet',
-      title: 'Add the Omega agent wallet factory (agent accounts with owner-set spend caps; no owner, no admin)',
+      id: PHASE,
+      title: variant.title,
       script: RSCRIPTS.deploy,
       configSha256: sha256(cfgRaw),
       steps,
-      verification: { script: RSCRIPTS.verify, checks: mergeReads(A.verify.checks, B.verify.checks, 'agentwallet'), forkPassed: A.verify.passed, forkFailed: A.verify.failed },
+      verification: { script: RSCRIPTS.verify, checks: mergeReads(A.verify.checks, B.verify.checks, PHASE), forkPassed: A.verify.passed, forkFailed: A.verify.failed },
       notes: A.logs.filter((l) => /^(NOTE|WARNING|SKIPPED)/.test(l)),
       deploymentAfter: A.deploymentAfter,
       safeActions: safeActionsFrom(A.logs, roles, labels, deployer),

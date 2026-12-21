@@ -26,7 +26,8 @@
 //   node script/deploy/plan.mjs --vaultfactory --config deploy/vaultfactory.config.json --deployer 0x... --core-deployment <file>
 //                                                        second vault factory ADD-ON plan (plan-vaultfactory.mjs)
 //   node script/deploy/plan.mjs --agentwallet --config deploy/agentwallet.4663.config.json --deployer 0x... [--rpc <url>]
-//                                                        agent wallet factory ADD-ON plan (plan-agentwallet.mjs; 4663 or 8453)
+//                                                        agent wallet factory ADD-ON plan (plan-agentwallet.mjs; 4663 or 8453;
+//                                                        deploy/agentwalletv2.<chainId>.config.json: the v2 factory)
 //   node script/deploy/plan.mjs --relayfee --config deploy/relayfee.config.json --deployer 0x... --core-deployment <file>
 //                                                        Relay fee wrapper ADD-ON plan (plan-relayfee.mjs)
 //   node script/deploy/plan.mjs --swaprouter --config deploy/swaprouter.config.json --deployer 0x... --core-deployment <file>
@@ -847,7 +848,7 @@ if (flag('--agentwallet')) {
     { config: acfg, deployer: opt('--deployer'), rpc: rpcUrl, forkBlock: opt('--fork-block') ? Number(opt('--fork-block')) : undefined },
     { CONTRACTS, SCRIPTS, TIME_SHIFT, Fork, rpc, log, sha256, lc, isAddr, codeOf, broadcastPhase, verifyReads, matchArtifact, codeEntry, mergeReads, safeActionsFrom, buildLabels, treeHash, forgeEnv, run, FORGE },
   );
-  const out = path.resolve(opt('--out') ?? path.join(CONTRACTS, 'deployments/plans', `plan-agentwallet-${plan.chainId}-${plan.deployer.slice(0, 10)}-${plan.startNonce}.json`));
+  const out = path.resolve(opt('--out') ?? path.join(CONTRACTS, 'deployments/plans', `plan-${plan.phases[0].id}-${plan.chainId}-${plan.deployer.slice(0, 10)}-${plan.startNonce}.json`));
   mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(plan, null, 2) + '\n');
   console.log(`wrote ${out}`);

@@ -3,7 +3,8 @@
  * grouped like a phone's settings).
  */
 import { useState } from 'react';
-import { getChain } from '@omega/chain';
+import { getReadableChain } from '@omega/chain';
+import { BASE_CHAIN_ID } from '../../shared/baseNetwork.ts';
 import { useApp } from '../lib/state.tsx';
 import { Maturity, ScreenHeader, useNav } from '../parts.tsx';
 import { Cell, Group, Segmented } from '../kit.tsx';
@@ -20,7 +21,9 @@ export function Pay({ initial = 'send' }: { initial?: Dir }) {
   const [dir, setDir] = useState<Dir>(initial);
   const [sm, setSm] = useState<SendMode>('normal');
   const [rm, setRm] = useState<RecvMode>('address');
-  const chain = getChain(s.profile.chainId);
+  const chain = getReadableChain(s.profile.chainId);
+  // Base: plain sends and the normal address only (private sends and receive codes are Robinhood Chain features here).
+  const plainOnly = s.profile.chainId === BASE_CHAIN_ID;
   return (
     <div className="x-screen" data-testid="pay">
       <ScreenHeader title={dir === 'send' ? 'Send' : 'Receive'} kicker={`${chain?.name ?? 'Network'} · ${s.profile.chainId}`} />
@@ -28,17 +31,17 @@ export function Pay({ initial = 'send' }: { initial?: Dir }) {
       <div style={{ height: 10 }} />
       {dir === 'send' ? (
         <>
-          <Segmented label="How to send" value={sm} onChange={setSm} options={[['normal', 'To an address'], ['private', 'Privately']]} testId="pay-send-mode" />
+          {plainOnly ? null : <Segmented label="How to send" value={sm} onChange={setSm} options={[['normal', 'To an address'], ['private', 'Privately']]} testId="pay-send-mode" />}
           <p className="x-fine" style={{ margin: '8px 4px 0' }}>
-            {sm === 'normal' ? 'A normal payment. Everyone can see who sent what to whom.' : 'To a private address (st:eth:…) or a receive code. People can see a payment happened, not who got it.'}
+            {plainOnly || sm === 'normal' ? 'A normal payment. Everyone can see who sent what to whom.' : 'To a private address (st:eth:…) or a receive code. People can see a payment happened, not who got it.'}
           </p>
-          {sm === 'normal' ? <Send embedded /> : <PrivacySend />}
+          {plainOnly || sm === 'normal' ? <Send embedded /> : <PrivacySend />}
         </>
       ) : (
         <>
-          <Segmented label="How to receive" value={rm} onChange={setRm} options={[['address', 'My address'], ['private', 'Privately']]} testId="pay-recv-mode" />
+          {plainOnly ? null : <Segmented label="How to receive" value={rm} onChange={setRm} options={[['address', 'My address'], ['private', 'Privately']]} testId="pay-recv-mode" />}
           <div style={{ height: 12 }} />
-          {rm === 'address' ? <Receive embedded /> : <PrivacyReceive compact={false} />}
+          {plainOnly || rm === 'address' ? <Receive embedded /> : <PrivacyReceive compact={false} />}
         </>
       )}
     </div>

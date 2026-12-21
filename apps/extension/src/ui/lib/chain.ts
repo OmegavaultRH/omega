@@ -2,14 +2,19 @@
  * Read-only chain access from extension pages (CORS-enabled public RPC; no host permission needed).
  * Every result carries block, provider and observedAt so the UI can print source and freshness.
  */
-import { checkHopsTwap, createReadClient, createHoodLockAdapter, getChain, getNativeBalance, quoteUniswapV3ExactIn, summarizeTwap, readErc20Balance, buildExactInputSingleTx, UNISWAP_V3_DEPLOYMENTS, type FeeTier, type ReadClient } from '@omega/chain';
+import { checkHopsTwap, createReadClient, estimateFees, opStackDataFee, createHoodLockAdapter, getChain, getReadableChain, getNativeBalance, quoteUniswapV3ExactIn, summarizeTwap, readErc20Balance, buildExactInputSingleTx, UNISWAP_V3_DEPLOYMENTS, type FeeTier, type ReadClient } from '@omega/chain';
 import { scanAllowances, type AllowanceScan } from '@omega/security';
+import { formatEther } from 'viem';
 import { omegaToken, type Quote } from '@omega/domain';
+import { BASE_CHAIN_ID, BASE_TOKENS, gasCapFor, rpcUrlFor } from '../../shared/baseNetwork.ts';
 
 const clients = new Map<number, ReadClient>();
+const BUILD_CFG: { baseRpcUrl?: string } = typeof __OMEGA_BUILD__ !== 'undefined' ? __OMEGA_BUILD__ : {};
 export function rc(chainId: number): ReadClient {
   let c = clients.get(chainId);
-  if (!c) clients.set(chainId, (c = createReadClient(chainId, { timeoutMs: 12_000, retryCount: 1 })));
+  // Base: the build's dedicated provider when configured, else the public endpoint (src/shared/baseNetwork.ts).
+  const rpcUrl = chainId === BASE_CHAIN_ID ? rpcUrlFor(chainId, BUILD_CFG) : undefined;
+  if (!c) clients.set(chainId, (c = createReadClient(chainId, { timeoutMs: 12_000, retryCount: 1, ...(rpcUrl ? { rpcUrl } : {}) })));
   return c;
 }
 
@@ -24,6 +29,8 @@ export interface TokenDef {
 }
 
 export function tokensFor(chainId: number): TokenDef[] {
+  // Base: ETH, USDC and WETH, the same list as the web app (src/shared/baseNetwork.ts BASE_TOKENS).
+  if (chainId === BASE_CHAIN_ID) return [{ id: `${chainId}:native`, symbol: 'ETH', name: 'Ether', decimals: 18, address: 'native', evidence: 'Base native asset (docs.base.org)' }, ...BASE_TOKENS.map((t) => ({ id: `${chainId}:${t.address}`, symbol: t.symbol, name: t.name, decimals: t.decimals, address: t.address, evidence: t.evidence }))];
   const ch = getChain(chainId);
   if (!ch) return [];
   const out: TokenDef[] = [{ id: `${chainId}:native`, symbol: ch.nativeCurrency.symbol, name: ch.nativeCurrency.name, decimals: ch.nativeCurrency.decimals, address: 'native', evidence: 'native' }];
@@ -82,6 +89,11 @@ export function swapTx(chainId: number, quote: Quote, fee: FeeTier) {
 }
 
 export const swapSupported = (chainId: number) => !!UNISWAP_V3_DEPLOYMENTS[chainId];
+/**
+ * Networks where a swap runs only through Omega's swap contract (no plain Uniswap route, no website hand-off): Base,
+ * like the web app (apps/web/src/flows/anyToken.ts). Robinhood Chain keeps its direct Uniswap fallback.
+ */
+export const omegaOnlySwaps = (chainId: number) => chainId === BASE_CHAIN_ID;
 
 export async function ownedLocks(chainId: number, owner: `0x${string}`) {
   const c = rc(chainId);
@@ -99,4 +111,42 @@ export async function allowances(chainId: number, owner: `0x${string}`, blocksBa
 export async function latestBlock(chainId: number) {
   const c = rc(chainId);
   return { block: await c.client.getBlockNumber(), provider: c.provider, observedAt: Date.now() };
+}
+
+export interface PreSignCheck {
+  /** "Test run worked (eth_call at block N)". */
+  simulation: string;
+  /** Network fee estimate text, with the data fee on OP Stack chains (Base). */
+  feeNetwork: string;
+  gas: bigint;
+  dataFee: bigint;
+}
+
+/**
+ * Pre-sign checks for a transaction built here (Base sends and approvals; same as the web app's Base send checks:
+ * apps/web/src/flows/send.ts sendFee): a test run with eth_call, the gas estimate (refused above the network's
+ * per-transaction cap, Base 2^24) and, on OP Stack chains, the data fee from the GasPriceOracle. Read-only; throws
+ * a plain sentence when the transaction would fail.
+ */
+export async function preSignCheck(chainId: number, from: `0x${string}`, tx: { to: `0x${string}`; data: `0x${string}`; value: bigint }): Promise<PreSignCheck> {
+  const c = rc(chainId);
+  const block = await c.client.getBlockNumber();
+  try {
+    await c.client.call({ account: from, to: tx.to, data: tx.data, value: tx.value, blockNumber: block });
+  } catch (e) {
+    throw new Error(`The test run failed, so nothing was prepared: ${e instanceof Error ? e.message.split('\n')[0]!.slice(0, 160) : String(e)}`);
+  }
+  const [gas, fees, dataFee] = await Promise.all([c.client.estimateGas({ account: from, to: tx.to, data: tx.data, value: tx.value }), estimateFees(c), opStackDataFee(c, from, tx)]);
+  const cap = gasCapFor(chainId, 30_000_000n);
+  if (gas > cap) throw new Error(`This transaction needs ${gas} gas, more than ${getReadableChain(chainId)?.name ?? 'this network'} allows in one transaction (${cap}). Nothing was prepared.`);
+  const exec = ((gas * 12n) / 10n) * fees.maxFeePerGas;
+  const l1 = (dataFee * 12n) / 10n;
+  // Rounded UP to 8 decimals (a ceiling stays a ceiling).
+  const eth = (v: bigint) => `${formatEther(((v + 9_999_999_999n) / 10_000_000_000n) * 10_000_000_000n)} ETH`;
+  return {
+    simulation: `Test run worked (eth_call at block ${block}, ${c.provider}) · gas ${gas}`,
+    feeNetwork: `≤ ${eth(exec + l1)}${dataFee > 0n ? ` (includes about ${eth(l1)} data fee for posting to Ethereum)` : ''} · set exactly when you sign`,
+    gas,
+    dataFee,
+  };
 }

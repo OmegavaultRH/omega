@@ -62,6 +62,16 @@ Off by default. With `OMEGA_AGENT_SIGNER=1` and `OMEGA_AGENT_PASSPHRASE` (12+ ch
 | `omega_agent_key_create` | Generates the agent's key on this machine, encrypted at rest (keystore v3, scrypt, file mode 600, `~/.omega-agent/keystore` or `OMEGA_AGENT_KEYSTORE_DIR`). Returns only the address |
 | `omega_agent_execute` | Signs and sends ONE `execute` transaction to an Omega agent wallet that lists the key as an active agent, after the policy, cap and simulation checks. Signs nothing else |
 
+With the signer on, five more tools let the agent run strategies and pay for APIs from its agent wallet:
+
+| Tool | What it does |
+| --- | --- |
+| `omega_strategy_create` | DCA, limit order or rebalance (ETH / USDC on Base, ETH / USDG / OMEGA on 4663) run by this server while it runs; every run is checked against the caps and simulated before it is signed, and recorded before it is sent so a restart never sends it twice |
+| `omega_strategy_list` / `omega_strategy_status` / `omega_strategy_cancel` | Progress, the last runs with hashes and refusals; stop one |
+| `omega_pay_request` | Fetches an https URL; on a 402 with x402 requirements (USDC on Base) pays an owner-allowlisted payee with a direct USDC transfer, within `maxAmount` and the caps, and retries with the transaction hash as proof. APIs that accept only signed authorizations (EIP-3009) will not accept it |
+
+State: `~/.omega-agent/strategies.json` (or `OMEGA_AGENT_STRATEGY_FILE`), mode 600, no keys.
+
 A stolen key file and passphrase give exactly the agent's on-chain rights: allowed calls, up to the remaining caps,
 until the key expires or the owner revokes it or pauses the wallet. Set `OMEGA_AGENT_WALLET_FACTORY_<chainId>` only
 before the factory is in the deployments file; `OMEGA_BASE_RPC_URL` picks the Base RPC.
@@ -94,6 +104,21 @@ const q = await omega.swapQuote({ tokenIn: 'ETH', tokenOut: 'OMEGA', amount: '0.
 const b = await omega.swapBuild({ account: '0xYourAgentWallet', tokenIn: 'ETH', tokenOut: 'OMEGA', amount: '0.01' });
 // b.transactions: sign and send them in order with the agent's wallet
 ```
+
+## Hosted server
+
+The same tools are served over MCP Streamable HTTP at `https://mcp.omegavault.tech/mcp` (once deployed), for MCP
+clients that connect to remote servers: add it as a remote server with that URL, no authentication. The hosted
+server offers only the read and unsigned-build tools: never `omega_agent_key_create` or `omega_agent_execute`, and it
+holds no key. To run your own, embed `createOmegaMcpServer({ hosted: true })` behind an HTTP transport; the OMEGA
+deployment is `services/mcp-http` in the repository.
+
+## Tool definitions
+
+`OMEGA_TOOL_DEFINITIONS` is the table the server registers from: each tool's name, title, description, zod input
+shape, hints, `kind` (`read`, `build` or `sign`) and handler. `omegaToolDefinitions({ signer })` filters it and
+`UNSIGNED_TOOL_NAMES` lists the tools that never sign. For agent frameworks (AI SDK, LangChain.js) use
+[@omegavaultrh/agent-tools](https://www.npmjs.com/package/@omegavaultrh/agent-tools), built on this table.
 
 ## License
 

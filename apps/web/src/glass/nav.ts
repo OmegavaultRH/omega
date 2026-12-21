@@ -36,6 +36,7 @@ export const NAV: readonly NavGroup[] = [
     title: 'Protect',
     items: [
       { to: '/vaults', label: 'Vaults', icon: 'vault', hint: 'Your protected safe, keys and backup' },
+      { to: '/agents', label: 'Agents', icon: 'wallet', hint: 'Wallets your AI agents can use, with limits you set' },
       { to: '/security', label: 'Security', icon: 'security', hint: 'Who can spend your tokens' },
     ],
   },

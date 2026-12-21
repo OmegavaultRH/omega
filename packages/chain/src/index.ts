@@ -32,3 +32,5 @@ export * from './xchain.ts';
 export * from './txErrors.ts';
 export * from './opStack.ts';
 export * from './stagedVault.ts';
+export * from './agentWallet.ts';
+export * from './agentWalletV2.ts';

@@ -28,6 +28,7 @@ import { startPrivacyFork, privacyForkTests, PRIVACY_FORK_ACCOUNTS } from './pri
 import { multichainTests, baseForkTests } from './multichain.mjs';
 import { baseSwapForkTests } from './base-swap-fork.mjs';
 import { baseVaultForkTests } from './base-vault-fork.mjs';
+import { agentsForkTests } from './agents-fork.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // OMEGA_WEB_E2E_PORT / OMEGA_WEB_E2E_OUTDIR let the suite run next to a running `vite preview` of apps/web/dist on 3200
@@ -1380,6 +1381,8 @@ Object.assign(tests, multichainTests({ ctx, connect, expect, BASE, USER, SHOTS, 
 Object.assign(tests, baseSwapForkTests({ ctx, expect, SHOTS, noShots, procs, tmp: TMP, port: Number(process.env.OMEGA_WEB_E2E_BASESWAP_PORT ?? PORT + 3) }));
 // Vaults on Base on a LOCAL fork of Base against the real deployed staged factory (e2e/base-vault-fork.mjs): own fork, build and preview.
 Object.assign(tests, baseVaultForkTests({ ctx, expect, SHOTS, noShots, procs, tmp: TMP, port: Number(process.env.OMEGA_WEB_E2E_BASEVAULT_PORT ?? PORT + 4), results }));
+// Agent wallets (/agents) on LOCAL forks against the real deployed agent wallet factories (e2e/agents-fork.mjs): own forks, build and preview.
+Object.assign(tests, agentsForkTests({ ctx, expect, SHOTS, noShots, procs, tmp: TMP, port: Number(process.env.OMEGA_WEB_E2E_AGENTS_PORT ?? PORT + 5), results }));
 // Deployed-contract tests (e2e/exec-tests.mjs) run against the fork build; they get the helpers they need.
 for (const [name, fn] of Object.entries(execTests)) tests[name] = (browser) => fn(browser, { ctx, connect, fork: execFork, base: EXEC_BASE, results, noShots, shots: SHOTS, tallShot, tmp: TMP });
 

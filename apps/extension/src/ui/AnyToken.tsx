@@ -7,7 +7,7 @@
  */
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import { Sheet, VerificationBadge } from '@omega/design';
-import { getChain, TOKEN_META_ISSUE_TEXT } from '@omega/chain';
+import { getReadableChain, TOKEN_META_ISSUE_TEXT } from '@omega/chain';
 import type { TokenRiskReport } from '@omega/security';
 import { useLive } from './lib/state.tsx';
 import { TokenMark, TokenTag } from './tokens.tsx';
@@ -69,7 +69,7 @@ export function AnyTokenField({ label, tokens, value, onChange, chainId, noNativ
       ) : null}
       {t ? <OmegaCopyNote t={t} /> : null}
       {open ? (
-        <Sheet open onClose={() => setOpen(false)} title={`${label} asset`} kicker={`${getChain(chainId)?.name ?? ''} · any token, checked before you swap`}>
+        <Sheet open onClose={() => setOpen(false)} title={`${label} asset`} kicker={`${getReadableChain(chainId)?.name ?? ''} · any token, checked before you swap`}>
           <Picker
             chainId={chainId}
             known={tokens}

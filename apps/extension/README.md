@@ -12,8 +12,33 @@ signs only what the user approved in an Omega window: sends (ETH and tokens), sw
 node e2e/run.mjs                 # Chromium: the whole product (live 4663 reads; OMEGA_FORK_RPC=<anvil fork> to read from a fork)
 node e2e/fork.mjs                # Chromium on an anvil fork of 4663: import a test key, swap ETH→USDG and USDG→ETH through
                                  # the Omega swap router, send ETH and USDG, $LOCK search, dApp connect + decoded approval, lock
+node e2e/baseFork.mjs            # Chromium on an anvil fork of Base (8453) with the REAL deployed Omega contracts: choose
+                                 # Base, Base balances, receive, swap ETH→USDC and USDC→ETH through the deployed swap
+                                 # router (0.30% to the Base payments sink), send ETH and USDC; every gas limit ≤ 2^24
 node e2e/firefox.mjs             # real Firefox (Marionette)
 ```
+
+## Base (8453)
+
+Choose **Base** in the network sheet (tap the account on Home) or in Settings. On Base the extension shows ETH, USDC and
+WETH balances, receives, sends and swaps through Omega's swap contract on Base (`OmegaSwapRouter`
+`0x8d8C…46C3`, Omega fee 0.30%, 0.10% between stablecoins; no plain Uniswap route), signed in the built-in wallet after
+the usual review. Sends get a test run (eth_call), a gas estimate and Base's data fee before the review; the sign sheet's
+maximum network fee includes the data fee (read from the GasPriceOracle), and the worker refuses to sign above it. No
+Base transaction is signed with a gas limit above 2^24 (16,777,216). Websites and WalletConnect apps stay on Robinhood
+Chain; Base jobs are not handed to the website. Bridge, vaults, privacy, HoodLock and permission checks say they are not
+on Base and offer to switch back.
+
+What a build offers comes from the capability matrix (`packages/domain/src/networks.ts`, client `extension`): dev and
+e2e builds show Base; release builds show it once the extension's Base cells are `live` (they follow the extension's
+own release state, like its Robinhood Chain cells). Code: `src/shared/baseNetwork.ts`, `src/shared/walletRpc.ts`
+(gas cap, data fee), `src/background/wallet.ts` (`jobChains`), `src/ui/lib/networks.ts`; tests:
+`src/test/base.test.ts`, `e2e/baseFork.mjs`.
+
+Base RPC: the public `https://mainnet.base.org`, or a dedicated provider URL given at build time as
+`OMEGA_EXT_BASE_RPC_URL` (or the web app's `VITE_OMEGA_BASE_RPC_URL`), from the environment or an untracked
+`apps/extension/.env*` file. It is used only when it is https on `base-mainnet.g.alchemy.com` (`src/shared/csp.ts`
+`baseRpcOverride`); the key is never committed.
 
 ## Install (unpacked)
 

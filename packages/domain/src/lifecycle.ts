@@ -99,6 +99,8 @@ export const JOB_KINDS = [
   'hoodlock_withdraw',
   'hoodlock_extend',
   'reward_claim',
+  /** Omega agent wallet, owner side: create, deposit, withdraw, caps, agents, recipients, pause (apps/web /agents). */
+  'agent_wallet',
 ] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 

@@ -1,11 +1,11 @@
 /**
- * Swap through the live Omega swap contract (OmegaSwapRouter, 4663) from the extension: an exact-amount approval job
+ * Swap through the live Omega swap contract (OmegaSwapRouter on Robinhood Chain 4663 and on Base 8453) from the extension: an exact-amount approval job
  * first when the allowance is short, otherwise the swap job. The calldata is built and checked independently by the
  * shared builder (@omega/security buildOmegaRouterSwap), simulated with eth_call, and then goes through the normal
  * review → sign sheet (Omega wallet in the extension, or the website handoff). Approvals are exact-amount only.
  */
 import { getAddress, keccak256 } from 'viem';
-import { buildExactApprovalTx, formatBps, getChain, readErc20Allowance } from '@omega/chain';
+import { buildExactApprovalTx, formatBps, getReadableChain, readErc20Allowance } from '@omega/chain';
 import { analyzeTransaction, buildOmegaRouterSwap } from '@omega/security';
 import { omegaSwapStatus, type AnyRoute } from './anyToken.ts';
 import { rc, type TokenDef } from './chain.ts';
@@ -35,7 +35,7 @@ export async function prepareOmegaSwap(chainId: number, owner: `0x${string}`, tI
   const nowS = BigInt(Math.floor(Date.now() / 1000));
   const built = buildOmegaRouterSwap({ chainId, adapter, account: owner, route, tokenIn: tIn.address === 'native' ? 'native' : tIn.address, tokenOut: tOut.address === 'native' ? 'native' : tOut.address, amountIn, feeBps: route.feeBps, deadline: nowS + DEADLINE_S, nowSeconds: nowS });
   if (!built.ok) return { ok: false, reason: `Our independent check stopped this swap: ${built.checks.filter((x) => !x.ok).map((x) => x.label).join('; ')}.` };
-  const chainName = `${getChain(chainId)?.name ?? chainId} · ${chainId}`;
+  const chainName = `${getReadableChain(chainId)?.name ?? chainId} · ${chainId}`;
   const assetId = `${chainId}:${tIn.address === 'native' ? 'native' : tIn.address.toLowerCase()}`;
   const amountText = `${fmt(amountIn, tIn.decimals, 8)} ${tIn.symbol}`;
   const now = Date.now();

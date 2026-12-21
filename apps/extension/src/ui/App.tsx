@@ -10,6 +10,8 @@ import { GlassBackdrop } from '@omega/design/glass';
 import { Home } from './screens/Home.tsx';
 import { Onboarding } from './screens/Onboarding.tsx';
 import { openSideView, SIDE_VIEW_LABEL } from './lib/compat.ts';
+import { blockedOnChain } from './lib/networks.ts';
+import { NotOnNetwork } from './NotOnNetwork.tsx';
 
 // Home and onboarding load with the popup; every other screen is a separate chunk fetched on first visit (and
 // prefetched when the browser is idle) so the popup's cold start only parses what the first screen needs.
@@ -319,7 +321,7 @@ function Shell({ surface }: { surface: Surface }) {
   const viewKey = `${route.name}/${route.param ?? ''}/${stack.length}`;
   const screen = (r: Route) => (
     <div key={viewKey} className={`g-view g-nav-${reduced ? 'none' : dir}`}>
-      {renderRoute(r)}
+      {blockedOnChain(r.name, snap.profile.chainId) ? <NotOnNetwork route={r.name} chainId={snap.profile.chainId} /> : renderRoute(r)}
     </div>
   );
 

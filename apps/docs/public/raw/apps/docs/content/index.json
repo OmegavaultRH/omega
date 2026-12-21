@@ -179,6 +179,14 @@
           "order": 21,
           "summary": "Omega Wallet, OMEGA's self-custody wallet for iPhone and Android. Being prepared for the App Store and Google Play.",
           "status": "Launching soon"
+        },
+        {
+          "slug": "user/agent-wallets",
+          "file": "user/agent-wallets.md",
+          "title": "Agent wallets",
+          "order": 22,
+          "summary": "Give an AI agent its own wallet with spending limits you set, and manage it from the Agents page.",
+          "status": "Live"
         }
       ]
     },

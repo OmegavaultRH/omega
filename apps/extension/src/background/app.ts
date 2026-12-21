@@ -2,6 +2,7 @@
  * The background "app": one instance per service-worker lifetime. It holds no state that matters across a
  * restart — everything is read from chrome.storage on each request — so a killed worker resumes exactly where it was.
  */
+import { BASE_CHAIN_ID, baseSelectable } from '../shared/baseNetwork.ts';
 import { redact } from '@omega/crypto';
 import { getAddress } from 'viem';
 import type { ExtEnv, MessageSender } from '../platform/ext.ts';
@@ -217,7 +218,8 @@ export class BackgroundApp {
         return this.snapshot();
       case 'chain.select': {
         const { chainId } = p as PayloadOf<'chain.select'>;
-        if (![4663, 46630].includes(chainId)) throw new MessageError('invalid_payload', 'unsupported chain');
+        // Base only where this build offers it (capability matrix, src/shared/baseNetwork.ts).
+        if (![4663, 46630, ...(baseSelectable(this.env.build.flavour) ? [BASE_CHAIN_ID] : [])].includes(chainId)) throw new MessageError('invalid_payload', 'unsupported chain');
         await this.local.update(KEYS.profile, ProfileSchema, (cur) => ({ next: { ...cur, chainId }, result: undefined }));
         return this.snapshot();
       }

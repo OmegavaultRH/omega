@@ -31,7 +31,7 @@ import {
 } from '@omega/chain';
 import { checkTokenRisk, type TokenRiskReport } from '@omega/security';
 import { VERIFIED_TOKENS } from '@omega/tokens/list';
-import { rc, tokensFor, type TokenDef } from './chain.ts';
+import { omegaOnlySwaps, rc, tokensFor, type TokenDef } from './chain.ts';
 
 export const ANY_TEXT = {
   quoteOnly: 'This route needs the Omega swap contract, which is launching soon.',
@@ -40,6 +40,8 @@ export const ANY_TEXT = {
   feeChanging: 'The Omega fee is changing right now. Refresh the price in a moment.',
   notAnAddress: 'That is not a token address. A token address starts with 0x and has 40 letters and numbers after it.',
   notAToken: 'There is no token at this address.',
+  baseNotDeployed: 'Swaps on Base open once Omega’s swap contract is deployed on Base. Until then there is no price and nothing can be swapped here.',
+  baseOmegaOnly: 'On Base, swaps run only through the Omega swap contract. It is not open yet, so this route can’t run.',
 } as const;
 
 /** A token in the picker. `checked` = one of the chain registry tokens (ETH, WETH, USDG). */
@@ -116,7 +118,8 @@ export function mergeTokens(...lists: (readonly AnyTokenDef[])[]): AnyTokenDef[]
   return lists.flat().filter((t) => (seen.has(t.id) ? false : (seen.add(t.id), true)));
 }
 
-export const needsCheck = (t: AnyTokenDef | TokenDef) => t.address !== 'native' && !isKnownToken(4663, t.address);
+/** A token that still needs the risk check: not native and not a registry token of ITS network (id `chainId:address`). */
+export const needsCheck = (t: AnyTokenDef | TokenDef) => t.address !== 'native' && !isKnownToken(Number(t.id.split(':')[0]) || 4663, t.address);
 
 export const riskReport = (chainId: number, address: string): Promise<TokenRiskReport> => checkTokenRisk(rc(chainId), address);
 
@@ -209,7 +212,10 @@ export function plainAmount(raw: bigint, decimals: number): string {
  */
 export async function anyRoute(chainId: number, tIn: TokenDef, tOut: TokenDef, amountIn: bigint, slippageBps: number): Promise<AnyRoute> {
   const d = UNISWAP_V3_DEPLOYMENTS[chainId];
-  if (!d) throw new Error('Swaps only work on Robinhood Chain (4663).');
+  if (!d) throw new Error('Swaps only work on Robinhood Chain (4663) and Base (8453).');
+  // Base: Omega routes only (same rule as the web app). No contract, no price; contract not open, no route.
+  const omegaOnly = omegaOnlySwaps(chainId);
+  if (omegaOnly && !universalAdapterFor(chainId)) throw new Error(ANY_TEXT.baseNotDeployed);
   const a = (t: TokenDef) => (t.address === 'native' ? d.weth : t.address);
   const c = rc(chainId);
   // Deployed but not open yet (venues still in their public wait): behave as before the deployment, no Omega fee.
@@ -224,7 +230,7 @@ export async function anyRoute(chainId: number, tIn: TokenDef, tOut: TokenDef, a
   const r = await quoteAnyTokenRoute(c, { tokenIn: a(tIn), tokenOut: a(tOut), amountIn, slippageBps, feeBps });
   const check = adapter ? await checkUniversalRoute(c, adapter, r, a(tIn), a(tOut), r.blockNumber) : null;
   if (check && check.feeBps !== feeBps) throw new Error(ANY_TEXT.feeChanging);
-  const reason = priceOnly(r, check, status.opensAt);
+  const reason = omegaOnly && !adapter ? `${ANY_TEXT.baseOmegaOnly}${status.opensAt ? ` ${omegaOpensText(status.opensAt)}` : ''}` : priceOnly(r, check, status.opensAt);
   const mode: SwapMode = reason ? 'quote_only' : adapter ? 'omega' : 'direct';
   const feeTok = [tIn, tOut, ...registryTokens(chainId)].find((t) => a(t).toLowerCase() === r.feeToken.toLowerCase());
   const sym = feeTok ? (feeTok.address === 'native' ? 'ETH' : feeTok.symbol) : shortAddr(r.feeToken);

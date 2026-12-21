@@ -3,6 +3,8 @@
  * The endpoint must answer eth_chainId with the expected chain before anything is sent (a swapped endpoint can never
  * receive a signed transaction for another chain). Writes are never retried automatically.
  */
+import { encodeFunctionData, decodeFunctionResult, parseAbi, serializeTransaction, type Hex } from 'viem';
+import { gasCapFor, hasDataFee } from './baseNetwork.ts';
 import { MessageError } from './messages.ts';
 
 export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
@@ -60,7 +62,11 @@ export const MAX_TIP_WEI = 10_000_000_000n;
 /** Base-fee ceiling (10,000 gwei). Ethereum's all-time peaks were a few thousand gwei. */
 export const MAX_BASE_FEE_WEI = 10_000_000_000_000n;
 
-/** Nonce ('pending'), gas (estimate +20 %, or the caller's limit if given), EIP-1559 fees (2×base + tip). */
+/**
+ * Nonce ('pending'), gas (estimate +20 %, or the caller's limit if given), EIP-1559 fees (2×base + tip).
+ * Gas never exceeds the chain's per-transaction cap (Base: 2^24, src/shared/baseNetwork.ts): +20 % headroom above the cap
+ * is lowered to the cap; a transaction whose estimate (or given limit) is above the cap is refused.
+ */
 export async function fillTx(rpc: WalletRpc, tx: { from: string; to: string; data: string; value: bigint; gas?: bigint }): Promise<FilledTx> {
   const hexv = `0x${tx.value.toString(16)}`;
   const [nonceHex, block, tipHex] = await Promise.all([
@@ -68,6 +74,7 @@ export async function fillTx(rpc: WalletRpc, tx: { from: string; to: string; dat
     rpc.call<{ baseFeePerGas?: string } | null>('eth_getBlockByNumber', ['latest', false]),
     rpc.call<string>('eth_maxPriorityFeePerGas', []).catch(() => '0x3b9aca00'),
   ]);
+  const cap = gasCapFor(rpc.chainId, MAX_GAS);
   let gas = tx.gas;
   if (gas === undefined) {
     let est: string;
@@ -77,9 +84,12 @@ export async function fillTx(rpc: WalletRpc, tx: { from: string; to: string; dat
       if (e instanceof RpcError) throw new MessageError('conflict', `this transaction would fail: ${e.message}`);
       throw e;
     }
-    gas = (BigInt(est) * 12n) / 10n;
+    const e = BigInt(est);
+    if (e > cap) throw new MessageError('conflict', `this transaction needs ${e} gas, more than this network allows in one transaction (${cap}); nothing was sent`);
+    gas = (e * 12n) / 10n;
+    if (gas > cap) gas = cap;
   }
-  if (gas <= 0n || gas > MAX_GAS) throw new MessageError('invalid_payload', 'gas limit out of range');
+  if (gas <= 0n || gas > cap) throw new MessageError('invalid_payload', 'gas limit out of range');
   if (!block?.baseFeePerGas) throw new MessageError('unavailable', 'this network did not report an EIP-1559 base fee');
   const base = BigInt(block.baseFeePerGas);
   // The fee is filled after the user approved to/value/data and is not part of what they reviewed, so a lying or
@@ -89,4 +99,30 @@ export async function fillTx(rpc: WalletRpc, tx: { from: string; to: string; dat
   const tipRaw = BigInt(tipHex);
   const tip = tipRaw < 0n ? 0n : tipRaw > MAX_TIP_WEI ? MAX_TIP_WEI : tipRaw;
   return { chainId: rpc.chainId, nonce: Number(BigInt(nonceHex)), gas, maxPriorityFeePerGas: tip, maxFeePerGas: base * 2n + tip };
+}
+
+/** GasPriceOracle predeploy, the same address on every OP Stack chain (packages/chain/src/opStack.ts). */
+export const GAS_PRICE_ORACLE = '0x420000000000000000000000000000000000000F' as const;
+const GPO_ABI = parseAbi(['function getL1Fee(bytes) view returns (uint256)']);
+/** Ceiling for a plausible data fee (0.05 ETH). A reply above it is a broken or lying endpoint: refuse. */
+export const MAX_DATA_FEE_WEI = 50_000_000_000_000_000n;
+
+/**
+ * The OP Stack data fee (Base) of exactly this filled transaction: the protocol charges it on top of gas × price, for
+ * posting the transaction to Ethereum. Read from the GasPriceOracle with the unsigned serialized transaction, the same
+ * way viem's estimateL1Fee does. 0 on chains without one.
+ */
+export async function dataFee(rpc: WalletRpc, tx: { to: string; data: string; value: bigint }, f: FilledTx): Promise<bigint> {
+  if (!hasDataFee(rpc.chainId)) return 0n;
+  const serialized = serializeTransaction({ type: 'eip1559', chainId: rpc.chainId, nonce: f.nonce, to: tx.to as Hex, data: tx.data as Hex, value: tx.value, gas: f.gas, maxFeePerGas: f.maxFeePerGas, maxPriorityFeePerGas: f.maxPriorityFeePerGas });
+  let out: string;
+  try {
+    out = await rpc.call<string>('eth_call', [{ to: GAS_PRICE_ORACLE, data: encodeFunctionData({ abi: GPO_ABI, functionName: 'getL1Fee', args: [serialized] }) }, 'latest']);
+  } catch (e) {
+    if (e instanceof RpcError) throw new MessageError('unavailable', `could not read this network's data fee (${e.message}); nothing was sent`);
+    throw e;
+  }
+  const fee = decodeFunctionResult({ abi: GPO_ABI, functionName: 'getL1Fee', data: out as Hex });
+  if (fee > MAX_DATA_FEE_WEI) throw new MessageError('unavailable', 'the network reported an implausible data fee; nothing was sent');
+  return fee;
 }

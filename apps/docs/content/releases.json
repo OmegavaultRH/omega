@@ -1,4 +1,6 @@
 {
   "sdkOnNpm": true,
-  "mcpOnNpm": true
+  "mcpOnNpm": true,
+  "mcpHosted": false,
+  "agentToolsOnNpm": false
 }

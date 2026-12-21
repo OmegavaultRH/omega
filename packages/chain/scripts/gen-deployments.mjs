@@ -81,14 +81,15 @@ if (existsSync(file)) {
   const REWARDS_KEYS = new Set(['eligibilityAdapter']);
   const VAULTFACTORY_KEYS = new Set(['vaultFactoryV2', 'vaultFactoryVerifier']);
   const AGENTWALLET_KEYS = new Set(['agentWalletFactory']);
+  const AGENTWALLETV2_KEYS = new Set(['agentWalletFactoryV2']);
   const XCHAIN_CORE_COPIES = { xchainFeeConfig: 'feeConfig', xchainFeeSink: 'bridgeFeeSink', l1XChainFeeConfig: 'l1FeeConfig', l1XChainFeeSink: 'l1FeeForwarder', relayFeeConfig: 'feeConfig', relayFeeSink: 'bridgeFeeSink', swapRouterFeeSink: 'paymentsFeeSink', vaultFactoryVerifier: 'mldsaVerifier' };
-  const ADDON_KEYS = { 'xchain.json': XCHAIN_KEYS, 'relayfee.json': RELAYFEE_KEYS, 'swaprouter.json': SWAPROUTER_KEYS, 'economics.json': ECONOMICS_KEYS, 'rewards.json': REWARDS_KEYS, 'vaultfactory.json': VAULTFACTORY_KEYS, 'agentwallet.json': AGENTWALLET_KEYS };
+  const ADDON_KEYS = { 'xchain.json': XCHAIN_KEYS, 'relayfee.json': RELAYFEE_KEYS, 'swaprouter.json': SWAPROUTER_KEYS, 'economics.json': ECONOMICS_KEYS, 'rewards.json': REWARDS_KEYS, 'vaultfactory.json': VAULTFACTORY_KEYS, 'agentwallet.json': AGENTWALLET_KEYS, 'agentwalletv2.json': AGENTWALLETV2_KEYS };
   const ownKey = (name, k) => (ADDON_KEYS[name] ? ADDON_KEYS[name].has(k) : !Object.values(ADDON_KEYS).some((set) => set.has(k)));
   const fail = (msg) => {
     console.error(msg);
     process.exit(1);
   };
-  for (const name of ['xchain.json', 'privacy.json', 'relayfee.json', 'swaprouter.json', 'economics.json', 'rewards.json', 'vaultfactory.json', 'agentwallet.json']) {
+  for (const name of ['xchain.json', 'privacy.json', 'relayfee.json', 'swaprouter.json', 'economics.json', 'rewards.json', 'vaultfactory.json', 'agentwallet.json', 'agentwalletv2.json']) {
     const addOn = path.join(path.dirname(file), name);
     if (!existsSync(addOn)) continue;
     const a = DeploymentsFileSchema.safeParse(JSON.parse(readFileSync(addOn, 'utf8')));

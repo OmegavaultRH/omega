@@ -1,0 +1,59 @@
+{
+  "//": "Build for the npm package: ESM JavaScript and .d.ts in dist/. Workspace dependencies resolve to their built dist (scripts/sdk/build.mjs builds in dependency order).",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "sourceMap": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@omega/chain": [
+        "../chain/dist/index.d.ts"
+      ],
+      "@omega/chain/*": [
+        "../chain/dist/*.d.ts"
+      ],
+      "@omega/crypto": [
+        "../crypto/dist/index.d.ts"
+      ],
+      "@omega/crypto/*": [
+        "../crypto/dist/*.d.ts"
+      ],
+      "@omega/domain": [
+        "../domain/dist/index.d.ts"
+      ],
+      "@omega/domain/*": [
+        "../domain/dist/*.d.ts"
+      ],
+      "@omega/security": [
+        "../security/dist/index.d.ts"
+      ],
+      "@omega/security/*": [
+        "../security/dist/*.d.ts"
+      ],
+      "@omega/sdk": [
+        "../sdk/dist/index.d.ts"
+      ],
+      "@omega/sdk/*": [
+        "../sdk/dist/*.d.ts"
+      ],
+      "@omega/mcp": [
+        "../mcp/dist/index.d.ts"
+      ],
+      "@omega/mcp/*": [
+        "../mcp/dist/*.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
+  ]
+}

@@ -13,13 +13,14 @@ the Railway project `omega`, from `railway list` or the dashboard).
 | `monitoring` | always on, **internal** (private network only) | `monitoring/` | `/data` (its own index + incidents) | **none, never** |
 | `relayer` | web, always on | `relayer/` | `/data` (replay store) | `relay.omegavault.tech` |
 | `relayer-base` | web, always on: the Base (8453) relay + ASP, not created yet | `relayer/` (same build) | `/data` | `relay-base.omegavault.tech` |
+| `mcp-http` | web, always on: the hosted MCP server (read and unsigned-build tools only), not created yet | `mcp-http/` | none | `mcp.omegavault.tech` |
 
 Railway volumes belong to one service, so `settlement` and `monitoring` each keep their own index of the chain on
 their own volume. That is deliberate: settlement recomputes every reward root from data the API did not produce and
 compares it with `/v1/epochs` (`SETTLEMENT_API_URL`), and monitoring can watch through a different RPC provider.
 
 Env templates (placeholders only): `env/api.env.example`, `env/settlement.env.example`, `env/monitoring.env.example`,
-`env/relayer.env.example`, `env/relayer-base.env.example`.
+`env/relayer.env.example`, `env/relayer-base.env.example`, `env/mcp-http.env.example`.
 
 ## How an upload is built
 
@@ -296,6 +297,41 @@ and redeploy the web app: that one variable turns the Base privacy capability ce
 (the host header already allows the origin). Run the client-IP edge test above against `relay-base.omegavault.tech`
 first, as for `relay`. Extra refusal on Base: `gas_cap_above_chain_limit` (`RELAYER_MAX_GAS_PER_TX` above Base's
 16,777,216 per-transaction limit).
+
+## Hosted MCP server (`mcp-http`, mcp.omegavault.tech)
+
+**Status: not created yet (founder action).** `services/mcp-http` serves the same tools as `@omegavaultrh/mcp` over
+MCP Streamable HTTP at `https://mcp.omegavault.tech/mcp`, for MCP clients that connect to remote servers. It offers
+**only the read and unsigned-build tools**: the two signing tools of the local server (`omega_agent_key_create`,
+`omega_agent_execute`) are never registered, the tools it calls refuse them, and the service refuses to start if any
+agent signer variable is set. It holds no key and no secret (unless `OMEGA_RPC_URL` is a keyed RPC URL), and needs no
+volume. Stateless (no sessions), so more replicas are possible later; each keeps its own rate-limit buckets.
+
+Bounds (`env/mcp-http.env.example`): 128 KiB request bodies (413), one JSON-RPC message per request (batches 400),
+per-client token bucket with tool calls costing 4 (429 + `Retry-After`), 64 requests and 16 tool calls in flight
+(503), 30 s per tool call, header and request timeouts, Host allowlist (421; `/health` answers any host), no CORS
+unless `MCP_CORS_ORIGINS` names https origins (a browser `Origin` that is not listed gets 403). The access log holds
+route, status, duration, request id, the JSON-RPC method and the tool name, never bodies, arguments, results,
+addresses or user agents. Red-team tests: `services/mcp-http/src/redteam.test.ts`.
+
+```sh
+P="-p $RAILWAY_PROJECT_ID -e production"
+railway add --service mcp-http $P
+railway service link mcp-http $P
+railway variable set --service mcp-http --skip-deploys $P \
+  MCP_ALLOWED_HOSTS=mcp.omegavault.tech MCP_MAX_BODY_BYTES=131072 MCP_RATE_LIMIT_RPS=2 MCP_RATE_LIMIT_BURST=60 \
+  MCP_TOOL_CALL_COST=4 MCP_MAX_IN_FLIGHT=64 MCP_MAX_TOOL_CALLS_IN_FLIGHT=16 MCP_TOOL_TIMEOUT_MS=30000
+# optional, from the founder's machine: a keyed Robinhood Chain RPC (a secret)
+# pbpaste | railway variable set --service mcp-http --stdin OMEGA_RPC_URL $P
+D=$(infra/railway/stage.sh mcp-http) && railway up "$D" --path-as-root --service mcp-http --detach -m "hosted mcp" $P
+railway domain mcp.omegavault.tech --service mcp-http $P   # DNS: CNAME mcp → the domain it prints
+curl -s https://mcp.omegavault.tech/health                    # {"status":"ok","version":"0.2.1","tools":18}
+```
+
+Check with any MCP client that supports remote servers (URL `https://mcp.omegavault.tech/mcp`, no authentication):
+it must list 18 tools and no `omega_agent_*` signing tool. Then run the client-IP edge test above against
+`mcp.omegavault.tech` (the same `X-Real-IP` probe) and only after it passes set `MCP_CLIENT_IP_HEADER=x-real-ip`;
+until then every client shares the edge's rate-limit bucket.
 
 ## Ceremony (not needed: do not create this service)
 

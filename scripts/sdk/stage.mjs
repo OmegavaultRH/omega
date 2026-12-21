@@ -81,6 +81,7 @@ function manifest(dir, src, versions) {
     files: rest.files,
     dependencies: Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b))),
     ...(rest.peerDependencies ? { peerDependencies: rest.peerDependencies } : {}),
+    ...(rest.peerDependenciesMeta ? { peerDependenciesMeta: rest.peerDependenciesMeta } : {}),
     publishConfig: { access: access ?? 'public' },
   };
 }

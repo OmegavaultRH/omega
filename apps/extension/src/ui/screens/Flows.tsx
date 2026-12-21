@@ -2,12 +2,13 @@ import { OmegaMark } from '@omega/design/glass';
 import { useFeeCap } from '../lib/fee.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { Address, AmountInput, Button, Field, QR, Receipt, Row, RuledList, Stamp, TxReview, type MaterialChange } from '@omega/design';
-import { buildExactApprovalTx, readErc20Allowance, canDeliverEth, universalAdapterFor, twapWarningText, type TwapCheck, ARBSYS_ADDRESS, ARBSYS_ABI, buildCanonicalWithdrawEthViaOmega, buildDepositEth, buildL1DepositEthViaOmega, buildPublicSendViaOmega, feeDeadline, omegaFeeLine, quoteEthRetryableGas, resolveOmegaFee, canonicalBridgeDeployment, confirmPeriodSeconds, explorerAddressUrl, explorerTxUrl, getChain, getReadableChain, observeDeposit, observeWithdrawalClaim, parentAccountHasCode, type BuiltCall, type CanonicalBridgeDeployment, type DepositObservation, type FeeTier, type WithdrawalClaimObservation } from '@omega/chain';
+import { buildExactApprovalTx, readErc20Allowance, canDeliverEth, universalAdapterFor, twapWarningText, type TwapCheck, ARBSYS_ADDRESS, ARBSYS_ABI, buildCanonicalWithdrawEthViaOmega, buildDepositEth, buildL1DepositEthViaOmega, buildPublicSendViaOmega, feeDeadline, omegaFeeLine, quoteEthRetryableGas, resolveOmegaFee, canonicalBridgeDeployment, confirmPeriodSeconds, explorerAddressUrl, explorerTxUrl, getReadableChain, observeDeposit, observeWithdrawalClaim, parentAccountHasCode, type BuiltCall, type CanonicalBridgeDeployment, type DepositObservation, type FeeTier, type WithdrawalClaimObservation } from '@omega/chain';
 import { assetId, materialDigest, type Asset, type Job } from '@omega/domain';
 import { encodeFunctionData, getAddress, isAddress, keccak256, type Hex } from 'viem';
 import { useApp, useLive, useNow, shortErr } from '../lib/state.tsx';
 import { rc } from '../lib/chain.ts';
-import { liveQuote, readBalances, swapSupported, swapTx, tokensFor, type TokenDef } from '../lib/chain.ts';
+import { liveQuote, omegaOnlySwaps, preSignCheck, readBalances, swapSupported, swapTx, tokensFor, type TokenDef } from '../lib/chain.ts';
+import { BASE_CHAIN_ID } from '../../shared/baseNetwork.ts';
 import { ClientError, newId, send } from '../lib/client.ts';
 import { DEMO } from '../lib/demo.ts';
 import { DemoBand, ExtLink, Maturity, Note, ScreenHeader, Section, Source, fmt, stateWord, useNav } from '../parts.tsx';
@@ -101,7 +102,8 @@ export function Swap({ outAddress }: { outAddress?: string } = {}) {
   const [swapStatus] = useLive(universalAdapterFor(chainId) ? `swapstatus:${chainId}` : null, () => omegaSwapStatus(chainId));
   const omegaOpen = swapStatus.status === 'ok' && swapStatus.data.open;
   const opensAt = swapStatus.status === 'ok' ? swapStatus.data.opensAt : null;
-  const anyMode = !!tIn && !!tOut && (needsCheck(tIn) || needsCheck(tOut) || omegaOpen);
+  // Base: always the Omega route (no plain Uniswap path, no website hand-off), like the web app.
+  const anyMode = !!tIn && !!tOut && (omegaOnlySwaps(chainId) || needsCheck(tIn) || needsCheck(tOut) || omegaOpen);
   // Plain ETH out only through the Omega swap router (swapToEth); straight on Uniswap the extension asks for WETH.
   const ethOutOk = omegaOpen && canDeliverEth(chainId);
   const pairOk = !!tIn && !!tOut && !!amountRaw && swapSupported(chainId) && tIn.id !== tOut.id && (tOut.address !== 'native' || (ethOutOk && tIn.address !== 'native'));
@@ -324,7 +326,7 @@ function swapDisplay(q: any, tIn: TokenDef, tOut: TokenDef, fee: number, chainId
     balanceChange: `−${fmt(q.amountIn, tIn.decimals, 6)} ${tIn.symbol}; +≥${fmt(q.minimumReceived, tOut.decimals, 6)} ${tOut.symbol}`,
     quotedAt: `block ${block} · ${provider}`,
     privacy: 'Public: everyone can see this swap',
-    chain: `${getChain(chainId)?.name ?? chainId} · ${chainId}`,
+    chain: `${getReadableChain(chainId)?.name ?? chainId} · ${chainId}`,
   };
 }
 
@@ -549,6 +551,7 @@ function SignSheet({ open, onClose, job, handoff, onWebsite, err }: { open: bool
   const s = snap!;
   const w = s.wallet;
   const own = !!w?.accounts.some((a) => a.address.toLowerCase() === job.material.from.toLowerCase());
+  const onBase = job.material.chainId === BASE_CHAIN_ID;
   const [mode, setMode] = useState<'pick' | 'wallet' | 'web'>('pick');
   const [busy, setBusy] = useState(false);
   const [werr, setWerr] = useState<string | null>(null);
@@ -603,11 +606,11 @@ function SignSheet({ open, onClose, job, handoff, onWebsite, err }: { open: bool
             </span>
             <Icon name="chevron" size={14} />
           </button>
-          <button type="button" className={`g-opt ${!own ? 'g-opt--ink' : ''}`} disabled={!s.handoffAvailable} onClick={() => { setMode('web'); onWebsite(); }} data-testid="sign-web">
+          <button type="button" className={`g-opt ${!own ? 'g-opt--ink' : ''}`} disabled={!s.handoffAvailable || onBase} onClick={() => { setMode('web'); onWebsite(); }} data-testid="sign-web">
             <span className="g-opt__ic"><Icon name="globe" /></span>
             <span>
               <b>My other wallet</b>
-              <small>{s.handoffAvailable ? 'Opens the Omega website. Sign there with the wallet you use (MetaMask, Rabby, …). The result comes back here.' : HANDOFF_OFF_TEXT}</small>
+              <small>{onBase ? 'Not for Base yet: Base transactions are signed with the Omega wallet here.' : s.handoffAvailable ? 'Opens the Omega website. Sign there with the wallet you use (MetaMask, Rabby, …). The result comes back here.' : HANDOFF_OFF_TEXT}</small>
             </span>
             <Icon name="chevron" size={14} />
           </button>
@@ -627,7 +630,7 @@ function SignSheet({ open, onClose, job, handoff, onWebsite, err }: { open: bool
                   <Row
                     label="Network fee"
                     value={fee.status === 'ok' ? <b data-testid="sign-fee">At most {fmt(fee.capWei!, 18, 8)} {sym}</b> : fee.status === 'error' ? <span>Couldn't get the fee: {fee.error} <button type="button" className="om-linkbtn" onClick={fee.reload}>Try again</button></span> : 'Checking the network…'}
-                    hint="Usually much less. Omega won't sign if fees rise above this."
+                    hint={fee.dataFeeWei ? `Includes ${getReadableChain(job.material.chainId)?.name ?? 'this network'}’s data fee (${fee.dataFeeWei < 10_000_000_000n ? `under 0.00000001 ${sym}` : `about ${fmt(fee.dataFeeWei, 18, 8)} ${sym} at most`}). Usually much less. Omega won't sign if fees rise above this.` : "Usually much less. Omega won't sign if fees rise above this."}
                     data={false}
                   />
                 </RuledList>
@@ -722,8 +725,10 @@ export function Send({ embedded }: { embedded?: boolean } = {}) {
       const sym = asset.symbol;
       const dec = asset.decimals;
       // Omega fee on a plain send (PUBLIC_SEND, starts at 0): a direct transfer unless the live rate is above 0.
-      const f = await resolveOmegaFee(rc(chainId), 'PUBLIC_SEND');
-      const line = omegaFeeLine({ product: 'PUBLIC_SEND', amount: raw, bps: f.bps, deployed: f.deployed, format: (x) => `${fmt(x, dec, 8)} ${sym}` });
+      // Base: always a plain transfer with no Omega fee (same as the web app).
+      const onBase = chainId === BASE_CHAIN_ID;
+      const f = onBase ? { bps: 0, deployed: false, charger: undefined as `0x${string}` | undefined } : await resolveOmegaFee(rc(chainId), 'PUBLIC_SEND');
+      const line = onBase ? { charged: false, text: 'None (a plain transfer on Base)', net: raw } : omegaFeeLine({ product: 'PUBLIC_SEND', amount: raw, bps: f.bps, deployed: f.deployed, format: (x) => `${fmt(x, dec, 8)} ${sym}` });
       if (line.charged && !f.charger) throw new Error('The Omega send contract is not known on this network, so this send cannot run.');
       if (line.charged && !isNative) {
         // Token send with an Omega fee: the send contract pulls the token, so it needs an exact permission first.
@@ -753,13 +758,15 @@ export function Send({ embedded }: { embedded?: boolean } = {}) {
         : isNative
           ? { to: recipient, data: '0x' as Hex, value: raw }
           : { to: getAddress(asset.address), data: encodeFunctionData({ abi: ERC20_TRANSFER_ABI, functionName: 'transfer', args: [recipient, raw] }), value: 0n };
+      // Base: test run, gas (below Base's 2^24 cap) and the data fee before the review (the web app's Base send checks).
+      const pre = onBase ? await preSignCheck(chainId, getAddress(watch), tx) : null;
       const r = await send<{ job: Job }>('jobs.create', {
         kind: 'transfer',
         idempotencyKey: newId('send_x'),
         material: { chainId, from: getAddress(watch), to: tx.to, recipient, assetId: `${chainId}:${isNative ? 'native' : asset.address.toLowerCase()}`, amountRaw: raw.toString(), valueRaw: tx.value.toString(), calldataHash: keccak256(tx.data) },
         tx: { to: tx.to, data: tx.data, value: tx.value.toString(), chainId },
         summary: `Send ${fmt(raw, dec)} ${sym}`,
-        display: { amount: `${fmt(raw, dec, 8)} ${sym}`, balanceChange: `−${fmt(raw, dec, 8)} ${sym}`, permissions: 'None requested', feeProvider: 'Not applicable', feeNetwork: 'Set by your wallet', feeOmega: line.text, slippage: 'Not applicable', minReceived: via ? `${fmt(line.net, dec, 8)} ${sym} to ${recipient}` : 'Not applicable', ...(via ? { route: `Omega send contract ${getAddress(via.to)}: takes the Omega fee and sends the rest to ${recipient} in the same transaction` } : !isNative ? { route: `${sym} token contract ${getAddress(asset.address)}: transfer(${recipient}, ${raw})` } : {}) },
+        display: { amount: `${fmt(raw, dec, 8)} ${sym}`, balanceChange: `−${fmt(raw, dec, 8)} ${sym}`, permissions: 'None requested', feeProvider: 'Not applicable', feeNetwork: pre?.feeNetwork ?? 'Set by your wallet', ...(pre ? { simulation: pre.simulation } : {}), feeOmega: line.text, slippage: 'Not applicable', minReceived: via ? `${fmt(line.net, dec, 8)} ${sym} to ${recipient}` : 'Not applicable', ...(via ? { route: `Omega send contract ${getAddress(via.to)}: takes the Omega fee and sends the rest to ${recipient} in the same transaction` } : !isNative ? { route: `${sym} token contract ${getAddress(asset.address)}: transfer(${recipient}, ${raw})` } : {}) },
       });
       if (r.job.state !== 'review') await send('jobs.event', { jobId: r.job.id, event: { type: 'OPEN_REVIEW' } });
       nav.go({ name: 'job', param: r.job.id });
@@ -769,7 +776,7 @@ export function Send({ embedded }: { embedded?: boolean } = {}) {
   };
   return (
     <div className={embedded ? undefined : "x-screen"}>
-      {embedded ? null : <ScreenHeader title="Send" kicker={`${getChain(chainId)?.name} · ${chainId}`} />}
+      {embedded ? null : <ScreenHeader title="Send" kicker={`${getReadableChain(chainId)?.name} · ${chainId}`} />}
       {s.profile.demo ? <DemoBand /> : null}
       {!watch ? needWatch() : null}
       {assets.length > 1 ? (
@@ -803,7 +810,7 @@ const ERC20_TRANSFER_ABI = [{ type: 'function', name: 'transfer', stateMutabilit
 export function Receive({ embedded }: { embedded?: boolean } = {}) {
   const { snap } = useApp();
   const s = snap!;
-  const chain = getChain(s.profile.chainId);
+  const chain = getReadableChain(s.profile.chainId);
   const addr = s.profile.demo ? DEMO.address : s.profile.watch?.address;
   return (
     <div className={embedded ? undefined : "x-screen"}>
@@ -826,6 +833,11 @@ export function Receive({ embedded }: { embedded?: boolean } = {}) {
           <Note>
             Only send money on <b>{chain?.name}</b> ({chain?.id}) to this address. It is your normal wallet, not the Omega safe, so Omega does not protect what arrives here.
           </Note>
+          {chain?.id === BASE_CHAIN_ID ? (
+            <Note tone="dotted">
+              Ask the sender to choose <b>Base</b> (chain 8453). ETH and tokens sent on another network arrive on that network, not on Base. Your address looks the same on many networks, but that doesn’t mean an exchange or app supports Base: check before you withdraw to it.
+            </Note>
+          ) : null}
         </div>
       )}
     </div>
@@ -881,7 +893,7 @@ export function Bridge() {
         material: { chainId, destinationChainId: d.l1ChainId, from: getAddress(watch), to: target, recipient: getAddress(watch), assetId: `${chainId}:native`, amountRaw: raw.toString(), valueRaw: raw.toString(), calldataHash: keccak256(data), providerId: 'canonical' },
         tx: { to: target, data, value: raw.toString(), chainId },
         summary: `Move ${fmt(raw, 18)} ETH to ${cname(d.l1ChainId)} (official bridge)`,
-        display: { amount: `${fmt(raw, 18, 8)} ETH`, balanceChange: `−${fmt(raw, 18, 8)} ETH on ${getChain(chainId)?.name}`, permissions: 'None requested', feeProvider: '0 (official bridge)', feeNetwork: `${getChain(chainId)?.name} network fee now, set by your wallet; a ${cname(d.l1ChainId)} fee later to claim`, feeOmega: line.text, slippage: 'Not applicable', minReceived: `${fmt(line.net, 18, 8)} ETH on ${cname(d.l1ChainId)} after the safety waiting period (${periodText(d)}) and a claim`, route: via ? `Official bridge through the Omega official-bridge contract ${target} (takes the Omega fee, then ArbSys.withdrawEth to you)` : 'Official bridge (canonical Arbitrum Orbit withdrawal) · ArbSys.withdrawEth' },
+        display: { amount: `${fmt(raw, 18, 8)} ETH`, balanceChange: `−${fmt(raw, 18, 8)} ETH on ${getReadableChain(chainId)?.name}`, permissions: 'None requested', feeProvider: '0 (official bridge)', feeNetwork: `${getReadableChain(chainId)?.name} network fee now, set by your wallet; a ${cname(d.l1ChainId)} fee later to claim`, feeOmega: line.text, slippage: 'Not applicable', minReceived: `${fmt(line.net, 18, 8)} ETH on ${cname(d.l1ChainId)} after the safety waiting period (${periodText(d)}) and a claim`, route: via ? `Official bridge through the Omega official-bridge contract ${target} (takes the Omega fee, then ArbSys.withdrawEth to you)` : 'Official bridge (canonical Arbitrum Orbit withdrawal) · ArbSys.withdrawEth' },
       });
       if (r.job.state !== 'review') await send('jobs.event', { jobId: r.job.id, event: { type: 'OPEN_REVIEW' } });
       nav.go({ name: 'job', param: r.job.id });

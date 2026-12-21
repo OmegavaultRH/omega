@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Stamp } from '@omega/design';
-import { getChain } from '@omega/chain';
+import { getReadableChain } from '@omega/chain';
 import { useApp, useLive, useNow } from '../lib/state.tsx';
 import { readBalances, type BalanceSet } from '../lib/chain.ts';
 import { balanceSubtitle } from '../lib/omega.ts';
@@ -15,6 +15,8 @@ import { Unreadable } from './Unreadable.tsx';
 import { useBalanceHistory, useDemoHistory } from '../lib/history.ts';
 import { effectiveDark, lockAll, openSidePanel } from '../App.tsx';
 import { SIDE_VIEW_LABEL } from '../lib/compat.ts';
+import { networkChoices, networkSub } from '../lib/networks.ts';
+import { BASE_CHAIN_ID } from '../../shared/baseNetwork.ts';
 
 const IN_TRANSIT = new Set(['authorizing', 'submitted', 'confirming', 'source_submitted', 'source_finalized', 'relaying', 'destination_submitted', 'claim_required']);
 
@@ -33,7 +35,7 @@ export function Home() {
   const demo = s.profile.demo;
   const watch = s.profile.watch?.address;
   const chainId = s.profile.chainId;
-  const chain = getChain(chainId);
+  const chain = getReadableChain(chainId);
   const [bal, reload] = useLive(!demo && watch ? `bal:${chainId}:${watch}` : null, () => readBalances(chainId, watch!), 30_000);
   const now = useNow(5000, true);
   const [acctOpen, setAcctOpen] = useState(false);
@@ -151,7 +153,7 @@ export function Home() {
           <QA icon="send" label="Send" onClick={() => nav.go('send')} ink testId="qa-send" />
           <QA icon="receive" label="Receive" onClick={() => nav.go('receive')} testId="qa-receive" />
           <QA icon="swap" label="Swap" onClick={() => nav.go('swap')} testId="qa-swap" />
-          <QA icon="bridge" label="Bridge" onClick={() => nav.go('bridge')} testId="qa-bridge" />
+          {chainId === BASE_CHAIN_ID ? null : <QA icon="bridge" label="Bridge" onClick={() => nav.go('bridge')} testId="qa-bridge" />}
         </div>
       ) : s.unreadable?.includes('wallet') ? (
         <div style={{ marginTop: 12 }}><Unreadable what="wallet" /></div>
@@ -350,10 +352,10 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
       </div>
       <h3 className="g-group__title" style={{ margin: '6px 4px 0' }}>Network</h3>
       <div className="g-group">
-        {[4663, 46630].map((id) => (
-          <button key={id} type="button" className="g-cell" onClick={() => void send('chain.select', { chainId: id }).then(onClose)}>
+        {networkChoices().map((id) => (
+          <button key={id} type="button" className="g-cell" onClick={() => void send('chain.select', { chainId: id }).then(onClose)} data-testid={`net-${id}`}>
             <span className="g-cell__ic"><Icon name="globe" /></span>
-            <span className="g-cell__t"><b>{getChain(id)?.name}</b><small>{id === 4663 ? 'Main network' : 'Test network · play money'}</small></span>
+            <span className="g-cell__t"><b>{getReadableChain(id)?.name}</b><small>{networkSub(id)}</small></span>
             <span className="g-cell__end">{s.profile.chainId === id ? <Icon name="check" size={18} /> : null}</span>
           </button>
         ))}
