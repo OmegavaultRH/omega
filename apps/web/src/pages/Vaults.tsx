@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BASE } from '@omega/domain';
+import { NotOnNetwork, useNetworkView } from '../components/Networks.tsx';
 import { newMnemonic } from '@omega/crypto/hdwallet';
 import { setupWordsVault, markWordsChecked, fromHex, importWordsVault } from '../vault/wordsVault.ts';
 import { openConnectWallet } from '../state/walletPanel.ts';
@@ -52,7 +54,19 @@ async function readFile(f: File): Promise<Uint8Array> {
   return new Uint8Array(await f.arrayBuffer());
 }
 
+/** On the Base view vaults are not offered: say where they are, never fall back to something else (multichain E). */
 export default function Vaults() {
+  const view = useNetworkView();
+  if (view !== 'base') return <VaultsHome />;
+  return (
+    <div className="w-page">
+      <PageHeader kicker="Protect · Base" title="Vaults" />
+      <NotOnNetwork network={BASE} op="vault_deposit" testId="vaults-not-on-base" />
+    </div>
+  );
+}
+
+function VaultsHome() {
   const v = useView();
   const keys = useStore(deviceKeysStore);
   // A vault shows only for the wallet that made or imported it (owner 2026-12-17).

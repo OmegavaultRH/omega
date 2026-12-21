@@ -12,3 +12,4 @@ export * from './i18n.ts';
 export * from './fees.ts';
 export * from './omegaToken.ts';
 export * from './economicsLive.ts';
+export * from './networks.ts';

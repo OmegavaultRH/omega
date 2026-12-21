@@ -106,7 +106,7 @@ export function mockWalletScript(opts) {
     const announce = () => window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: Object.freeze({ info, provider }) }));
     window.addEventListener('eip6963:requestProvider', announce);
     announce();
-    window.__mockWallet = { setChain: (c) => { chainId = c; emit('chainChanged', c); } };
+    window.__mockWallet = { setChain: (c) => { chainId = c; emit('chainChanged', c); }, setAccount: (a) => { o.account = a; emit('accountsChanged', [a]); } };
   })();`;
 }
 

@@ -19,7 +19,8 @@ import { WalletError, type WebKeystore } from './keystore.ts';
 import { RpcError, WalletRpc, fillTx, type FetchLike } from './rpc.ts';
 
 /** Chains the built-in wallet signs for: the same list as the extension wallet (Robinhood Chain, its testnet, Ethereum). */
-export const WALLET_SIGN_CHAINS = [4663, 46630, 1] as const;
+/** 8453 = Base: sends signed here after the same checks as on Robinhood Chain (docs/multichain). */
+export const WALLET_SIGN_CHAINS = [4663, 46630, 1, 8453] as const;
 export const DEFAULT_CHAIN = 4663;
 export const REQUEST_TTL_MS = 10 * 60_000;
 const MAX_CALLDATA_HEX = 2 + 48 * 1024 * 2;

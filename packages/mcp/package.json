@@ -1,0 +1,73 @@
+{
+  "name": "@omega/mcp",
+  "version": "0.1.2",
+  "private": true,
+  "description": "MCP server for AI agents on Robinhood Chain: Omega swaps, Across bridging, checked sends and stealth sends, approval scans and revokes, HoodLock lock/extend/withdraw and vault reads, as unsigned transactions with the Omega fee, plus token risk checks and transaction analysis. Read-only and unsigned: the agent's own wallet signs.",
+  "keywords": [
+    "omega",
+    "omegavault",
+    "robinhood-chain",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "swap",
+    "security"
+  ],
+  "license": "MIT",
+  "author": "OMEGA (https://omegavault.tech)",
+  "homepage": "https://docs.omegavault.tech/developers/agents",
+  "bugs": {
+    "url": "https://github.com/OmegavaultRH/omega/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OmegavaultRH/omega.git",
+    "directory": "packages/mcp"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "bin": {
+    "omega-mcp": "./src/bin.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "start": "node src/bin.ts",
+    "build": "node ../../scripts/sdk/build.mjs --no-stage mcp"
+  },
+  "dependencies": {
+    "@omega/chain": "workspace:*",
+    "@omega/crypto": "workspace:*",
+    "@omega/domain": "workspace:*",
+    "@omega/security": "workspace:*",
+    "@omega/sdk": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "bin": {
+      "omega-mcp": "./dist/bin.js"
+    },
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

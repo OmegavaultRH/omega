@@ -7,12 +7,12 @@
  * the address is a contract at all (read live).
  */
 import { encodeFunctionData, getAddress, isAddress, keccak256, parseAbi, type Hex } from 'viem';
-import { estimateFees, type ReadClient } from '@omega/chain';
+import { estimateFees, opStackDataFee, type ReadClient } from '@omega/chain';
 import { assetId, type Asset, type Material } from '@omega/domain';
 import { analyzeTransaction, decodeCalldata, type AnalysisReport } from '@omega/security';
 import { checkPoisoning, fullBook } from './security.ts';
 import { knownContract, type BuiltTx, type ReviewCheck } from './swap.ts';
-import { TOKENS_4663 } from './tokens.ts';
+import { ALL_TOKENS } from './tokens.ts';
 
 const ERC20 = parseAbi(['function transfer(address to, uint256 amount) returns (bool)']);
 const ZERO = '0x0000000000000000000000000000000000000000';
@@ -49,7 +49,7 @@ export function checkRecipientSync(raw: string, me: string | null, token?: Asset
   if (address === ZERO) return { level: 'block', text: 'This is the zero address. Anything sent there is lost.', address };
   if (me && address === me.toLowerCase()) return { level: 'warn', text: 'This is your own address.', address };
   if (token && token.address !== 'native' && address === String(token.address).toLowerCase()) return { level: 'block', text: `This is the ${token.symbol} contract itself. Tokens sent there are lost.`, address };
-  const reg = TOKENS_4663.find((x) => x.address !== 'native' && String(x.address).toLowerCase() === address);
+  const reg = ALL_TOKENS.find((x) => x.address !== 'native' && String(x.address).toLowerCase() === address);
   if (reg) return { level: 'block', text: `This is the ${reg.symbol} token contract, not a person. Anything sent there is lost.`, address };
   const p = checkPoisoning(address, fullBook());
   if (p.lookalikes.length) {
@@ -113,6 +113,7 @@ export function planSend(chainId: number, from: `0x${string}`, token: Asset, to:
 
 /** Network fee ceiling for a send (estimate + 20 %, at 2× base fee + tip), read live. */
 export async function sendFee(rc: ReadClient, from: `0x${string}`, tx: BuiltTx): Promise<bigint> {
-  const [gas, fees] = await Promise.all([rc.client.estimateGas({ account: from, to: tx.to, data: tx.data, value: tx.value }), estimateFees(rc)]);
-  return ((gas * 12n) / 10n) * fees.maxFeePerGas;
+  const [gas, fees, dataFee] = await Promise.all([rc.client.estimateGas({ account: from, to: tx.to, data: tx.data, value: tx.value }), estimateFees(rc), opStackDataFee(rc, from, tx)]);
+  // OP Stack chains (Base) also charge the Ethereum data fee; 20% headroom on it like on gas.
+  return ((gas * 12n) / 10n) * fees.maxFeePerGas + (dataFee * 12n) / 10n;
 }

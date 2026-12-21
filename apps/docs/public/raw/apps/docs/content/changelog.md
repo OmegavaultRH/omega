@@ -13,6 +13,15 @@ deployed on Robinhood Chain mainnet (15 Dec 2026). The SDK is published on npm a
 
 ## Unreleased
 
+### 2026-12-21: Omega for AI agents
+
+- [AI agents (MCP)](developers/agents.md): `@omegavaultrh/mcp` on npm gives AI agents (any MCP client)
+  16 read-only tools for Robinhood Chain: swap quotes and swaps of any token through the Omega swap contract, bridging
+  with Across, sends, stealth sends, HoodLock, approval scans and revokes, token risk checks, transaction checks and
+  vault reads. The tools return unsigned transactions; the agent's own wallet signs. Install with
+  `npx -y @omegavaultrh/mcp`.
+- `llms.txt` at the docs root for agents.
+
 ### 2026-12-20: Bridging from Robinhood Chain with Across always pays out; SDK on npm
 
 - Across transfers from Robinhood Chain now pay at least 0.05% to the relayer (about 0.0005 ETH per 1 ETH), so a

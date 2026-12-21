@@ -24,6 +24,11 @@ export const WALLETCONNECT_FRAMES = ['https://verify.walletconnect.org', 'https:
 export const BRIDGE_LOGO_HOSTS = ['https://coin-images.coingecko.com', 'https://assets.coingecko.com', 'https://assets.relay.link'] as const;
 export const WALLETCONNECT_IMAGES = ['https://api.web3modal.org', 'https://imagedelivery.net'] as const;
 export const WALLETCONNECT_FONTS = ['https://fonts.reown.com'] as const;
+/**
+ * RPCs of wallet-view networks whose capability cells are still `local` (Base, docs/multichain). Allowed only in
+ * non-production builds, like the views that use them; when a cell is reviewed and goes live, move its RPC to PUBLIC_RPCS.
+ */
+export const WALLET_VIEW_RPCS = ['https://mainnet.base.org'] as const;
 /** anvil :8545, the Omega API :3500, and the devnet privacy services: relayer :3502, prover + ASP stand-in :3503. */
 export const LOCAL_ORIGINS = ['http://127.0.0.1:8545', 'http://localhost:8545', 'http://127.0.0.1:3500', 'http://localhost:3500', 'http://127.0.0.1:3502', 'http://localhost:3502', 'http://127.0.0.1:3503', 'http://localhost:3503'] as const;
 
@@ -92,7 +97,7 @@ export function buildCsp(mode: string, apiOrigin?: string, opts: { walletConnect
   const connect: string[] = ["'self'", ...PUBLIC_RPCS, ...PARTNER_APIS, ...(wc ? WALLETCONNECT_CONNECT : [])];
   if (apiOrigin && /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(apiOrigin)) connect.push(apiOrigin);
   for (const o of opts.ceremony ?? []) if (!connect.includes(o)) connect.push(o);
-  if (allowsLocalEndpoints(mode)) connect.push(...LOCAL_ORIGINS);
+  if (allowsLocalEndpoints(mode)) connect.push(...LOCAL_ORIGINS, ...WALLET_VIEW_RPCS);
   return [
     "default-src 'self'",
     "script-src 'self'",

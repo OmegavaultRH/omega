@@ -10,10 +10,10 @@
 import { useState } from 'react';
 import { VerificationBadge } from '@omega/design';
 import { assetId, type Asset } from '@omega/domain';
-import { getChain, shortAddress } from '@omega/chain';
+import { getReadableChain, shortAddress } from '@omega/chain';
 import { readClient } from '../data/clients.ts';
 import { useView } from '../app/hooks.ts';
-import { TOKENS_4663 } from '../flows/tokens.ts';
+import { ALL_TOKENS } from '../flows/tokens.ts';
 import { TokenPickerDialog, type BridgeTok } from './TokenPicker.tsx';
 import { fetchPastedToken, fullAddress, isRegistryToken } from '../flows/anyToken.ts';
 import { AssetIcon, AssetLogoTag } from './TokenPicture.tsx';
@@ -72,7 +72,7 @@ export function AnyTokenField({ label, tokens, value, onChange, chainId, noNativ
   const pick = async (p: BridgeTok) => {
     setOpen(false);
     setPickErr(null);
-    const known = [...tokens, ...TOKENS_4663].find((a) => a.chainId === chainId && String(a.address).toLowerCase() === p.address);
+    const known = [...tokens, ...ALL_TOKENS].find((a) => a.chainId === chainId && String(a.address).toLowerCase() === p.address);
     if (known && isRegistryToken(known)) return onChange(known);
     try {
       const r = await fetchPastedToken(readClient(chainId), p.address);
@@ -128,7 +128,7 @@ export function AnyTokenField({ label, tokens, value, onChange, chainId, noNativ
         <TokenPickerDialog
           open
         chainId={chainId}
-        chainName={getChain(chainId)?.name ?? `Chain ${chainId}`}
+        chainName={getReadableChain(chainId)?.name ?? `Chain ${chainId}`}
         account={v.account}
         {...(noNative ? { noNative } : {})}
         onClose={() => setOpen(false)}

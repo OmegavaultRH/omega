@@ -5,13 +5,13 @@
  */
 import { getNativeBalance, readErc20Balance, type ReadClient } from '@omega/chain';
 import { aggregateHoldings, assetId, formatUnits, type AssetTotals, type Holding } from '@omega/domain';
-import { TOKENS_4663 } from './tokens.ts';
+import { ALL_TOKENS, tokensFor } from './tokens.ts';
 import type { Fresh } from '../data/queryCache.ts';
 
 export async function readWalletHoldings(rc: ReadClient, address: `0x${string}`): Promise<Fresh<Holding[]>> {
   const block = await rc.client.getBlockNumber();
   const at = Date.now();
-  const tokens = rc.chain.id === 4663 ? TOKENS_4663 : [];
+  const tokens = tokensFor(rc.chain.id);
   const native = await getNativeBalance(rc, address, block);
   const rows: Holding[] = [{ bucket: 'wallet', sourceId: address.toLowerCase(), assetId: `${rc.chain.id}:native`, raw: native.raw, decimals: rc.chain.nativeCurrency.decimals, observedAt: { block, at, provider: rc.provider } }];
   for (const t of tokens) {
@@ -41,7 +41,7 @@ export function summarizeHoldings(h: readonly Holding[]): HoldingsView {
 
 export function symbolOf(id: string): string {
   if (id.endsWith(':native')) return id.startsWith('31337:') ? 'ETH (devnet)' : 'ETH';
-  return TOKENS_4663.find((t) => assetId(t) === id)?.symbol ?? id.slice(0, 14);
+  return ALL_TOKENS.find((t) => assetId(t) === id)?.symbol ?? id.slice(0, 14);
 }
 
 export function fmtRaw(raw: bigint, decimals: number, max = 6): string {

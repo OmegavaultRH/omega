@@ -27,7 +27,9 @@ export type FinalityModel =
       /** Exits to the parent chain need the challenge window. */
       parentChainWithdrawalDelaySeconds: number;
     }
-  | { kind: 'instant'; finalizedTag: boolean; safeTag: boolean };
+  | { kind: 'instant'; finalizedTag: boolean; safeTag: boolean }
+  /** OP Stack: sequencer soft-confirm, `finalized` once the batch is final on Ethereum (about 15-20 min). */
+  | { kind: 'op_stack'; soft: 'sequencer'; finalizedTag: true; safeTag: true };
 
 export interface ChainCapabilities {
   eip1559: boolean;
@@ -158,14 +160,39 @@ export const ETHEREUM_SEPOLIA: OmegaChain = {
 
 export const PARENT_CHAINS: readonly OmegaChain[] = [ETHEREUM_MAINNET, ETHEREUM_SEPOLIA];
 
+/**
+ * Base mainnet, viewed in the wallet (balances, receive, send preview). Not part of the Omega support matrix: no Omega
+ * contracts, no Omega-initiated writes (`getChain`/`checkNetwork` do not return it). Which views are offered is decided
+ * by the capability matrix in @omega/domain (networks.ts).
+ * Sources (2026-12-20): https://docs.base.org/base-chain/quickstart/connecting-to-base (RPC, chain id 8453, explorer;
+ * "the public RPC endpoints are free, rate limited, and best effort. They are not suitable for production apps").
+ */
+export const BASE_MAINNET: OmegaChain = {
+  id: 8453,
+  name: 'Base',
+  shortName: 'base',
+  testnet: false,
+  status: 'read_only',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrls: ['https://mainnet.base.org'],
+  explorer: { name: 'Basescan', url: 'https://basescan.org', kind: 'etherscan' },
+  finality: { kind: 'op_stack', soft: 'sequencer', finalizedTag: true, safeTag: true },
+  capabilities: { eip1559: true, stylus: { enabled: false }, traceApi: false, accountAbstraction: false },
+  contracts: {},
+  evidence: ['eth_chainId=0x2105 on https://mainnet.base.org (2026-12-20)', "eth_getBlockByNumber('finalized') about 16 min behind latest (2026-12-20)"],
+};
+
+/** Networks shown in the wallet that are neither in the support matrix nor parent chains. Read-only. */
+export const WALLET_VIEW_CHAINS: readonly OmegaChain[] = [BASE_MAINNET];
+
 /** Parent chain by id (Ethereum / Sepolia). Never part of the support matrix. */
 export function getParentChain(id: number): OmegaChain | undefined {
   return PARENT_CHAINS.find((c) => c.id === id);
 }
 
-/** A chain Omega may READ: the support matrix plus the parent chains of the canonical bridge. */
+/** A chain Omega may READ: the support matrix, the parent chains of the canonical bridge and wallet-view chains (Base). */
 export function getReadableChain(id: number): OmegaChain | undefined {
-  return getChain(id) ?? getParentChain(id);
+  return getChain(id) ?? getParentChain(id) ?? WALLET_VIEW_CHAINS.find((c) => c.id === id);
 }
 
 export function getChain(id: number): OmegaChain | undefined {

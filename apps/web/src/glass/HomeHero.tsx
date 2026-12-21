@@ -10,6 +10,7 @@ import { fmtRaw } from '../flows/overview.ts';
 import { Avatar } from './Avatar.tsx';
 import { usePendingCount } from './ShellParts.tsx';
 import { ENV_INFO, updateSettings } from '../state/settings.ts';
+import { multichainOffered } from '../components/Networks.tsx';
 import { useChainPulse } from './chainPulse.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { AssetIcon } from '../components/TokenPicture.tsx';
@@ -76,7 +77,7 @@ export function HomeHero() {
             </span>
           )}
         </div>
-        <p className="g-micro g-hero__k">{vaultBal !== undefined ? 'Wallet + vault' : 'In your wallet'} · {ENV_INFO[v.env].short}</p>
+        <p className="g-micro g-hero__k">{vaultBal !== undefined ? 'Wallet + vault' : 'In your wallet'} · {multichainOffered() && v.env === 'mainnet' ? 'Robinhood Chain' : ENV_INFO[v.env].short}</p>
         <p className="g-hero-num g-hero__num" aria-live="off">
           {total !== undefined ? <Amount raw={total} /> : v.account ? (holdings.status === 'error' ? 'Unknown' : '…') : '…'}
           <small className="g-hero__unit">

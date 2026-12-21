@@ -64,3 +64,11 @@ describe('host security headers (infra/vercel/*/vercel.json)', () => {
     expect(h('X-Frame-Options')).toBe('DENY');
   });
 });
+
+describe('Base RPC (multichain Milestone A)', () => {
+  it('is reachable only from non-production builds while the Base views are local', async () => {
+    const { buildCsp } = await import('../../csp.config.ts');
+    expect(buildCsp('production')).not.toContain('mainnet.base.org');
+    expect(buildCsp('devnet')).toContain('https://mainnet.base.org');
+  });
+});

@@ -12,7 +12,7 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** Staged packages, the local link farm for the examples and the packed tarballs. Ignored by git. */
 export const OUT = join(ROOT, 'dist-npm');
 
-export const SDK_PACKAGES = ['domain', 'crypto', 'chain', 'security', 'sdk', 'privacy'];
+export const SDK_PACKAGES = ['domain', 'crypto', 'chain', 'security', 'sdk', 'privacy', 'mcp'];
 
 export const workspaceName = (dir) => `@omega/${dir}`;
 export const publicName = (dir) => `${SCOPE}/${dir}`;

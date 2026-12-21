@@ -24,6 +24,7 @@ import { BRIDGE_E2E_ACCOUNTS } from './exec-bridge.mjs';
 import { LIFECYCLE_E2E_ACCOUNTS } from './exec-vault-lifecycle.mjs';
 import { TWAP_E2E_ACCOUNTS, preloadPricePush } from './exec-swap-twap.mjs';
 import { startPrivacyFork, privacyForkTests, PRIVACY_FORK_ACCOUNTS } from './privacy-fork.mjs';
+import { multichainTests, baseForkTests } from './multichain.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // OMEGA_WEB_E2E_PORT / OMEGA_WEB_E2E_OUTDIR let the suite run next to a running `vite preview` of apps/web/dist on 3200
@@ -1363,6 +1364,7 @@ const tests = {
     await c.close();
   },
 };
+Object.assign(tests, multichainTests({ ctx, connect, expect, BASE, USER, SHOTS, noShots }), baseForkTests({ ctx, expect, BASE, SHOTS, noShots }));
 // Deployed-contract tests (e2e/exec-tests.mjs) run against the fork build; they get the helpers they need.
 for (const [name, fn] of Object.entries(execTests)) tests[name] = (browser) => fn(browser, { ctx, connect, fork: execFork, base: EXEC_BASE, results, noShots, shots: SHOTS, tallShot, tmp: TMP });
 

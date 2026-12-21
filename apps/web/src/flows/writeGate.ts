@@ -25,6 +25,8 @@
  */
 import { canonicalBridgeDeployment, omegaDeployment, stealthDeployment } from '@omega/chain';
 import type { Environment } from '../state/settings.ts';
+import { BASE, capabilityCell, cellUsable } from '@omega/domain';
+import { BUILD } from './multichain.ts';
 
 export type WriteKind = 'swap' | 'approve' | 'transfer' | 'revoke' | 'vault_create' | 'vault_deposit' | 'vault_action' | 'bridge' | 'liquidity' | 'privacy' | 'stealth' | 'handoff' | 'hoodlock' | 'activate';
 
@@ -93,6 +95,12 @@ function basePolicy(c: WriteContext): WriteDecision {
       // Plain sends: ETH or a token, from your own wallet, on Robinhood Chain (or the local test network).
       if (c.txChainId === MAINNET && c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
       if (c.txChainId === LOCAL && c.environment === 'local') return { allowed: true, mode: 'local_devnet', label: 'Local devnet' };
+      // Base: a mainnet network, offered only where its capability cell is usable in this build (docs/multichain).
+      if (c.txChainId === BASE.chainId) {
+        if (!cellUsable(capabilityCell('web', BASE, 'send'), BUILD)) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: capabilityCell('web', BASE, 'send').reason };
+        if (c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+        return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Base is a real network. Switch to Mainnet in Settings to send on Base.' };
+      }
       return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Switch to Mainnet in Settings to send on Robinhood Chain.' };
     case 'revoke':
       if (c.txChainId === MAINNET && c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };

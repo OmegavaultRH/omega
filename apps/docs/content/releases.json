@@ -1,3 +1,4 @@
 {
-  "sdkOnNpm": true
+  "sdkOnNpm": true,
+  "mcpOnNpm": true
 }

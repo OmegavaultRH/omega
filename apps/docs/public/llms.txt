@@ -1,0 +1,18 @@
+# OMEGA
+
+> OMEGA is a security-first wallet and swap layer on Robinhood Chain (chain id 4663): swaps of any token through the
+> Omega swap contract with a transparent fee, token risk checks, transaction checks before signing, quantum-resistant
+> vaults and privacy pools. Omega never holds user keys.
+
+## For AI agents
+
+- [AI agents (MCP)](https://docs.omegavault.tech/developers/agents): the `@omegavaultrh/mcp` server. Tools for swap
+  quotes and unsigned swap transactions with the Omega fee, token risk checks, transaction analysis, balances.
+- Tokens are identified by address. Only ETH, WETH, USDG and OMEGA may be named by symbol.
+- The official $OMEGA on Robinhood Chain: 0xb08efb3599b2fab3df19cef1009524fd168a8fa4.
+
+## For developers
+
+- [SDK](https://docs.omegavault.tech/developers/sdk): `@omegavaultrh/sdk` and more MIT packages on npm.
+- [Contracts](https://docs.omegavault.tech/developers/contracts): every Omega contract address, verified on chain.
+- [Source](https://github.com/OmegavaultRH/omega)

@@ -19,6 +19,25 @@ export const TOKENS_4663: readonly Asset[] = [
   ...omegaAssets(),
 ];
 
+/**
+ * Base mainnet (8453). USDC: Circle's published address (https://developers.circle.com/stablecoins/usdc-contract-addresses)
+ * with symbol USDC and 6 decimals read on chain 2026-12-21. WETH: the OP Stack predeploy, symbol WETH and 18 decimals
+ * read on chain 2026-12-21. There is no $OMEGA on Base: the only $OMEGA is on Robinhood Chain.
+ */
+export const TOKENS_8453: readonly Asset[] = [
+  AssetSchema.parse({ chainId: 8453, address: 'native', standard: 'native', symbol: 'ETH', name: 'Ether', decimals: 18, verification: 'verified', verificationSource: 'Base native asset (docs.base.org)' }),
+  AssetSchema.parse({ chainId: 8453, address: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', standard: 'erc20', symbol: 'USDC', name: 'USD Coin', decimals: 6, verification: 'verified', verificationSource: "Circle's USDC address list + symbol/decimals read on Base 2026-12-21", flags: { upgradeableProxy: true } }),
+  AssetSchema.parse({ chainId: 8453, address: '0x4200000000000000000000000000000000000006', standard: 'erc20', symbol: 'WETH', name: 'Wrapped Ether', decimals: 18, verification: 'verified', verificationSource: 'OP Stack WETH predeploy; symbol/decimals read on Base 2026-12-21' }),
+];
+
+/** Every verified token Omega knows, across networks. Look up by chainId and address, never by symbol alone. */
+export const ALL_TOKENS: readonly Asset[] = [...TOKENS_4663, ...TOKENS_8453];
+
+/** The verified tokens on one network (none for a network Omega does not list). */
+export function tokensFor(chainId: number): readonly Asset[] {
+  return chainId === 8453 ? TOKENS_8453 : chainId === 4663 ? TOKENS_4663 : [];
+}
+
 function omegaAssets(): Asset[] {
   const t = omegaToken(4663);
   return t ? [AssetSchema.parse({ chainId: 4663, address: t.address, standard: 'erc20', symbol: t.symbol, name: t.name, decimals: t.decimals, verification: 'verified', verificationSource: 'Official $OMEGA (packages/domain/src/omegaToken.ts)' })] : [];

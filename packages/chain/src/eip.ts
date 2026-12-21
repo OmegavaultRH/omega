@@ -9,7 +9,7 @@
  *   a still-valid binding; the external wallet shows its own confirmation.
  */
 import { numberToHex, type Hex } from 'viem';
-import { getChain, getReadableChain, toViemChain } from './chains.ts';
+import { getChain, getReadableChain, toViemChain, WALLET_VIEW_CHAINS } from './chains.ts';
 
 export interface Eip1193RequestArgs {
   method: string;
@@ -274,6 +274,8 @@ export function createWalletSession(provider: Eip1193Provider): WalletSession {
     },
     async switchNetwork(chainId) {
       // Support-matrix chains, plus Ethereum/Sepolia for canonical-bridge steps the user signs on the parent chain.
+      // Support-matrix chains, parent chains (canonical-bridge steps) and wallet chains such as Base. Which screens may
+      // ask for a switch is decided by the capability matrix (@omega/domain networks.ts).
       if (!getReadableChain(chainId)) throw new WalletSessionError('unknown_chain', `chain ${chainId} is not in the Omega registry`);
       try {
         await wrapReject(provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: numberToHex(chainId) }] }));
@@ -283,7 +285,7 @@ export function createWalletSession(provider: Eip1193Provider): WalletSession {
       }
     },
     async addNetwork(chainId) {
-      const c = getChain(chainId);
+      const c = getChain(chainId) ?? WALLET_VIEW_CHAINS.find((x) => x.id === chainId);
       if (!c) throw new WalletSessionError('unknown_chain', `chain ${chainId} is not in the Omega registry`);
       const v = toViemChain(c);
       await wrapReject(

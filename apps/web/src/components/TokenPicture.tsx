@@ -10,7 +10,8 @@
 import type { ReactNode } from 'react';
 import { getAddress } from 'viem';
 import { TokenIcon, TokenLogoTag } from '@omega/tokens/react';
-import { TOKENS_4663 } from '../flows/tokens.ts';
+import { ALL_TOKENS } from '../flows/tokens.ts';
+import { getReadableChain } from '@omega/chain';
 
 export interface TokenLike {
   chainId: number;
@@ -20,16 +21,19 @@ export interface TokenLike {
   name?: string | null;
 }
 
-const REGISTRY = new Set(TOKENS_4663.map((t) => `${t.chainId}:${String(t.address).toLowerCase()}`));
+const REGISTRY = new Set(ALL_TOKENS.map((t) => `${t.chainId}:${String(t.address).toLowerCase()}`));
 
 /** The app's own registry (ETH, WETH, USDG and the official $OMEGA once set) vouches for this exact address. */
 export function isTrustedToken(t: Pick<TokenLike, 'chainId' | 'address'>): boolean {
   return REGISTRY.has(`${t.chainId}:${String(t.address).toLowerCase()}`);
 }
 
+/** Native ETH is the same asset on every ETH-gas network (Base, Ethereum): it uses the one verified ETH picture. */
+const logoChain = (t: TokenLike) => (String(t.address) === 'native' && t.chainId !== 4663 && getReadableChain(t.chainId)?.nativeCurrency.symbol === 'ETH' ? 4663 : t.chainId);
+
 function ref(t: TokenLike, trusted?: boolean) {
   return {
-    chainId: t.chainId,
+    chainId: logoChain(t),
     address: String(t.address),
     ...(t.symbol != null ? { symbol: t.symbol } : {}),
     ...(t.name != null ? { name: t.name } : {}),

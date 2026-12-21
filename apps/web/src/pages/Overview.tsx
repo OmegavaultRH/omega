@@ -12,6 +12,8 @@ import { OmegaTokenCard } from '../components/OmegaTokenCard.tsx';
 import { HomeHero } from '../glass/HomeHero.tsx';
 import { AssetIcon, TokenChip } from '../components/TokenPicture.tsx';
 import { ConnectWalletPrompt } from '../components/ConnectWalletPrompt.tsx';
+import { ChainTokens, NetworkBalances, NetworkSwitch, NotOnNetwork, useNetworkView } from '../components/Networks.tsx';
+import { BASE } from '@omega/domain';
 
 /** assetId is `chainId:address|native`. */
 const tokenOf = (id: string) => {
@@ -21,6 +23,7 @@ const tokenOf = (id: string) => {
 
 export default function Overview() {
   const v = useView();
+  const netView = useNetworkView();
   const now = useNow(5000);
   const holdings = useWalletHoldings(v.chainId, v.account);
   const vaults = useVaultRecords(v.chainId).filter((x) => x.address);
@@ -50,7 +53,19 @@ export default function Overview() {
         title="Overview"
       />
       <HomeHero />
-      {!v.account ? (
+      <NetworkSwitch />
+      {v.account && netView !== 'robinhood' ? (
+        <Section title={netView === 'all' ? 'ETH on every network' : 'ETH on Base'} aside={v.accountSource === 'watched' ? <span className="om-micro">Viewing only</span> : undefined}>
+          <NetworkBalances view={netView} homeChainId={v.chainId} account={v.account} />
+        </Section>
+      ) : null}
+      {v.account && netView !== 'robinhood' ? (
+        <Section title="Your tokens on Base">
+          <ChainTokens chainId={BASE.chainId} account={v.account} />
+        </Section>
+      ) : null}
+      {v.account && netView === 'base' ? <NotOnNetwork network={BASE} op="vault_deposit" testId="base-home-note" /> : null}
+      {netView === 'base' && v.account ? null : !v.account ? (
         <div className="w-split w-sec">
           <ConnectWalletPrompt />
           <form
@@ -101,7 +116,7 @@ export default function Overview() {
               <span className="g-cta-line__go">Create vault →</span>
             </Link>
           )}
-          <Section title="Your tokens" aside={<Freshness q={holdings} now={now} staleAfterMs={120_000} />}>
+          <Section title={netView === 'all' ? 'Your tokens on Robinhood Chain' : 'Your tokens'} aside={<Freshness q={holdings} now={now} staleAfterMs={120_000} />}>
             <QueryView q={holdings} label="wallet balances" rows={4}>
               {() =>
                 view.error ? (
@@ -154,9 +169,11 @@ export default function Overview() {
           </ul>
         </Section>
       ) : null}
-      <Section title="$OMEGA" aside={<Link to="/rewards" className="om-link">Rewards</Link>}>
-        <OmegaTokenCard compact />
-      </Section>
+      {netView === 'base' ? null : (
+        <Section title="$OMEGA" aside={<Link to="/rewards" className="om-link">Rewards</Link>}>
+          <OmegaTokenCard compact />
+        </Section>
+      )}
     </div>
   );
 }

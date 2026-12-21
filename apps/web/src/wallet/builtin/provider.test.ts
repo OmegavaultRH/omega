@@ -340,3 +340,12 @@ describe('contract errors in plain words', () => {
     expect((e as WalletError).detail).toMatch(/QuoteExpired\(.*0x1f99570c/);
   });
 });
+
+describe('Base signing (multichain)', () => {
+  it('the web wallet signs on Base; the extension does not yet', async () => {
+    const { WALLET_SIGN_CHAINS } = await import('./provider.ts');
+    const ext = await import('../../../../extension/src/shared/constants.ts');
+    expect(WALLET_SIGN_CHAINS as readonly number[]).toContain(8453);
+    expect(ext.WALLET_SIGN_CHAINS as readonly number[]).not.toContain(8453);
+  });
+});

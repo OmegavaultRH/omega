@@ -8,7 +8,9 @@ import { useView, useJobs } from '../app/hooks.ts';
 import { useWalletHoldings } from '../data/hooks.ts';
 import { readClient } from '../data/clients.ts';
 import { useDebounced } from '../lib/useDebounced.ts';
-import { TOKENS_4663, tokenById } from '../flows/tokens.ts';
+import { tokensFor, tokenById } from '../flows/tokens.ts';
+import { BASE, capabilityCell, cellUsable } from '@omega/domain';
+import { BUILD } from '../flows/multichain.ts';
 import { checkRecipient, checkRecipientSync, planSend, sendFee, type RecipientCheck, type SendPlan } from '../flows/send.ts';
 import { openReview } from '../flows/execute.ts';
 import { jobs } from '../jobs/jobStore.ts';
@@ -16,18 +18,46 @@ import { AnyTokenField } from '../components/AnyTokenField.tsx';
 import { AutoSend } from '../components/AutoSend.tsx';
 import { WalletCta } from '../components/OmegaWallet.tsx';
 import { DEFAULT_GAS_RESERVE } from '../flows/amountInput.ts';
+import { NetworkSwitch, NotOnNetwork, multichainOffered, useNetworkView } from '../components/Networks.tsx';
 
-const CHAIN = 4663;
 const fmt = (raw: bigint, d: number) => formatUnits(raw, d, { fixedDecimals: Math.min(d, 8) });
 
-/** Send: one simple form (token, address, amount) → checks → your wallet → confirmed. No review screen (owner 2026-12-17). */
+/** Send: Robinhood Chain or, where this build offers it, Base. The same form, checks and wallet step on both. */
 export default function Send() {
+  const v = useView();
+  const saved = useNetworkView();
+  const [pick, setPick] = useState<'robinhood' | 'base'>(saved === 'base' ? 'base' : 'robinhood');
+  if (!multichainOffered()) return <ChainSend chainId={4663} />;
+  return (
+    <>
+      <div className="w-page">
+        <NetworkSwitch views={['robinhood', 'base']} value={pick} onChange={(x) => setPick(x === 'base' ? 'base' : 'robinhood')} label="Network to send on" />
+      </div>
+      {pick === 'base' && baseSendUsable() ? (
+        <ChainSend chainId={BASE.chainId} key="base" />
+      ) : pick === 'base' ? (
+        <div className="w-page">
+          <PageHeader kicker="Move · Base" title="Send" />
+          <NotOnNetwork network={BASE} op="send" />
+        </div>
+      ) : (
+        <ChainSend chainId={4663} key="robinhood" />
+      )}
+    </>
+  );
+}
+
+/** Base sends are offered when the capability cell is usable in this build. */
+const baseSendUsable = () => cellUsable(capabilityCell('web', BASE, 'send'), BUILD);
+
+/** Send on one network: one simple form (token, address, amount) → checks → your wallet → confirmed. No review screen (owner 2026-12-17). */
+function ChainSend({ chainId: CHAIN }: { chainId: number }) {
   const v = useView();
   const all = useJobs();
   const me = v.accountSource === 'wallet' ? v.account : null;
   const [tokId, setTokId] = useState(`${CHAIN}:native`);
   const [extra, setExtra] = useState<Asset[]>([]);
-  const tokens = useMemo(() => [...TOKENS_4663, ...extra], [extra]);
+  const tokens = useMemo(() => [...tokensFor(CHAIN), ...extra], [extra, CHAIN]);
   const token = tokenById(tokId, tokens) as Asset | undefined;
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
@@ -136,7 +166,7 @@ export default function Send() {
 
   return (
     <div className="w-page sw-page">
-      <PageHeader kicker="Move" title="Send" lede="Send ETH or a token to any address. Sends are public on chain." />
+      <PageHeader kicker={CHAIN === BASE.chainId ? 'Move · Base' : 'Move'} title="Send" lede={CHAIN === BASE.chainId ? 'Send ETH or a token on Base (chain 8453). Sends are public on chain.' : 'Send ETH or a token to any address. Sends are public on chain.'} />
       <div className={`sw-grid${plan ? ' is-reviewing' : ''}`}>
         <section className="sw-card" aria-label="What you send">
           <div className="sw-side">

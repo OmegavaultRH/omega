@@ -143,3 +143,13 @@ describe('provider facade', () => {
     await expect(p.connect()).rejects.toThrow();
   });
 });
+
+describe('Base is read-only in Omega (multichain Milestone A)', () => {
+  it('is readable but never in the support matrix, so writes and wallet switches are refused', async () => {
+    const { getReadableChain, getChain, checkNetwork, BASE_MAINNET } = await import('./chains.ts');
+    expect(getReadableChain(8453)).toBe(BASE_MAINNET);
+    expect(getChain(8453)).toBeUndefined();
+    expect(checkNetwork(8453, 'write', { writeApproved: true })).toEqual({ ok: false, reason: 'unknown_chain', chainId: 8453 });
+    expect(BASE_MAINNET.rpcUrls).toEqual(['https://mainnet.base.org']);
+  });
+});

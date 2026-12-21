@@ -203,6 +203,14 @@
           "status": "{{status:sdkOnNpm}}"
         },
         {
+          "slug": "developers/agents",
+          "file": "developers/agents.md",
+          "title": "AI agents (MCP)",
+          "order": 2.5,
+          "summary": "Let AI agents swap, check tokens and check transactions on Robinhood Chain through Omega, with an MCP server. Read-only and unsigned.",
+          "status": "{{status:mcpOnNpm}}"
+        },
+        {
           "slug": "developers/api",
           "file": "developers/api.md",
           "title": "Public API",
