@@ -112,6 +112,12 @@ prefix, which `node contracts/script/verify-sourcify.mjs --status` checks. The g
 | Team treasury ledger · `TeamTreasuryLedger` | `0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2` | [Blockscout](https://robinhoodchain.blockscout.com/address/0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2?tab=contract) · [Sourcify](https://repo.sourcify.dev/4663/0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2) | [economics/TeamTreasuryLedger.sol](https://github.com/OmegavaultRH/omega/blob/main/contracts/src/economics/TeamTreasuryLedger.sol) | Verified (exact match) |
 | HoodLock eligibility reader · `HoodLockEligibilityAdapter` | `0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05` | [Blockscout](https://robinhoodchain.blockscout.com/address/0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05?tab=contract) · [Sourcify](https://repo.sourcify.dev/4663/0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05) | [economics/HoodLockEligibilityAdapter.sol](https://github.com/OmegavaultRH/omega/blob/main/contracts/src/economics/HoodLockEligibilityAdapter.sol) | Verified (exact match) |
 
+## AI agents
+
+| Contract | Address | Code | Source | Status |
+| --- | --- | --- | --- | --- |
+| Agent wallet factory (agent accounts with owner-set spend caps) · `OmegaAgentWalletFactory` | `0xB388A3E05E052eaa1341B77E15a5cE6c83981515` | [Blockscout](https://robinhoodchain.blockscout.com/address/0xB388A3E05E052eaa1341B77E15a5cE6c83981515?tab=contract) · [Sourcify](https://repo.sourcify.dev/4663/0xB388A3E05E052eaa1341B77E15a5cE6c83981515) | [agents/OmegaAgentWalletFactory.sol](https://github.com/OmegavaultRH/omega/blob/main/contracts/src/agents/OmegaAgentWalletFactory.sol) | Not verified |
+
 ## Third-party contracts OMEGA uses
 
 These are not OMEGA contracts. OMEGA calls them or holds their tokens; their source is published, or not, by

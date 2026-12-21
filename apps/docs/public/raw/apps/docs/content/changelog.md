@@ -13,6 +13,28 @@ deployed on Robinhood Chain mainnet (15 Dec 2026). The SDK is published on npm a
 
 ## Unreleased
 
+### 2026-12-21: Agent wallets, Omega on Base
+
+- [AI agents (MCP)](developers/agents.md): `@omegavaultrh/mcp` 0.2.0. Agents can hold their own key and operate an
+  Omega agent wallet with on-chain spend caps set by their owner (per transaction and per period, allowlisted
+  contracts and recipients, key expiry, pause). 20 tools.
+- Base: Omega's contracts are deployed and verified on Base. In the web app: balances, sends, swaps through the Omega
+  swap contract and quantum-resistant vaults (created in two steps). Omega fees on Base are bridged to Robinhood Chain
+  for the 40/50/10 split.
+
+### 2026-12-21: Vaults on Base
+
+- Quantum-resistant vaults also work on Base in the web app: the same vault, keys, 24-word backup, withdrawals (Omega
+  fee 0.10%) and recovery as on Robinhood Chain. Activation takes two steps from your wallet, because Base limits the
+  work of one transaction. See [Vaults on Base](user/vaults-vs-wallet-balances.md#vaults-on-base).
+
+### 2026-12-21: Base in the web app
+
+- The web app works on [Base](user/supported-networks-and-wallets.md#base) (chain 8453) as well as Robinhood Chain:
+  balances, receive, sends and swaps, signed by your own wallet. Swaps on Base go through the Omega swap contract on
+  Base and pay the Omega fee (0.30%); those fees are bridged to Robinhood Chain and split there like every other Omega
+  fee. Privacy pools and `$OMEGA` stay on Robinhood Chain (vaults on Base: above). The extension and the phone app do not offer Base yet.
+
 ### 2026-12-21: Omega for AI agents
 
 - [AI agents (MCP)](developers/agents.md): `@omegavaultrh/mcp` on npm gives AI agents (any MCP client)

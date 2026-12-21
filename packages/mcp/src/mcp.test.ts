@@ -40,18 +40,20 @@ describe('MCP server', () => {
   const calls: string[] = [];
   const tools = new Proxy({}, { get: (_t, k: string) => async (...a: unknown[]) => { calls.push(`${k}:${JSON.stringify(a)}`); if (k === 'swapQuote') throw new ToolError('No route: test'); if (k === 'balances') throw new Error('rpc down\nstack'); return { ok: k }; } }) as unknown as OmegaTools;
 
-  async function client() {
+  async function client(signer = false) {
     const [a, b] = InMemoryTransport.createLinkedPair();
-    await createOmegaMcpServer({ tools }).connect(b);
+    await createOmegaMcpServer({ tools, signer }).connect(b);
     const c = new Client({ name: 'test', version: '0' });
     await c.connect(a);
     return c;
   }
 
-  it('lists sixteen read-only tools with instructions', async () => {
+  it('lists eighteen read-only tools with instructions (no signer by default)', async () => {
     const c = await client();
     const { tools: list } = await c.listTools();
     expect(list.map((t) => t.name).sort()).toEqual([
+      'omega_agent_wallet_build',
+      'omega_agent_wallet_read',
       'omega_analyze_transaction',
       'omega_approvals_scan',
       'omega_balances',
@@ -71,6 +73,43 @@ describe('MCP server', () => {
     ]);
     expect(list.every((t) => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === false)).toBe(true);
     expect(c.getInstructions()).toMatch(/never sign or send/);
+    expect(c.getInstructions()).not.toMatch(/signer is ON/);
+  });
+
+  it('adds the two signing tools only when the operator enabled the signer', async () => {
+    const c = await client(true);
+    const { tools: list } = await c.listTools();
+    expect(list).toHaveLength(20);
+    const signing = list.filter((t) => t.annotations?.readOnlyHint !== true).map((t) => t.name).sort();
+    expect(signing).toEqual(['omega_agent_execute', 'omega_agent_key_create']);
+    expect(c.getInstructions()).toMatch(/signer is ON/);
+    const D = '0x000000000000000000000000000000000000dEaD';
+    const r = await c.callTool({ name: 'omega_agent_execute', arguments: { agentWallet: D, transaction: { to: D, data: '0x' } } });
+    expect(r.isError).toBeFalsy();
+    expect(calls.at(-1)!.startsWith('agentExecute:')).toBe(true);
+  });
+
+  it('passes agentWallet and the agent wallet tools their arguments', async () => {
+    const c = await client();
+    const D = '0x000000000000000000000000000000000000dEaD';
+    const cases: [string, Record<string, unknown>, string, string][] = [
+      ['omega_swap_build', { account: D, tokenIn: 'ETH', tokenOut: 'OMEGA', amount: '0.001', agentWallet: D }, 'swapBuild', '"agentWallet"'],
+      ['omega_bridge_build', { account: D, destinationChainId: 8453, asset: 'ETH', amount: '0.01', recipient: D, agentWallet: D }, 'bridgeBuild', '"agentWallet"'],
+      ['omega_send_build', { account: D, to: D, token: 'ETH', amount: '0.01', agentWallet: D }, 'sendBuild', '"agentWallet"'],
+      ['omega_agent_wallet_read', { wallet: D, chainId: 8453 }, 'agentWalletRead', '"chainId":8453'],
+      ['omega_agent_wallet_build', { action: 'create', owner: D, agent: D, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }] }, 'agentWalletBuild', '"perTx":"0.01"'],
+    ];
+    for (const [name, args, method, has] of cases) {
+      const r = await c.callTool({ name, arguments: args });
+      expect(r.isError, name).toBeFalsy();
+      expect(calls.at(-1)!.startsWith(`${method}:`), name).toBe(true);
+      expect(calls.at(-1), name).toContain(has);
+    }
+    const n = calls.length;
+    for (const args of [{ wallet: D, chainId: 1 }, { wallet: 'x' }]) expect((await c.callTool({ name: 'omega_agent_wallet_read', arguments: args })).isError).toBe(true);
+    expect((await c.callTool({ name: 'omega_agent_wallet_build', arguments: { action: 'drain', owner: D } })).isError).toBe(true);
+    expect((await c.callTool({ name: 'omega_agent_execute', arguments: { agentWallet: D, transaction: { to: D, data: '0x' } } })).isError).toBe(true);
+    expect(calls.length).toBe(n);
   });
 
   it('passes arguments through and reports errors plainly', async () => {

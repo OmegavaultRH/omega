@@ -31,17 +31,25 @@ function dropDevnetManifest(mode: string): Plugin {
 
 /**
  * E2E only (`vite build --mode forkdeployed`): the app is built as it will be the moment the contracts are deployed,
- * with `packages/chain/src/deployments.4663.ts` replaced by a file generated from a deployment on a LOCAL anvil fork
- * (apps/web/e2e/omega-exec.mjs). Never available in a production build.
+ * with `packages/chain/src/deployments.4663.ts` (and/or `deployments.8453.ts`) replaced by a file generated from a
+ * deployment on a LOCAL anvil fork (apps/web/e2e/omega-exec.mjs, base-swap-fork.mjs). Never available in a production build.
  */
 function forkDeployments(mode: string) {
   if (mode !== 'forkdeployed') return undefined;
   const file = process.env.OMEGA_E2E_DEPLOYMENTS_4663;
-  if (!file) throw new Error('--mode forkdeployed needs OMEGA_E2E_DEPLOYMENTS_4663 (a generated deployments file)');
+  // Base (8453): a deployment of DeployOmegaBase on a LOCAL anvil fork of Base (apps/web/e2e/base-swap-fork.mjs).
+  const base = process.env.OMEGA_E2E_DEPLOYMENTS_8453;
+  if (!file && !base) throw new Error('--mode forkdeployed needs OMEGA_E2E_DEPLOYMENTS_4663 or OMEGA_E2E_DEPLOYMENTS_8453 (a generated deployments file)');
   // Optional: the add-on flags generated next to it (gen-deployments.mjs --addons-out), so products that need an add-on
   // say Live in this build exactly as they will after the real regeneration.
   const addons = process.env.OMEGA_E2E_ADDONS_4663;
-  return { alias: [{ find: /^\.\/deployments\.4663\.ts$/, replacement: resolve(file) }, ...(addons ? [{ find: /^\.\/addons\.4663\.ts$/, replacement: resolve(addons) }] : [])] };
+  return {
+    alias: [
+      ...(file ? [{ find: /^\.\/deployments\.4663\.ts$/, replacement: resolve(file) }] : []),
+      ...(base ? [{ find: /^\.\/deployments\.8453\.ts$/, replacement: resolve(base) }] : []),
+      ...(addons ? [{ find: /^\.\/addons\.4663\.ts$/, replacement: resolve(addons) }] : []),
+    ],
+  };
 }
 
 export default defineConfig(({ mode }) => {

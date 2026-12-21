@@ -4,7 +4,10 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); OUT=${OUT:-$(mktemp -d)}
 VITE_APP_URL=https://app.omegavault.tech VITE_API_URL=https://api.omegavault.tech/v1 pnpm --filter @omega/marketing build
-pnpm --filter @omega/web build
+# Dedicated Base RPC (full URL with its key): kept off the repo in ~/.config/omega/base-rpc.url. Without it the web app
+# reads Base from the public RPC.
+BASE_RPC_FILE="$HOME/.config/omega/base-rpc.url"
+if [ -f "$BASE_RPC_FILE" ]; then VITE_OMEGA_BASE_RPC_URL=$(tr -d ' \n' < "$BASE_RPC_FILE") pnpm --filter @omega/web build; else echo "note: $BASE_RPC_FILE not found; Base reads use the public RPC" >&2; pnpm --filter @omega/web build; fi
 pnpm --filter @omega/docs build
 stage() { # project dist
   mkdir -p "$OUT/$1/.vercel"; rsync -a --delete --exclude .vercel "$2/" "$OUT/$1/"

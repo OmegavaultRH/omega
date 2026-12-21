@@ -273,6 +273,13 @@ abstract contract OmegaDeployBase is Script {
         return vm.keyExistsJson(cfg, ".privacy.shieldedActions") && _flag(_sa("deploy"));
     }
 
+    /// @notice True unless the config sets privacy.shieldedActions.bridgeAdapter to false (absent key = true, so
+    ///         Robinhood Chain configs behave as before). ShieldedBridgeAdapter is Arbitrum-only (ArbSys 0x64,
+    ///         L2GatewayRouter): chains without them (Base) set the flag to false and get no bridge adapter.
+    function _bridgeAdapterWanted() internal view returns (bool) {
+        return !vm.keyExistsJson(cfg, string.concat(SA, "bridgeAdapter")) || _flag(_sa("bridgeAdapter"));
+    }
+
     /// @dev Interface probe of the ERC-5564 announcer singleton. It has no view function, so the probe makes one
     ///      `announce` call in the script's LOCAL simulation (pranked synthetic caller, outside any broadcast block:
     ///      never sent) and checks that
@@ -335,18 +342,22 @@ abstract contract OmegaDeployBase is Script {
         } else {
             console2.log("NOTE shielded send: no ERC-5564 announcer configured; the adapter emits Announcement itself");
         }
-        address gw = _a(_sa("l2GatewayRouter"));
-        if (gw != address(0)) {
-            (bool ok, string memory why) =
-                _probeGateway(gw, _a(_sa("l1GatewayRouter")), _a(_sa("l1Weth")), _a(".external.weth"));
-            if (!ok) revert ExternalCheckFailed(string.concat("privacy.shieldedActions.l2GatewayRouter: ", why));
+        if (_bridgeAdapterWanted()) {
+            address gw = _a(_sa("l2GatewayRouter"));
+            if (gw != address(0)) {
+                (bool ok, string memory why) =
+                    _probeGateway(gw, _a(_sa("l1GatewayRouter")), _a(_sa("l1Weth")), _a(".external.weth"));
+                if (!ok) revert ExternalCheckFailed(string.concat("privacy.shieldedActions.l2GatewayRouter: ", why));
+            } else {
+                console2.log("NOTE shielded bridge: l2GatewayRouter is zero, ERC-20 bridge-out disabled (ETH only)");
+            }
+            if (_flag(_sa("requireArbSys"))) {
+                if (!_probeArbSys()) revert ExternalCheckFailed("ArbSys(0x64).arbChainID() != chain id");
+            } else {
+                console2.log("WARNING ArbSys probe skipped (privacy.shieldedActions.requireArbSys=false): local fork without ArbOS precompiles only");
+            }
         } else {
-            console2.log("NOTE shielded bridge: l2GatewayRouter is zero, ERC-20 bridge-out disabled (ETH only)");
-        }
-        if (_flag(_sa("requireArbSys"))) {
-            if (!_probeArbSys()) revert ExternalCheckFailed("ArbSys(0x64).arbChainID() != chain id");
-        } else {
-            console2.log("WARNING ArbSys probe skipped (privacy.shieldedActions.requireArbSys=false): local fork without ArbOS precompiles only");
+            console2.log("NOTE shielded bridge: privacy.shieldedActions.bridgeAdapter=false, no ShieldedBridgeAdapter on this chain (it needs Arbitrum's ArbSys 0x64 and L2GatewayRouter); ArbSys / gateway probes not run");
         }
         if (_flag(_sa("batchSwap"))) {
             uint256 e = _u(_sa("batchEpochLength"));

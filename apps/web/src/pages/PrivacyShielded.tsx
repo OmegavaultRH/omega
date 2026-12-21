@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { encodeFunctionData, formatUnits, getAddress, isAddress, parseAbi, parseUnits, type Address, type Hex } from 'viem';
 import { AmountInput, Button, Field, QR, Row, RuledList, Stamp, Tabs, type AmountParse } from '@omega/design';
 import type { Material } from '@omega/domain';
-import { omegaDeployment, type ReadClient } from '@omega/chain';
+import { formatOpensAt, omegaDeployment, type ReadClient } from '@omega/chain';
 import { Note, Section, StateWord, shortHex, Link } from '../app/ui.tsx';
 import { useView } from '../app/hooks.ts';
 import { useStore } from '../lib/store.ts';
@@ -38,31 +38,35 @@ import { LOCAL_ENDPOINTS_ALLOWED } from '../state/settings.ts';
 // ---------------------------------------------------------------------------------------------------- shared
 export function usePrivacyNet(chainId: number): ShieldedNetwork | null {
   const hasLive = !!livePrivacyStatic(chainId);
-  const [devnet, setDevnet] = useState<DevnetPrivacy | null | undefined>(chainId === 31337 ? undefined : null);
-  const [live, setLive] = useState<LivePrivacy | null | undefined>(hasLive ? undefined : null);
+  // Each loaded value is tagged with its chain, so switching networks never shows one chain's pools under another's id.
+  const [devnet, setDevnet] = useState<{ chainId: number; v: DevnetPrivacy | null } | undefined>(chainId === 31337 ? undefined : { chainId, v: null });
+  const [live, setLive] = useState<{ chainId: number; v: LivePrivacy | null } | undefined>(hasLive ? undefined : { chainId, v: null });
   useEffect(() => {
     let on = true;
     if (chainId === 31337) {
-      setLive(null);
-      void loadDevnetPrivacy().then((d) => on && setDevnet(d));
+      setLive({ chainId, v: null });
+      void loadDevnetPrivacy().then((d) => on && setDevnet({ chainId, v: d }));
     } else {
-      setDevnet(null);
-      if (!hasLive) setLive(null);
+      setDevnet({ chainId, v: null });
+      if (!hasLive) setLive({ chainId, v: null });
       else {
         setLive(undefined);
         // Pools are read on chain; a failed read leaves the honest "not deployed" state (no guessed pool data).
-        void loadLivePrivacy(readClient(chainId), chainId).then((l) => on && setLive(l), () => on && setLive(null));
+        void loadLivePrivacy(readClient(chainId), chainId).then((l) => on && setLive({ chainId, v: l }), () => on && setLive({ chainId, v: null }));
       }
     }
     return () => {
       on = false;
     };
   }, [chainId, hasLive]);
-  return useMemo(() => (devnet === undefined || live === undefined ? null : shieldedNetwork(chainId, devnet, live)), [chainId, devnet, live]);
+  return useMemo(() => (!devnet || !live || devnet.chainId !== chainId || live.chainId !== chainId ? null : shieldedNetwork(chainId, devnet.v, live.v)), [chainId, devnet, live]);
 }
 
 /** Chain label for reviews. */
-export const chainLabelOf = (net: ShieldedNetwork) => (net.live ? (net.chainId === 4663 ? 'Robinhood Chain (4663)' : `Chain ${net.chainId}`) : `Local devnet ${net.chainId}`);
+export const chainLabelOf = (net: ShieldedNetwork) => (net.live ? (net.chainId === 4663 ? 'Robinhood Chain (4663)' : net.chainId === 8453 ? 'Base (8453)' : `Chain ${net.chainId}`) : `Local devnet ${net.chainId}`);
+
+/** The network's pools belong to the chosen environment: its own chain, or Base (a mainnet network) in the Mainnet environment. */
+export const netInEnvironment = (net: ShieldedNetwork, v: { chainId: number; env: string }) => net.chainId === v.chainId || (net.chainId === 8453 && v.env === 'mainnet');
 
 export const fmt = (v: bigint | string, p: Pick<PoolInfo, 'decimals' | 'symbol'>) => `${formatUnits(BigInt(v), p.decimals)} ${p.symbol}`;
 const errText = (e: unknown) => (e instanceof ServiceError ? `${e.service}: ${RELAYER_ERROR_TEXT[e.code] ?? e.message}` : ((e as Error).message ?? String(e)).slice(0, 300));
@@ -287,7 +291,7 @@ export function NotesVault({ net }: { net: ShieldedNetwork }) {
       ) : (
         <p className="w-fresh">No private money on this network yet.</p>
       )}
-      {net.deployed && v.chainId === net.chainId ? <DepositForm net={net} /> : null}
+      {net.deployed && netInEnvironment(net, v) ? <DepositForm net={net} /> : null}
     </div>
   );
 }
@@ -800,27 +804,45 @@ function WithdrawTab({ net, c }: { net: ShieldedNetwork; c: VaultContents }) {
  * swap reverts and a group-swap intent is parked until its refund, so both are offered only when the router is on.
  * null = not known yet (or not a live network: the devnet has no fee adapter).
  */
-const ROUTER_ENABLED_ABI = parseAbi(['function routerEnabled(address) view returns (bool)']);
-function useRouterOn(net: ShieldedNetwork): boolean | null {
+const ROUTER_ENABLED_ABI = parseAbi(['function routerEnabled(address) view returns (bool)', 'function routerEta(address) view returns (uint64)']);
+export interface RouterState {
+  /** null = not known yet. */
+  on: boolean | null;
+  /** When the router may be switched on (unix seconds), while it is proposed and off; 0 = not proposed / unknown. */
+  eta: number;
+}
+function useRouterState(net: ShieldedNetwork): RouterState {
   const adapter = net.live ? omegaDeployment(net.chainId, 'swapFeeAdapter') : undefined;
-  const [on, setOn] = useState<boolean | null>(null);
+  const [st, setSt] = useState<RouterState>({ on: null, eta: 0 });
   useEffect(() => {
     if (!adapter || !net.router) return;
     let live = true;
-    void readClient(net.chainId)
-      .client.readContract({ address: adapter, abi: ROUTER_ENABLED_ABI, functionName: 'routerEnabled', args: [net.router] })
-      .then((v) => live && setOn(v), () => live && setOn(null));
+    const rc = readClient(net.chainId).client;
+    void Promise.all([
+      rc.readContract({ address: adapter, abi: ROUTER_ENABLED_ABI, functionName: 'routerEnabled', args: [net.router] }),
+      rc.readContract({ address: adapter, abi: ROUTER_ENABLED_ABI, functionName: 'routerEta', args: [net.router] }).catch(() => 0n),
+    ]).then(([on, eta]) => live && setSt({ on, eta: on ? 0 : Number(eta) }), () => live && setSt({ on: null, eta: 0 }));
     return () => {
       live = false;
     };
   }, [adapter, net.chainId, net.router]);
-  return adapter && net.router ? on : true;
+  return adapter && net.router ? st : { on: true, eta: 0 };
+}
+function useRouterOn(net: ShieldedNetwork): boolean | null {
+  return useRouterState(net).on;
 }
 
-function RouterOff({ what }: { what: string }) {
+/** "Opens on <date>": the router's public switch-on time, read on chain from the adapter (a proposal with an ETA). */
+export function routerOpensText(what: string, eta: number, nowS: number): string {
+  if (eta > nowS) return `${what} opens on ${formatOpensAt(eta)}, when the Uniswap router can be switched on for Omega swaps (a public step anyone can take after its waiting period). Withdrawals and private sends work now.`;
+  return `${what} opens once the Uniswap v3 router is switched on for Omega swaps (a public step anyone can take after its waiting period, on the Activate page). Withdrawals and private sends work now.`;
+}
+
+function RouterOff({ what, net }: { what: string; net: ShieldedNetwork }) {
+  const st = useRouterState(net);
   return (
     <Note k="Launching soon" tone="warn">
-      {what} opens once the Uniswap v3 router is switched on for Omega swaps (a public step anyone can take after its waiting period, on the Activate page). Withdrawals, private sends and bridge-out work now.
+      <span data-testid="router-off">{routerOpensText(what, st.eta, Math.floor(Date.now() / 1000))}</span>
     </Note>
   );
 }
@@ -840,7 +862,7 @@ function SwapTab({ net, c }: { net: ShieldedNetwork; c: VaultContents }) {
   const [priceMsg, setPriceMsg] = useState<string | null>(null);
   const routerOn = useRouterOn(net);
   if (!net.deployed || !net.adapters.swap) return <NotDeployed net={net} what="Shielded swap" />;
-  if (routerOn === false) return <RouterOff what="Shielded swap" />;
+  if (routerOn === false) return <RouterOff what="Shielded swap" net={net} />;
   const note = c.notes.find((n) => n.id === noteSel);
   const src = note ? poolOf(net, note.pool) : undefined;
   const outs = net.pools.filter((p) => p.kind !== 'quantum' && (!src || p.asset !== src.asset));
@@ -1120,7 +1142,7 @@ function BridgeTab({ net, c }: { net: ShieldedNetwork; c: VaultContents }) {
     return (
       <div className="w-stack">
         {intro}
-        <NotDeployed net={net} what="Bridge out privately" />
+        {net.deployed && net.chainId === 8453 ? <Note k="Not on Base">Private bridge-out works from Robinhood Chain only: it uses Arbitrum’s bridge, which Base does not have. Withdraw to a fresh address and use the Bridge page instead.</Note> : <NotDeployed net={net} what="Bridge out privately" />}
         {net.chainId === 31337 && net.deployed ? <Note k="Devnet">The test network can’t bridge (no ArbSys), so private bridging isn’t set up there.</Note> : null}
       </div>
     );
@@ -1190,7 +1212,7 @@ function BatchTab({ net, c }: { net: ShieldedNetwork; c: VaultContents }) {
     void Promise.all([read<bigint>('currentEpoch'), read<bigint>('EPOCH_LENGTH'), read<bigint>('REFUND_DELAY')]).then(([current, length, refundDelay]) => setEpoch({ current, length, refundDelay }), (e) => setErr(errText(e)));
   }, [batch, net.chainId]);
   if (!net.deployed || !batch) return <NotDeployed net={net} what="Batch swap" />;
-  if (routerOn === false) return <RouterOff what="Group swap" />;
+  if (routerOn === false) return <RouterOff what="Group swap" net={net} />;
   const tokenPools = new Set(net.pools.filter((p) => p.kind !== 'quantum' && p.asset !== NATIVE).map((p) => p.asset.toLowerCase()));
   if (tokenPools.size < 2)
     return (

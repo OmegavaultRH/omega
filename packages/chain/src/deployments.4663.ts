@@ -57,7 +57,8 @@ export const DEPLOYMENTS_4663: DeploymentsFile | null = {
     "swapRouterPonsV2Venue": "0x97D011787039e203b92545da7418c44fD26641E7",
     "buybackAdapter": "0xD8D1f3640F6eE1F0A6D5a4512f09a74dF00Eb40A",
     "vaultFactoryV2": "0x5ba37E1e0f05ccb07811c94ee0A69e72845aC152",
-    "vaultFactoryVerifier": "0x51Fa24fa41d02C2d8E275a6C419953317CCF7a1E"
+    "vaultFactoryVerifier": "0x51Fa24fa41d02C2d8E275a6C419953317CCF7a1E",
+    "agentWalletFactory": "0xB388A3E05E052eaa1341B77E15a5cE6c83981515"
   },
   "transactions": [
     {

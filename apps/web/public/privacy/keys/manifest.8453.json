@@ -1,0 +1,62 @@
+{
+  "format": "omega-privacy-keys/v2",
+  "chainId": 8453,
+  "setup": {
+    "kind": "plonk-universal",
+    "ptau": "powersOfTau28_hez_final_15.ptau",
+    "ptauBlake2b": "982372c867d229c236091f767e703253249a9b432c1710b4f326306bfa2428a17b06240359606cfe4d580b10a5a1f63fbed499527069c18ae17060472969ae6e"
+  },
+  "circuits": {
+    "withdraw_main": {
+      "wasm": {
+        "file": "withdraw_main.bc2660732d7e0a80.wasm",
+        "sha256": "bc2660732d7e0a80811cfd2b2f2db28593b16444baf6a6bb6d80c395e6729dec",
+        "bytes": 2550606
+      },
+      "zkey": {
+        "file": "withdraw_main.75260778450f9bbd.zkey",
+        "sha256": "75260778450f9bbd73941e2e6dc21f200466f205df1cd80584f01407f9b7ebd5",
+        "bytes": 76137632
+      },
+      "vkey": {
+        "file": "withdraw_main.93a852d3683cd08d.vkey.json",
+        "sha256": "93a852d3683cd08da3ec59c95823ec374893927808b6161bc70b52e7a7932fad",
+        "bytes": 2042
+      }
+    },
+    "withdraw_pq_main": {
+      "wasm": {
+        "file": "withdraw_pq_main.157157ab7c38a9db.wasm",
+        "sha256": "157157ab7c38a9dbe4559411b856dff2b491f4c083a1cdca1917f7821711f646",
+        "bytes": 2551393
+      },
+      "zkey": {
+        "file": "withdraw_pq_main.45a0b47375a79ae9.zkey",
+        "sha256": "45a0b47375a79ae944f469c7ef17591ecc7c43b62a69e1fc4f43a7efd14448e8",
+        "bytes": 81397924
+      },
+      "vkey": {
+        "file": "withdraw_pq_main.5f88e623bf618e49.vkey.json",
+        "sha256": "5f88e623bf618e497b0908230786b08c459e7509410043564671b4e6ef547d6c",
+        "bytes": 2042
+      }
+    },
+    "ragequit_main": {
+      "wasm": {
+        "file": "ragequit_main.cb694431476b12d0.wasm",
+        "sha256": "cb694431476b12d0be5ba0873a1f6f2bd18362046a452103131e5d154dedbd4d",
+        "bytes": 2382867
+      },
+      "zkey": {
+        "file": "ragequit_main.180dd8ca07a7efb0.zkey",
+        "sha256": "180dd8ca07a7efb01b5bd09ae40f54e59da1d83e2d461f1f55515c8e19ce0f1c",
+        "bytes": 4443852
+      },
+      "vkey": {
+        "file": "ragequit_main.612c034f15caf5aa.vkey.json",
+        "sha256": "612c034f15caf5aa7a2abd186da0e05a977968aabb5f1491dbaff7ae4d349088",
+        "bytes": 2039
+      }
+    }
+  }
+}

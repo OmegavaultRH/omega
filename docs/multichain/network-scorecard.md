@@ -34,6 +34,11 @@ Facts already in the repo that feed the scores:
 - Base: chain id 8453, public RPC rate-limited and not for production, OP Stack data fee on every transaction
   (verified 2026-12-20; [milestone-a.md](milestone-a.md)).
 
+- Checked on chain 2026-12-21 ([next-chains.md](next-chains.md)): per-transaction gas cap 2^24 on Base, OP Mainnet,
+  Ethereum and BNB Chain, about 32M on Arbitrum One, 2^25 on Polygon PoS; Uniswap v3 / v4 / v2, the ERC-5564 announcer
+  and an Across SpokePool on all five; Across routes to Robinhood Chain for ETH, WETH and USDC from Arbitrum, OP and
+  Ethereum, only bridged ETH from BNB Chain, and WETH / USDC (no POL) from Polygon.
+
 ## Missing data (next research task)
 
 Every activity, liquidity and cost number above. Sources to read and date: https://defillama.com/chains,

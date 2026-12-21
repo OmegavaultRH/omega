@@ -78,7 +78,10 @@ export const vaultExecTests = {
     const url = fork.url;
     const sink = fork.contracts.paymentsFeeSink;
     const collector = fork.contracts.feeCollector;
-    expect(sink && collector && fork.contracts.vaultFactory, 'fork has vaultFactory, paymentsFeeSink and feeCollector');
+    // New vaults go to the newest deployed factory (vaultFactoryV2 on 4663, recovery delay None allowed); the first
+    // factory stays deployed so its vaults are still recognised.
+    const factory = (fork.contracts.vaultFactoryV2 ?? fork.contracts.vaultFactory ?? '').toLowerCase();
+    expect(sink && collector && factory, 'fork has a vault factory, paymentsFeeSink and feeCollector');
     await retry(() => rpc(url, 'anvil_setBalance', [USER, toHex(100n * 10n ** 18n)]), 'fund wallet'); // ML-DSA verification is gas-heavy
     await retry(() => rpc(url, 'anvil_setBalance', [TO, '0x0']), 'reset recipient');
     const { c, page, errors } = await ctx(browser, { wallet: { mode: 'rpc', rpcChainId: '0x1237', chainId: '0x1237', account: USER }, forkRpc: url });
@@ -96,7 +99,7 @@ export const vaultExecTests = {
     await page.getByTestId('vault-activate').click();
     await waitFor(async () => (await page.evaluate(() => window.__sentTx.length)) > n0, 60_000, 'create vault sent');
     const created = (await page.evaluate(() => window.__sentTx))[0];
-    expect(created.to.toLowerCase() === fork.contracts.vaultFactory, `createVault goes to the deployed factory (${created.to})`);
+    expect(created.to.toLowerCase() === factory, `createVault goes to the deployed factory ${factory} (${created.to})`);
     await vaultTab(page, 'Details', 180000);
     await page.getByText('matches backup').waitFor({ timeout: 180_000 }).catch(async (e) => {
       throw new Error(`${e.message.split('\n')[0]} · page: ${(await page.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(-900)}`);

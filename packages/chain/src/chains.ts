@@ -182,8 +182,55 @@ export const BASE_MAINNET: OmegaChain = {
   evidence: ['eth_chainId=0x2105 on https://mainnet.base.org (2026-12-20)', "eth_getBlockByNumber('finalized') about 16 min behind latest (2026-12-20)"],
 };
 
-/** Networks shown in the wallet that are neither in the support matrix nor parent chains. Read-only. */
-export const WALLET_VIEW_CHAINS: readonly OmegaChain[] = [BASE_MAINNET];
+/**
+ * Arbitrum One, viewed in the wallet in local builds only (docs/multichain/next-chains.md). Not part of the Omega support
+ * matrix and no Omega contracts yet: the deployment is prepared (contracts/deploy/arbitrum.config.json), not signed.
+ * Finality: the Arbitrum rollup model (sequencer soft confirmation, `finalized` once the batch is final on Ethereum,
+ * exits to Ethereum after the challenge period), the same model as Robinhood Chain.
+ * Sources (2026-12-21): https://docs.arbitrum.io/build-decentralized-apps/reference/node-providers (public RPC, chain id
+ * 42161), https://arbiscan.io.
+ */
+export const ARBITRUM_ONE: OmegaChain = {
+  id: 42161,
+  name: 'Arbitrum One',
+  shortName: 'arbitrum',
+  testnet: false,
+  status: 'read_only',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrls: ['https://arb1.arbitrum.io/rpc'],
+  explorer: { name: 'Arbiscan', url: 'https://arbiscan.io', kind: 'etherscan' },
+  finality: { kind: 'arbitrum_orbit', soft: 'sequencer', finalizedTag: true, safeTag: true, parentChainWithdrawalDelaySeconds: 7 * 24 * 3600 },
+  capabilities: { eip1559: true, stylus: { enabled: false }, traceApi: false, accountAbstraction: false },
+  contracts: {},
+  evidence: ['eth_chainId=0xa4b1 on https://arb1.arbitrum.io/rpc (2026-12-21)', "eth_getBlockByNumber('finalized') about 16 min behind latest (2026-12-21)", 'ArbSys(0x64).arbChainID() = 42161 (2026-12-21)'],
+};
+
+/**
+ * OP Mainnet, viewed in the wallet in local builds only (docs/multichain/next-chains.md). Not part of the Omega support
+ * matrix and no Omega contracts yet: the deployment is prepared (contracts/deploy/optimism.config.json), not signed.
+ * Sources (2026-12-21): https://docs.optimism.io/superchain/networks (public RPC, chain id 10, explorer).
+ */
+export const OP_MAINNET: OmegaChain = {
+  id: 10,
+  name: 'OP Mainnet',
+  shortName: 'optimism',
+  testnet: false,
+  status: 'read_only',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrls: ['https://mainnet.optimism.io'],
+  explorer: { name: 'Optimistic Etherscan', url: 'https://optimistic.etherscan.io', kind: 'etherscan' },
+  finality: { kind: 'op_stack', soft: 'sequencer', finalizedTag: true, safeTag: true },
+  capabilities: { eip1559: true, stylus: { enabled: false }, traceApi: false, accountAbstraction: false },
+  contracts: {},
+  evidence: ['eth_chainId=0xa on https://mainnet.optimism.io (2026-12-21)', "eth_getBlockByNumber('finalized') about 19 min behind latest (2026-12-21)"],
+};
+
+/**
+ * Networks shown in the wallet that are neither in the support matrix nor parent chains. Read-only. Ethereum is a
+ * parent chain (PARENT_CHAINS) and readable through getReadableChain as well. Which views a build offers is decided by
+ * the capability matrix in @omega/domain (networks.ts): Arbitrum One and OP Mainnet only in local builds.
+ */
+export const WALLET_VIEW_CHAINS: readonly OmegaChain[] = [BASE_MAINNET, ARBITRUM_ONE, OP_MAINNET];
 
 /** Parent chain by id (Ethereum / Sepolia). Never part of the support matrix. */
 export function getParentChain(id: number): OmegaChain | undefined {
@@ -251,12 +298,12 @@ export function explorerAddressUrl(chainId: number, address: string): string | u
   return `${c.explorer.url}/address/${address}`;
 }
 export function explorerBlockUrl(chainId: number, block: bigint): string | undefined {
-  const c = getChain(chainId);
+  const c = getReadableChain(chainId);
   if (!c?.explorer || block < 0n) return undefined;
   return `${c.explorer.url}/block/${block.toString(10)}`;
 }
 export function explorerTokenUrl(chainId: number, token: string): string | undefined {
-  const c = getChain(chainId);
+  const c = getReadableChain(chainId);
   if (!c?.explorer || !/^0x[0-9a-fA-F]{40}$/.test(token)) return undefined;
   return `${c.explorer.url}/token/${token}`;
 }

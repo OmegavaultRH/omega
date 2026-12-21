@@ -5,7 +5,12 @@
 import { z } from 'zod';
 import { createStore } from '../lib/store.ts';
 import { load, save } from '../lib/persist.ts';
-export { VAULT_FACTORY_ABI, VAULT_ABI, VAULT_TRANSFER_ABI, RECOVERY_DELAY_PRESETS_DAYS, recoveryDelaySeconds, buildCreateVaultTx, predictVault, buildNativeDepositTx, txMaterial, readVault, newPairingOffer, PAIRING_SECONDS, fingerprint, randomHex32, saltedDigest, planVaultWithdraw, vaultStepsGate, vaultCreateFeeText, vaultFactoryFor, vaultFactoriesFor, allowsNoDelay, delayText, vaultWithdrawFee, buildVaultTransferTx, checkVaultTransferTx, resolveVaultCreation, type CreateVaultInput, type OnchainVaultState, type PairingDisplay, type VaultBuiltTx, type VaultCheck, type VaultCreationOutcome, type VaultStepsGate, type VaultWithdrawInput, type VaultWithdrawPlan } from '@omega/security';
+export { VAULT_FACTORY_ABI, VAULT_ABI, VAULT_TRANSFER_ABI, RECOVERY_DELAY_PRESETS_DAYS, recoveryDelaySeconds, buildCreateVaultTx, predictVault, buildNativeDepositTx, txMaterial, readVault, newPairingOffer, PAIRING_SECONDS, fingerprint, randomHex32, saltedDigest, planVaultWithdraw, vaultStepsGate, vaultCreateFeeText, vaultFactoryFor, vaultFactoriesFor, vaultCreationMode, allowsNoDelay, delayText, vaultWithdrawFee, buildVaultTransferTx, checkVaultTransferTx, resolveVaultCreation, type CreateVaultInput, type OnchainVaultState, type PairingDisplay, type VaultBuiltTx, type VaultCheck, type VaultCreationOutcome, type VaultStepsGate, type VaultWithdrawInput, type VaultWithdrawPlan } from '@omega/security';
+
+/** The network a vault lives on, for labels ("Robinhood Chain 4663", "Base 8453", "Local devnet 31337"). */
+export function vaultNetworkName(chainId: number): string {
+  return chainId === 31337 ? 'Local devnet' : chainId === 4663 ? 'Robinhood Chain' : chainId === 46630 ? 'Robinhood Chain Testnet' : chainId === 8453 ? 'Base' : `Chain ${chainId}`;
+}
 
 // ---- local devnet manifest ----
 export const DevnetManifestSchema = z
@@ -76,6 +81,12 @@ export const VaultRecordSchema = z
       })
       .strict()
       .optional(),
+    /**
+     * Staged creation (Base, OmegaVaultFactoryStaged): the account both submitProof transactions must come from. The
+     * proofs above sign it (creator-bound challenge), so no other account can use them. `challengeHash` then holds the
+     * raw challenge given to the factory, as for createVault.
+     */
+    creator: z.string().regex(/^0x[0-9a-f]{40}$/).optional(),
     /** A recovery-kit replacement sent from this browser and not yet seen on chain (promoted once the vault shows it). */
     rotation: z.object({ recoveryKeyHash: z.string().regex(/^0x[0-9a-f]{64}$/), recoveryDelay: z.string().regex(/^\d+$/), sentAt: z.number().int() }).strict().optional(),
   })

@@ -43,8 +43,10 @@ const BLOCKSCOUT_4663 = 'https://robinhoodchain.blockscout.com';
 
 /** The explorer's free limit is used up for this IP; `minutes` until it resets. */
 export class ExplorerBusy extends Error {
-  constructor(readonly minutes: number) {
+  readonly minutes: number;
+  constructor(minutes: number) {
     super(`explorer rate limit, resets in ${minutes} min`);
+    this.minutes = minutes;
   }
 }
 const APPROVAL_TOPIC0 = '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925';

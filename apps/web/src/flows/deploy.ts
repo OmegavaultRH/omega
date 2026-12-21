@@ -98,6 +98,10 @@ export async function readChainState(rpc: Rpc, plan: DeployPlan): Promise<ChainS
   };
 }
 
+/** The network a plan deploys to, by name: Robinhood Chain plans, the Ethereum plans, Base and the next networks. */
+const DEPLOY_CHAIN_NAMES: Readonly<Record<number, string>> = { 1: 'Ethereum', 8453: 'Base', 42161: 'Arbitrum One', 10: 'OP Mainnet' };
+export const deployChainName = (chainId: number): string => DEPLOY_CHAIN_NAMES[chainId] ?? 'Robinhood Chain';
+
 export interface PreCheck {
   id: 'chain' | 'account' | 'nonce' | 'balance';
   ok: boolean;
@@ -117,8 +121,8 @@ export function preflight(plan: DeployPlan, st: ChainState, done: number): PreCh
   const need = st.gasPrice !== null ? (remainingGas(plan, done) * st.gasPrice * (100n + GAS_MARGIN_PCT)) / 100n : null;
   const checks: PreCheck[] = [
     st.chainId === plan.chainId
-      ? { id: 'chain', ok: true, label: 'Network', detail: `Robinhood Chain (${plan.chainId})` }
-      : { id: 'chain', ok: false, label: 'Network', detail: `Your wallet is on chain ${st.chainId ?? 'unknown'}. Switch it to Robinhood Chain (${plan.chainId}).` },
+      ? { id: 'chain', ok: true, label: 'Network', detail: `${deployChainName(plan.chainId)} (${plan.chainId})` }
+      : { id: 'chain', ok: false, label: 'Network', detail: `Your wallet is on chain ${st.chainId ?? 'unknown'}. Switch it to ${deployChainName(plan.chainId)} (${plan.chainId}).` },
     sameAddress(st.account, plan.deployer)
       ? { id: 'account', ok: true, label: 'Account', detail: `${plan.deployer} (the plan's deployer)` }
       : { id: 'account', ok: false, label: 'Account', detail: `Your wallet's account is ${st.account ?? 'not available'}. This plan can only be signed by ${plan.deployer}. Select that account in your wallet.` },
@@ -138,7 +142,7 @@ export function preflight(plan: DeployPlan, st: ChainState, done: number): PreCh
   }
   if (st.balance === null || need === null) checks.push({ id: 'balance', ok: false, label: 'Balance', detail: 'Could not read the balance or the gas price.' });
   else if (st.balance >= need) checks.push({ id: 'balance', ok: true, label: 'Balance', detail: `${fmtEth(st.balance)} ETH, enough for the remaining steps (about ${fmtEth(need)} ETH with a ${GAS_MARGIN_PCT}% margin)` });
-  else checks.push({ id: 'balance', ok: false, label: 'Balance', detail: `${fmtEth(st.balance)} ETH. The remaining steps need about ${fmtEth(need)} ETH. Add ETH to ${plan.deployer} on Robinhood Chain.` });
+  else checks.push({ id: 'balance', ok: false, label: 'Balance', detail: `${fmtEth(st.balance)} ETH. The remaining steps need about ${fmtEth(need)} ETH. Add ETH to ${plan.deployer} on ${deployChainName(plan.chainId)}.` });
   return checks;
 }
 
@@ -283,11 +287,13 @@ export async function confirmStep(rpc: Rpc, plan: DeployPlan, s: PlanStep, hash:
     throw new StopError(`Step ${n} failed on chain (reverted) in block ${Number(big(receipt.blockNumber))}. Your transaction count moved on, so the rest of this plan no longer matches. Do not continue: generate a new plan.`);
   }
   if (s.kind === 'create') {
-    if (!sameAddress(receipt.contractAddress, s.expectedAddress)) throw new StopError(`Step ${n}: contract created at ${receipt.contractAddress}, the plan predicted ${s.expectedAddress}.`);
+    // Some RPCs (Base preconfirmation receipts through a wallet) leave contractAddress empty. The sender and nonce were
+    // checked above, so the created address is the planned one; the code check below proves the contract is there.
+    if (receipt.contractAddress != null && !sameAddress(receipt.contractAddress, s.expectedAddress)) throw new StopError(`Step ${n}: contract created at ${receipt.contractAddress}, the plan predicted ${s.expectedAddress}.`);
     await checkCodeAt(rpc, s.expectedAddress!, s.runtimeCode!, `Step ${n} (${s.contractName ?? 'contract'})`);
   }
   for (const ac of s.additionalContracts) await checkCodeAt(rpc, ac.address, ac.runtimeCode, `Step ${n}, ${ac.contractName ?? 'contract'} created inside it`);
-  return { block: Number(big(receipt.blockNumber)), contractAddress: receipt.contractAddress ?? null };
+  return { block: Number(big(receipt.blockNumber)), contractAddress: receipt.contractAddress ?? (s.kind === 'create' ? (s.expectedAddress ?? null) : null) };
 }
 
 async function checkCodeAt(rpc: Rpc, address: string, expected: NonNullable<PlanStep['runtimeCode']>, what: string): Promise<void> {

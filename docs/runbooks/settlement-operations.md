@@ -45,6 +45,9 @@ intake (`FeeCollector.pause`). 4. Resolve, re-run, record the explanation.
 
 ## Receipt settlement (keeper, hourly)
 
+Fees collected on Base reach this chain through the Across fee forwarder and arrive in the payments sink. See
+[base-fee-keeper.md](base-fee-keeper.md).
+
 Batches of <= 256 receipts per asset, older than `SETTLEMENT_DELAY` (1 h). Failure handling per
 `docs/settlement-policy.md` §2: rebuild the batch from indexer state on `SettlementTooEarly` /
 `ReceiptNotReceived` / `AssetMismatch`; on `BackingShortfall` / `ReleaseMismatch` stop settling that asset and

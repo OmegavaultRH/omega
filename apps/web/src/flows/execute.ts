@@ -68,7 +68,7 @@ export function txMatchesMaterial(tx: BuiltTx, m: Material): boolean {
 
 export interface WalletPort {
   binding(): SessionBinding;
-  send(b: SessionBinding, tx: { to: `0x${string}`; data?: Hex; value?: bigint }): Promise<Hex>;
+  send(b: SessionBinding, tx: { to: `0x${string}`; data?: Hex; value?: bigint; gas?: bigint }): Promise<Hex>;
 }
 
 export type SubmitOutcome =
@@ -103,7 +103,7 @@ export async function authorizeAndSubmit(jobs: JobStore, jobId: string, reviewed
   const conf = jobs.dispatch(jobId, { type: 'USER_CONFIRMED', reviewedDigest: digest }, now());
   if (!conf.ok) return { status: 'blocked', code: conf.code, message: conf.message };
   try {
-    const hash = await wallet.send(binding, { to: tx.to, data: tx.data, value: tx.value });
+    const hash = await wallet.send(binding, { to: tx.to, data: tx.data, value: tx.value, ...(tx.gas !== undefined ? { gas: tx.gas } : {}) });
     const ev: TxEvent = cur.job.flow === 'bridge' ? { type: 'SOURCE_SUBMITTED', txHash: hash } : { type: 'SUBMITTED', txHash: hash };
     jobs.dispatch(jobId, ev, now());
     return { status: 'submitted', txHash: hash };

@@ -23,6 +23,18 @@ export const UNISWAP_V3_DEPLOYMENTS: Readonly<Record<number, { factory: `0x${str
     swapRouter02: '0xcaf681a66d020601342297493863e78c959e5cb2',
     weth: '0x0bd7d308f8e1639fab988df18a8011f41eacad73',
   },
+  /**
+   * Base mainnet: Uniswap's v3 deployment page (docs.uniswap.org/contracts/v3/reference/deployments/base-deployments),
+   * code present at every address and SwapRouter02.factory() / WETH9() checked on chain 2026-12-21. WETH is the OP Stack
+   * predeploy. The same SwapRouter02 is the v3 venue of the Omega swap router on Base (contracts/deploy/base.config.json).
+   */
+  8453: {
+    factory: '0x33128a8fc17869897dce68ed026d694621f6fdfd',
+    positionManager: '0x03a520b32c04bf3beef7beb72e919cf822ed34f1',
+    quoterV2: '0x3d4e44eb1374240ce5f1b871ab261cd16335b76a',
+    swapRouter02: '0x2626664c2603336e57b271c5c0b26f421741e481',
+    weth: '0x4200000000000000000000000000000000000006',
+  },
 };
 
 export const QUOTER_V2_ABI = parseAbi([

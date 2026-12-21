@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPublicClient, custom, encodeAbiParameters, type PublicClient } from 'viem';
 import { BASE_MAINNET, chainCheckedTransport, toViemChain, type ReadClient } from '@omega/chain';
-import { combineNetworkBalances, effectiveView, viewChainIds, webNetworks } from './multichain.ts';
+import { combineNetworkBalances, effectiveView, offeredViews, viewChainIds, webNetworks } from './multichain.ts';
 import { OP_STACK_GAS_PRICE_ORACLE as BASE_GAS_PRICE_ORACLE } from '@omega/chain';
 
 const ME = '0x00000000000000000000000000000000000a11ce' as const;
@@ -54,13 +54,27 @@ function fakeBase(o: { balance?: bigint; chainId?: number; fail?: boolean; rever
 }
 
 describe('network views', () => {
-  it('local builds offer Base; production builds keep Robinhood only and fall back a saved Base view', () => {
-    expect(webNetworks('local').map((n) => n.chainId)).toEqual([4663, 8453]);
-    expect(webNetworks('production').map((n) => n.chainId)).toEqual([4663]);
-    expect(effectiveView('all', 'production')).toBe('robinhood');
+  it('local and production builds offer Base and keep a saved Base view', () => {
+    expect(webNetworks('production').map((n) => n.chainId)).toEqual([4663, 8453]);
+    expect(effectiveView('all', 'production')).toBe('all');
+    expect(effectiveView('base', 'production')).toBe('base');
     expect(effectiveView('all', 'local')).toBe('all');
     expect(viewChainIds('robinhood', 4663)).toEqual([4663]); // Robinhood view reads Robinhood only (no Base request)
-    expect(viewChainIds('all', 4663)).toEqual([4663, 8453]);
+    expect(viewChainIds('all', 4663, 'production')).toEqual([4663, 8453]);
+    expect(offeredViews('production')).toEqual(['robinhood', 'base', 'all']);
+  });
+
+  it('local builds also offer Arbitrum One, OP Mainnet and Ethereum read-only; production does not', () => {
+    expect(webNetworks('local').map((n) => n.chainId)).toEqual([4663, 8453, 42161, 10, 1]);
+    expect(offeredViews('local')).toEqual(['robinhood', 'base', 'arbitrum', 'optimism', 'ethereum', 'all']);
+    expect(viewChainIds('all', 4663, 'local')).toEqual([4663, 8453, 42161, 10, 1]);
+    expect(viewChainIds('arbitrum', 4663)).toEqual([42161]);
+    expect(viewChainIds('optimism', 4663)).toEqual([10]);
+    expect(viewChainIds('ethereum', 4663)).toEqual([1]);
+    for (const v of ['arbitrum', 'optimism', 'ethereum'] as const) {
+      expect(effectiveView(v, 'local')).toBe(v);
+      expect(effectiveView(v, 'production')).toBe('robinhood'); // a saved local-only view falls back in production
+    }
   });
 });
 
@@ -112,5 +126,13 @@ describe('Base tokens', () => {
     const { tokensFor } = await import('./tokens.ts');
     expect(tokensFor(8453).map((t) => `${t.symbol}:${t.address}`)).toEqual(['ETH:native', 'USDC:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', 'WETH:0x4200000000000000000000000000000000000006']);
     expect(tokensFor(8453).some((t) => /omega/i.test(t.symbol))).toBe(false);
+  });
+
+  it('lists ETH, USDC (Circle) and WETH on Arbitrum One, OP Mainnet and Ethereum, and no $OMEGA', async () => {
+    const { tokensFor } = await import('./tokens.ts');
+    expect(tokensFor(42161).map((t) => `${t.symbol}:${t.address}`)).toEqual(['ETH:native', 'USDC:0xaf88d065e77c8cc2239327c5edb3a432268e5831', 'WETH:0x82af49447d8a07e3bd95bd0d56f35241523fbab1']);
+    expect(tokensFor(10).map((t) => `${t.symbol}:${t.address}`)).toEqual(['ETH:native', 'USDC:0x0b2c639c533813f4aa9d7837caf62653d097ff85', 'WETH:0x4200000000000000000000000000000000000006']);
+    expect(tokensFor(1).map((t) => `${t.symbol}:${t.address}`)).toEqual(['ETH:native', 'USDC:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', 'WETH:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2']);
+    for (const id of [42161, 10, 1]) expect(tokensFor(id).some((t) => /omega/i.test(t.symbol))).toBe(false);
   });
 });

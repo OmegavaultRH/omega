@@ -34,8 +34,8 @@ import {
   signRecoveryWithPhrase,
 } from '@omega/crypto';
 
-/** Chains a web pairing offer may name: Robinhood Chain mainnet and the local devnet. */
-export const WEB_PAIRING_CHAINS = [4663, 31337] as const;
+/** Chains a web pairing offer may name: Robinhood Chain mainnet, Base (staged-factory vaults) and the local devnet. */
+export const WEB_PAIRING_CHAINS = [4663, 8453, 31337] as const;
 
 export interface PairingAnswerResult {
   container: Uint8Array;

@@ -19,6 +19,9 @@ const ZERO = '0x0000000000000000000000000000000000000000' as Address;
 export const UNISWAP_V2_DEPLOYMENTS: Readonly<Record<number, { factory: Address }>> = {
   // 165k pairs; on-chain check only (code + allPairsLength + feeTo). Not in docs/chain-support-matrix.md yet.
   4663: { factory: '0x8bceaa40b9acdfaedf85adf4ff01f5ad6517937f' },
+  // Base mainnet: Uniswap's v2 deployment page (docs.uniswap.org/contracts/v2/reference/smart-contracts/v2-deployments),
+  // code checked on chain 2026-12-21; the v2 venue of the Omega swap router on Base (contracts/deploy/base.config.json).
+  8453: { factory: '0x8909dc15e40173ff4699343b6eb8132c65e18ec6' },
 };
 
 export const PONS_4663 = {
@@ -35,6 +38,8 @@ export const PONS_4663 = {
 /** v4 hooks the adapter may be configured to allow (KIND_V4_HOOK). Everything else is refused. */
 export const APPROVED_V4_HOOKS: Readonly<Record<number, Readonly<Record<string, string>>>> = {
   4663: { [PONS_4663.v2Hook]: 'Pons v2 (graduated)', [PONS_4663.v3Hook]: 'Pons v3' },
+  // Base: no Pons and no approved hook; only hookless v4 pools.
+  8453: {},
 };
 /** Pons pools: LP fee 0, tick spacing 200 (the hook takes 1% + creator tax through return deltas). */
 export const PONS_POOL_PARAMS = { fee: 0, tickSpacing: 200 } as const;

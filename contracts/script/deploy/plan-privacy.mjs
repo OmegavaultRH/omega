@@ -13,6 +13,13 @@
 //     the rebuilt zkey to equal contracts/circuits/build/<circuit>.zkey byte for byte, exports a fresh Solidity
 //     verifier from it and requires every verifying-key constant to equal the committed verifier. Nothing in the
 //     plan depends on a secret anyone generated. The r1cs / zkey / verifier hashes are recorded in generation.setup.
+//   * chains: Robinhood Chain (4663, deploy/privacy.config.json) and Base (8453, deploy/privacy.base.config.json, on
+//     top of deployments/8453/omega.json). Base has no ArbSys precompile and no L2GatewayRouter, so its config sets
+//     privacy.shieldedActions.bridgeAdapter=false (no ShieldedBridgeAdapter, no ArbSys stand-in on the fork). The next
+//     remote chains (deploy/privacy.<arbitrum|optimism|ethereum>.config.json, on top of the core of plan.mjs --remote)
+//     work the same way: Arbitrum One has ArbSys and the canonical gateway (bridge adapter on, ArbSys checked on the live
+//     RPC, stand-in on the fork), OP Mainnet and Ethereum have neither (bridge adapter off). Every step must stay below
+//     the chain's per-transaction gas cap (2^24 on EIP-7825 chains: Base, OP Mainnet, Ethereum; 32M on Arbitrum One).
 import { mkdirSync, readFileSync, rmSync, writeFileSync, mkdtempSync, cpSync, existsSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -108,6 +115,13 @@ export async function generatePrivacy(o, h) {
   if (lc(cfg.deployer) !== lc(deployer)) throw new Error(`--deployer ${deployer} differs from config.deployer ${cfg.deployer}: the script refuses any other sender`);
   if (!o.coreDeployment) throw new Error('--core-deployment <deployments/4663/omega.json> is required (the privacy add-on builds on the LIVE core)');
   if (!isAddr(cfg.privacy?.aspPostman) || /^0x0{40}$/i.test(cfg.privacy.aspPostman)) throw new Error('config privacy.aspPostman is zero: the founder\'s privacy operator account must exist first');
+  const isBase = cfg.chainId === 8453;
+  // Remote chains (not Robinhood Chain): name for labels, per-transaction gas cap (checked on every step below).
+  const REMOTE = { 8453: { name: 'Base', txGasCap: 16_777_216 }, 42161: { name: 'Arbitrum One', txGasCap: 32_000_000 }, 10: { name: 'OP Mainnet', txGasCap: 16_777_216 }, 1: { name: 'Ethereum', txGasCap: 16_777_216 } };
+  const remote = REMOTE[cfg.chainId] ?? null;
+  const bridgeAdapter = cfg.privacy?.shieldedActions?.bridgeAdapter !== false;
+  if (isBase && (bridgeAdapter || cfg.privacy?.shieldedActions?.requireArbSys === true)) throw new Error('Base (8453) has no ArbSys precompile and no L2GatewayRouter: set privacy.shieldedActions.bridgeAdapter=false and requireArbSys=false (deploy/privacy.base.config.json)');
+  if (remote && !isBase && bridgeAdapter && cfg.privacy?.shieldedActions?.requireArbSys !== true) throw new Error(`${remote.name}: the ShieldedBridgeAdapter needs requireArbSys=true (checked on the live RPC); set bridgeAdapter=false where the chain has no ArbSys`);
 
   const t0 = Date.now();
   const tmpRel = `deployments/.plan-privacy-tmp-${process.pid}-${randomBytes(3).toString('hex')}`;
@@ -138,13 +152,25 @@ export async function generatePrivacy(o, h) {
     const warnings = [];
 
     // ArbSys stand-in (anvil has no ArbOS precompiles), after checking the live precompile: as in the core plan.
-    if (cfg.privacy?.shieldedActions?.requireArbSys === true && (await codeOf(url, '0x0000000000000000000000000000000000000064')).length <= 4) {
-      const live = await rpc(o.rpc, 'eth_call', [{ to: '0x0000000000000000000000000000000000000064', data: '0xd127f54a' }, 'latest']);
-      if (BigInt(live) !== BigInt(cfg.chainId)) throw new Error(`ArbSys(0x64).arbChainID() on the live RPC is ${BigInt(live)}, config says ${cfg.chainId}`);
+    let forkSkipsArbSysProbe = false;
+    // --live-rpc: the real chain for the live ArbSys check when --rpc is itself a local fork (rehearsals); default --rpc.
+    const liveRpc = o.liveRpc ?? o.rpc;
+    const arbChainIdAt = (u) => rpc(u, 'eth_call', [{ to: '0x0000000000000000000000000000000000000064', data: '0xd127f54a' }, 'latest']).then((r) => (r && r !== '0x' ? BigInt(r) : null)).catch(() => null);
+    if (bridgeAdapter && cfg.privacy?.shieldedActions?.requireArbSys === true && (await arbChainIdAt(url)) !== BigInt(cfg.chainId)) {
+      const live = await arbChainIdAt(liveRpc);
+      if (live !== BigInt(cfg.chainId)) throw new Error(`ArbSys(0x64).arbChainID() on the live RPC is ${live}, config says ${cfg.chainId}`);
       const id = cfg.chainId.toString(16).padStart(4, '0');
       if (id.length !== 4) throw new Error('chain id does not fit the ArbSys stand-in');
       await rpc(url, 'anvil_setCode', ['0x0000000000000000000000000000000000000064', `0x61${id}60005260206000f3`]);
-      adjustments.push(`ArbSys(0x64).arbChainID() checked on the live RPC (= ${cfg.chainId}); the LOCAL fork got a stand-in returning it, because anvil has no ArbOS precompiles`);
+      // Foundry emulates part of ArbSys on forks of Arbitrum One (42161): arbBlockNumber() answers, arbChainID() fails
+      // with PrecompileError, and setCode does not replace it. Then the fork runs with requireArbSys=false (the probe
+      // is skipped there); the live precompile was checked above and VerifyOmegaPrivacy on the real chain checks it.
+      if ((await arbChainIdAt(url)) === BigInt(cfg.chainId)) {
+        adjustments.push(`ArbSys(0x64).arbChainID() checked on the live RPC (= ${cfg.chainId}); the LOCAL fork got a stand-in returning it, because anvil has no ArbOS precompiles`);
+      } else {
+        forkSkipsArbSysProbe = true;
+        adjustments.push(`ArbSys(0x64).arbChainID() checked on the live RPC (= ${cfg.chainId}); anvil emulates ArbSys on this fork without arbChainID(), so the scripts ran on the LOCAL fork with privacy.shieldedActions.requireArbSys=false (ArbSys probe skipped there only; VerifyOmegaPrivacy on the real chain runs it)`);
+      }
     }
 
     // ---------------------------------------------------------------- the core deployment (input, live)
@@ -156,6 +182,17 @@ export async function generatePrivacy(o, h) {
     for (const k of ['feeConfig', 'feeCollector', 'privacyFeeSink', 'swapFeeAdapter', 'assetRegistry', 'mldsaVerifier']) {
       if (!isAddr(coreContracts[k])) throw new Error(`core deployment has no ${k}`);
       if ((await codeOf(url, coreContracts[k])) === '0x') throw new Error(`core ${k} ${coreContracts[k]} has no code on chain ${chainId} at block ${forkBlock}: is the core deployed?`);
+    }
+    if (!isBase && remote && bridgeAdapter) {
+      if ((await arbChainIdAt(liveRpc)) !== BigInt(cfg.chainId)) throw new Error(`${remote.name}: privacy.shieldedActions.bridgeAdapter=true, but ArbSys(0x64) on the live RPC does not answer arbChainID() = ${cfg.chainId}`);
+    }
+    if (remote) {
+      // Externals the add-on calls: they must have code on the remote chain at the fork block.
+      const ext = [['external.weth', cfg.external.weth], ['external.swapRouter02', cfg.external.swapRouter02], ['privacy.shieldedActions.erc5564Announcer', cfg.privacy.shieldedActions?.erc5564Announcer], ...cfg.privacy.assetPolicy.assets.filter((a) => !/^0x0{40}$/i.test(a)).map((a) => ['privacy.assetPolicy asset', a])];
+      for (const [k, a] of ext) {
+        if (isAddr(a) && !/^0x0{40}$/i.test(a) && (await codeOf(url, a)) === '0x') throw new Error(`${k} ${a} has no code on ${remote.name} at block ${forkBlock}`);
+      }
+      if (!bridgeAdapter) log(`${remote.name}: no ShieldedBridgeAdapter (privacy.shieldedActions.bridgeAdapter=false); no ArbSys stand-in on the fork`);
     }
 
     // ---------------------------------------------------------------- the add-on deployer
@@ -170,7 +207,8 @@ export async function generatePrivacy(o, h) {
     }
     const cfgRel = `${tmpRel}/privacy.config.json`;
     const depRel = `${tmpRel}/privacy.json`;
-    writeFileSync(path.join(CONTRACTS, cfgRel), JSON.stringify({ ...cfg, output: depRel, coreDeployment: coreRel }, null, 2));
+    const forkCfg = forkSkipsArbSysProbe ? { ...cfg, privacy: { ...cfg.privacy, shieldedActions: { ...cfg.privacy.shieldedActions, requireArbSys: false } } } : cfg;
+    writeFileSync(path.join(CONTRACTS, cfgRel), JSON.stringify({ ...forkCfg, output: depRel, coreDeployment: coreRel }, null, 2));
     const env = { OMEGA_CORE_DEPLOYMENT: coreRel };
 
     const runOnce = async () => {
@@ -182,7 +220,7 @@ export async function generatePrivacy(o, h) {
       }
       const deploymentAfter = JSON.parse(readFileSync(path.join(CONTRACTS, depRel), 'utf8'));
       // Pools are created by the registry's factories (CREATE2 inside a call): add them to the deployed set.
-      for (const [k, v] of Object.entries(deploymentAfter)) if (isAddr(v) && k !== 'deployer') created.add(lc(v));
+      for (const [k, v] of Object.entries(deploymentAfter)) if (isAddr(v) && k !== 'deployer' && !/^0x0{40}$/i.test(v)) created.add(lc(v));
       log(`  privacy: ${r.broadcast.transactions.length} transactions`);
       const verify = await verifyReads(fork, tmp, cfgRel, depRel, created, PSCRIPTS.verify, env);
       log(`  verify: ${verify.passed} PASS, ${verify.checks.reduce((n, c) => n + c.reads.length, 0)} reads`);
@@ -203,6 +241,11 @@ export async function generatePrivacy(o, h) {
     const labels = buildLabels(cfg, {}, A.deploymentAfter, deployer);
     for (const [k, v] of Object.entries(coreContracts)) {
       if (k !== 'deployer' && isAddr(v) && !/^0x0{40}$/i.test(v)) labels.addresses[lc(v)] = `${k} (core, already deployed)`;
+    }
+    if (remote) {
+      labels.addresses[lc(cfg.external.weth)] = `WETH (${remote.name})`;
+      labels.addresses[lc(cfg.external.swapRouter02)] = `Uniswap v3 SwapRouter02 (${remote.name})`;
+      for (const a of cfg.privacy.assetPolicy.assets) if (!/^0x0{40}$/i.test(a)) labels.addresses[lc(a)] = `USDC (${remote.name})`;
     }
     const ta = A.broadcast.transactions;
     const tb = B.broadcast.transactions;
@@ -239,6 +282,7 @@ export async function generatePrivacy(o, h) {
         return { address: getAddress(ac.address), contractName: ac.contractName ?? null, runtimeCode: codeEntry(A.codes[lc(ac.address)], B.codes[lc(ac.address)], art?.artifact, `${ac.contractName} (created by step ${i + 1})`) };
       });
       const gasUsed = Number(BigInt(rcpt.gasUsed));
+      if (remote && gasUsed >= remote.txGasCap) throw new Error(`privacy tx ${i} (${t.contractName ?? t.function ?? 'call'}): ${gasUsed} gas on the fork, ${remote.name} refuses transactions above ${remote.txGasCap}`);
       gasTotal += gasUsed;
       const step = {
         index: i,
@@ -272,7 +316,7 @@ export async function generatePrivacy(o, h) {
     const roles = Object.fromEntries(Object.entries(cfg.roles).filter(([k, v]) => !k.startsWith('_') && isAddr(v)).map(([k, v]) => [k, getAddress(v)]));
     const phase = {
       id: 'privacy',
-      title: 'Add the privacy pools and shielded actions (add-on to the deployed core)',
+      title: remote ? `Add the privacy pools and shielded actions on ${remote.name} (add-on to the deployed ${remote.name} core)` : 'Add the privacy pools and shielded actions (add-on to the deployed core)',
       script: PSCRIPTS.deploy,
       configSha256: sha256(cfgRaw),
       steps,
@@ -302,6 +346,7 @@ export async function generatePrivacy(o, h) {
         generatedAt: new Date().toISOString(),
         tool: 'contracts/script/deploy/plan.mjs --privacy',
         sourceRpc: o.rpc,
+        ...(o.liveRpc ? { liveRpc: o.liveRpc } : {}),
         sourceClient,
         forkBlock,
         coreDeployment: path.basename(o.coreDeployment),

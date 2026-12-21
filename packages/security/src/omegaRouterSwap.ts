@@ -1,5 +1,5 @@
 /**
- * Shared builder for a swap through the live Omega swap contract (OmegaSwapRouter on 4663), used by the browser
+ * Shared builder for a swap through the live Omega swap contract (OmegaSwapRouter on 4663; on Base once deployed), used by the browser
  * extension and the phone app (the web app has its own copy in apps/web/src/flows/anyToken.ts planOmegaSwap; apps do
  * not import each other). Builds `swap(quote, 0x)` (or `swapToEth(quote)` for plain ETH out) sent by the user
  * themself, then decodes the calldata back and checks it independently (verifyUniversalSwapCall) against what the
@@ -33,7 +33,18 @@ export const OMEGA_PINNED_VENUES_4663: readonly Address[] = [
   '0xe5e702641ea86f4ae6cc3cdaed2b886f976be044', // Pons v2 hook (graduated)
 ];
 
+/**
+ * Base (8453): the swap router's constructor venues in contracts/deploy/base.config.json (Uniswap v3 SwapRouter02,
+ * v4 PoolManager, v2 factory; checked against Uniswap's deployment pages and on chain 2026-12-21). No Pons on Base.
+ */
+export const OMEGA_PINNED_VENUES_8453: readonly Address[] = [
+  '0x2626664c2603336e57b271c5c0b26f421741e481', // Uniswap v3 SwapRouter02 (Base)
+  '0x498581ff718922c3f8e6a244956af099b2652b2b', // Uniswap v4 PoolManager (Base)
+  '0x8909dc15e40173ff4699343b6eb8132c65e18ec6', // Uniswap v2 factory (Base)
+];
+
 export function omegaPinnedVenues(chainId: number): Address[] {
+  if (chainId === 8453) return [...OMEGA_PINNED_VENUES_8453];
   if (chainId !== 4663) return [];
   const pons = [omegaDeployment(chainId, 'ponsV2Venue'), omegaDeployment(chainId, 'swapRouterPonsV2Venue')].filter((x): x is Address => !!x).map((x) => x.toLowerCase() as Address);
   return [...new Set([...OMEGA_PINNED_VENUES_4663, ...pons])];
@@ -81,7 +92,7 @@ const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toL
 
 export function buildOmegaRouterSwap(i: OmegaRouterSwapInput): OmegaRouterSwap {
   const d = UNISWAP_V3_DEPLOYMENTS[i.chainId];
-  if (!d) throw new Error('Swaps only work on Robinhood Chain (4663).');
+  if (!d || omegaPinnedVenues(i.chainId).length === 0) throw new Error(`Omega swaps are not offered on chain ${i.chainId}.`);
   const payWithEth = i.tokenIn === 'native';
   const wantEth = i.tokenOut === 'native';
   if (wantEth && !(isSwapRouter(i.chainId, i.adapter) && canDeliverEth(i.chainId))) throw new Error('Getting plain ETH back is not available on this route. Pick WETH instead.');

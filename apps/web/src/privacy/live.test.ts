@@ -92,10 +92,13 @@ describe('4663 network config', () => {
     expect(serviceUrl('http://127.0.0.1:3502', null, false)).toBe('http://127.0.0.1:3502');
     expect(serviceUrl('http://relay.example', null, false)).toBeNull();
     expect(serviceUrl('https://relay.example/', null, true)).toBe('https://relay.example');
-    expect(privacyServiceOrigins('production', {})).toEqual(['https://relay.omegavault.tech']);
-    expect(privacyServiceOrigins('production', { VITE_PRIVACY_RELAYER_URL: 'off' })).toEqual([]);
-    expect(privacyServiceOrigins('production', { VITE_PRIVACY_RELAYER_URL: 'http://127.0.0.1:9' })).toEqual([]);
-    expect(privacyServiceOrigins('devnet', { VITE_PRIVACY_RELAYER_URL: 'http://127.0.0.1:9', VITE_PRIVACY_ASP_URL: 'https://asp.example/x' })).toEqual(['http://127.0.0.1:9', 'https://asp.example']);
+    expect(privacyServiceOrigins('production', {})).toEqual(['https://relay.omegavault.tech', 'https://relay-base.omegavault.tech']);
+    expect(privacyServiceOrigins('production', { VITE_PRIVACY_RELAYER_URL: 'off', VITE_PRIVACY_RELAYER_URL_8453: 'off' })).toEqual([]);
+    expect(privacyServiceOrigins('production', { VITE_PRIVACY_RELAYER_URL: 'http://127.0.0.1:9', VITE_PRIVACY_RELAYER_URL_8453: 'http://127.0.0.1:9' })).toEqual([]);
+    expect(privacyServiceOrigins('devnet', { VITE_PRIVACY_RELAYER_URL: 'http://127.0.0.1:9', VITE_PRIVACY_ASP_URL: 'https://asp.example/x', VITE_PRIVACY_RELAYER_URL_8453: 'off' })).toEqual(['http://127.0.0.1:9', 'https://asp.example']);
+    // Base: its own instance; the default host is allowed even before the build sets VITE_PRIVACY_RELAYER_URL_8453.
+    expect(privacyServiceOrigins('production', { VITE_PRIVACY_RELAYER_URL_8453: 'https://relay-base.omegavault.tech/' })).toEqual(['https://relay.omegavault.tech', 'https://relay-base.omegavault.tech']);
+    expect(privacyServiceOrigins('devnet', { VITE_PRIVACY_RELAYER_URL_8453: 'http://127.0.0.1:7' })).toEqual(['https://relay.omegavault.tech', 'http://127.0.0.1:7']);
   });
   it('reads a pool from the registry record and the pool’s live deposit fee', async () => {
     const calls: string[] = [];

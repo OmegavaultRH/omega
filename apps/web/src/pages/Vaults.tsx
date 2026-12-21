@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BASE } from '@omega/domain';
-import { NotOnNetwork, useNetworkView } from '../components/Networks.tsx';
+import { VIEW_NETWORK, isRemoteView } from '../flows/multichain.ts';
+import { NetworkSwitch, NotOnNetwork, multichainOffered, useNetworkView } from '../components/Networks.tsx';
+import { baseVaultsOpen } from '../flows/writeGate.ts';
+import { StagedCreate } from '../components/StagedCreate.tsx';
 import { newMnemonic } from '@omega/crypto/hdwallet';
 import { setupWordsVault, markWordsChecked, fromHex, importWordsVault } from '../vault/wordsVault.ts';
 import { openConnectWallet } from '../state/walletPanel.ts';
@@ -12,7 +15,7 @@ import { useStore } from '../lib/store.ts';
 import { keyClient } from '../vault/keyClient.ts';
 import { containerBytes, publicKeyBytes, deleteDeviceKey, deviceKeysStore, saveDeviceKey, setKeyVault, type DeviceKeyRecord } from '../vault/keyStore.ts';
 import { feeProduct } from '@omega/chain';
-import { allowsNoDelay, delayText, vaultFactoriesFor, vaultVisibleTo, removeVaultOwner, addVaultOwner, buildCreateVaultTx, buildNativeDepositTx, resolveVaultCreation, buildVaultTransferTx, checkVaultTransferTx, fingerprint, loadDevnetManifest, planVaultWithdraw, readVault, vaultStepsGate, vaultFactoryFor, vaultWithdrawFee, patchVault, predictVault, randomHex32, recoveryDelaySeconds, RECOVERY_DELAY_PRESETS_DAYS, saltedDigest, txMaterial, upsertVault, vaultCreateFeeText, vaultPhase, vaultsStore, type DevnetManifest, type VaultRecord } from '../flows/vault.ts';
+import { allowsNoDelay, delayText, vaultFactoriesFor, vaultVisibleTo, removeVaultOwner, addVaultOwner, buildCreateVaultTx, buildNativeDepositTx, resolveVaultCreation, buildVaultTransferTx, checkVaultTransferTx, fingerprint, loadDevnetManifest, planVaultWithdraw, readVault, vaultStepsGate, vaultFactoryFor, vaultWithdrawFee, patchVault, predictVault, randomHex32, recoveryDelaySeconds, RECOVERY_DELAY_PRESETS_DAYS, saltedDigest, txMaterial, upsertVault, vaultCreateFeeText, vaultCreationMode, vaultNetworkName, vaultPhase, vaultsStore, type DevnetManifest, type VaultRecord } from '../flows/vault.ts';
 import { useVaultState } from '../data/hooks.ts';
 import { readClient } from '../data/clients.ts';
 import { openReview } from '../flows/execute.ts';
@@ -54,30 +57,53 @@ async function readFile(f: File): Promise<Uint8Array> {
   return new Uint8Array(await f.arrayBuffer());
 }
 
-/** On the Base view vaults are not offered: say where they are, never fall back to something else (multichain E). */
+/**
+ * Vaults on Robinhood Chain, or on Base where this build offers them (the Base vault cells are usable and the staged
+ * vault factory is deployed). Otherwise the Base view says where vaults are, never falling back to something else.
+ */
 export default function Vaults() {
   const view = useNetworkView();
-  if (view !== 'base') return <VaultsHome />;
-  return (
-    <div className="w-page">
-      <PageHeader kicker="Protect · Base" title="Vaults" />
-      <NotOnNetwork network={BASE} op="vault_deposit" testId="vaults-not-on-base" />
+  const v = useView();
+  // Other single-network views (local builds: Arbitrum One, OP Mainnet, Ethereum): say where vaults are.
+  if (isRemoteView(view) && view !== 'base') {
+    const n = VIEW_NETWORK[view];
+    return (
+      <div className="w-page">
+        <PageHeader kicker={`Protect · ${n.short}`} title="Vaults" />
+        <NotOnNetwork network={n} op="vault_deposit" testId={`vaults-not-on-${view}`} />
+      </div>
+    );
+  }
+  const pick = multichainOffered() ? (
+    <div className="w-page" data-testid="vaults-network">
+      <NetworkSwitch views={['robinhood', 'base']} value={view === 'base' ? 'base' : 'robinhood'} label="Network for vaults" />
     </div>
+  ) : null;
+  if (view !== 'base') return <>{pick}<VaultsHome chainId={v.chainId} /></>;
+  if (baseVaultsOpen()) return <>{pick}<VaultsHome chainId={BASE.chainId} key="base" /></>;
+  return (
+    <>
+      {pick}
+      <div className="w-page">
+        <PageHeader kicker="Protect · Base" title="Vaults" />
+        <NotOnNetwork network={BASE} op="vault_deposit" testId="vaults-not-on-base" />
+      </div>
+    </>
   );
 }
 
-function VaultsHome() {
+function VaultsHome({ chainId }: { chainId: number }) {
   const v = useView();
   const keys = useStore(deviceKeysStore);
   // A vault shows only for the wallet that made or imported it (owner 2026-12-17).
-  const vaults = useStore(vaultsStore).filter((x) => x.chainId === v.chainId && vaultVisibleTo(x, v.account));
+  const vaults = useStore(vaultsStore).filter((x) => x.chainId === chainId && vaultVisibleTo(x, v.account));
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const signedIn = !!v.account && v.accountSource === 'wallet';
   // Vaults this browser holds a key for, made or imported with another wallet (e.g. the Omega Wallet after MetaMask):
   // one click shows them for this wallet too, no words needed (owner 2026-12-18).
   const keyHashes = new Set(keys.keys.map((k) => k.keyHash.toLowerCase()));
-  const elsewhere = useStore(vaultsStore).filter((x) => signedIn && x.chainId === v.chainId && !vaultVisibleTo(x, v.account) && !!x.owners?.length && keyHashes.has(x.deviceKeyHash.toLowerCase()));
+  const elsewhere = useStore(vaultsStore).filter((x) => signedIn && x.chainId === chainId && !vaultVisibleTo(x, v.account) && !!x.owners?.length && keyHashes.has(x.deviceKeyHash.toLowerCase()));
   const myKeyHashes = new Set(vaults.map((x) => x.deviceKeyHash));
   const myKeys = keys.keys.filter((k) => myKeyHashes.has(k.keyHash));
   const startCreate = () => (signedIn ? (setImporting(false), setCreating(true)) : openConnectWallet());
@@ -94,14 +120,15 @@ function VaultsHome() {
   );
   const [manifest, setManifest] = useState<DevnetManifest | null | undefined>(undefined);
   useEffect(() => {
-    if (v.chainId === 31337) void loadDevnetManifest().then(setManifest);
-  }, [v.chainId]);
-  const liveFactory = v.chainId === 31337 ? undefined : vaultFactoryFor(v.chainId, null);
+    if (chainId === 31337) void loadDevnetManifest().then(setManifest);
+  }, [chainId]);
+  const liveFactory = chainId === 31337 ? undefined : vaultFactoryFor(chainId, null);
+  const onBase = chainId === BASE.chainId;
 
   return (
     <div className="w-page" {...(liveFactory ? { 'data-vault-factory': liveFactory } : {})}>
       <PageHeader
-        kicker={`Protect · 02 · ${ENV_INFO[v.env].short}`}
+        kicker={onBase ? 'Protect · 02 · Base' : `Protect · 02 · ${ENV_INFO[v.env].short}`}
         title="Quantum Vaults"
         stamps={
           <>
@@ -121,10 +148,13 @@ function VaultsHome() {
           </Note>
         ) : null
       ) : liveFactory ? null : (
-        <Note k="Launching soon">Vaults are not live on {ENV_INFO[v.env].label} yet. You can already make your device key and 24 words here; they stay encrypted in this browser. Creating the vault itself opens when the vault contracts are deployed on Robinhood Chain.</Note>
+        <Note k="Launching soon">Vaults are not live on {onBase ? 'Base' : ENV_INFO[v.env].label} yet. You can already make your device key and 24 words here; they stay encrypted in this browser. Creating the vault itself opens when the vault contracts are deployed on Robinhood Chain.</Note>
       )}
-      {creating && signedIn ? <CreateVault manifest={manifest ?? null} onDone={() => setCreating(false)} /> : null}
-      {importing && signedIn ? <ImportVault keys={keys.keys} factory={((v.chainId === 31337 ? manifest?.factory : liveFactory) ?? null) as `0x${string}` | null} onDone={() => setImporting(false)} /> : null}
+      {onBase && liveFactory ? (
+        <Note k="Vaults on Base">The same quantum-resistant vault as on Robinhood Chain, on Base. Activating it takes two steps from your wallet (Base limits how much one transaction can do): first your device key, then your 24-word backup key, which also creates the vault.</Note>
+      ) : null}
+      {creating && signedIn ? <CreateVault chainId={chainId} manifest={manifest ?? null} onDone={() => setCreating(false)} /> : null}
+      {importing && signedIn ? <ImportVault chainId={chainId} keys={keys.keys} factory={((chainId === 31337 ? manifest?.factory : liveFactory) ?? null) as `0x${string}` | null} onDone={() => setImporting(false)} /> : null}
       <Section n="01" title="Your vaults on this network">
         {!signedIn ? (
           <EmptyState title="Connect your wallet" body="Your vaults show for the wallet that made them. Connect it, or import a vault with its 24 words." action={<Button variant="ink" arrow onClick={openConnectWallet}>Connect wallet</Button>} />
@@ -269,7 +299,7 @@ function DeviceKeys({ keys, loaded, error }: { keys: DeviceKeyRecord[]; loaded: 
  * starts in a new worker (vault/keyClient.ts). Passphrases are copied out of React state and cleared as soon as
  * they are handed to the worker.
  */
-function CreateVault({ manifest, onDone }: { manifest: DevnetManifest | null; onDone: () => void }) {
+function CreateVault({ chainId, manifest, onDone }: { chainId: number; manifest: DevnetManifest | null; onDone: () => void }) {
   const v = useView();
   const { toast } = useFeedback();
   const [label, setLabel] = useState('Vault Ω-01');
@@ -302,11 +332,11 @@ function CreateVault({ manifest, onDone }: { manifest: DevnetManifest | null; on
     setTried(true);
     if (p1.length < 10 || p1 !== p2) return;
     if (!v.account) return setErr('Connect a wallet first.');
-    if (!vaultFactoryFor(v.chainId, manifest)) return setErr('Vaults are not available on this network yet.');
+    if (!vaultFactoryFor(chainId, manifest)) return setErr('Vaults are not available on this network yet.');
     const pw = p1;
     try {
       const phrase = newMnemonic(24);
-      const r = await setupWordsVault({ mnemonic: phrase, password: pw, chainId: v.chainId, label, days, backup: 'words', owner: v.account!, factory: vaultFactoryFor(v.chainId, manifest), onStep: setBusy });
+      const r = await setupWordsVault({ mnemonic: phrase, password: pw, chainId, label, days, backup: 'words', owner: v.account!, factory: vaultFactoryFor(chainId, manifest), onStep: setBusy });
       setP1('');
       setP2('');
       markStep('secure-device-key', 'create-key', 'local_state');
@@ -336,7 +366,9 @@ function CreateVault({ manifest, onDone }: { manifest: DevnetManifest | null; on
     ['Device key', 'Made here and locked with your passphrase. It stays in this browser.'],
     ['24 words', 'Your backup. Write them on paper. There is no file to download.'],
     ['Check the words', 'Type 3 of them back so we know your copy is right.'],
-    ['Activate vault', 'One click, the first time there is a little ETH in your wallet for the fee.'],
+    vaultCreationMode(chainId) === 'staged'
+      ? ['Activate vault', `Two steps from this wallet on ${vaultNetworkName(chainId)}: the device key, then the backup key, which creates the vault. A little ETH pays the network fee.`]
+      : ['Activate vault', 'One click, the first time there is a little ETH in your wallet for the fee.'],
     ['Other devices', 'The vault only shows in this browser. On another device, press Import vault and type your 24 words.'],
   ];
   const current = step === 'form' ? 0 : step === 'words' ? 1 : 2;
@@ -361,7 +393,7 @@ function CreateVault({ manifest, onDone }: { manifest: DevnetManifest | null; on
               </p>
               <div className="w-seg" role="group" aria-label="Recovery delay">
                 {RECOVERY_DELAY_PRESETS_DAYS.map((d) => {
-                  const off = d === 0 && !allowsNoDelay(vaultFactoryFor(v.chainId, manifest));
+                  const off = d === 0 && !allowsNoDelay(vaultFactoryFor(chainId, manifest));
                   return (
                     <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} disabled={off} title={off ? 'Available after the vault contract update' : undefined} data-testid={`delay-${d}`}>
                       {d === 0 ? 'None' : `${d} days`}
@@ -570,7 +602,7 @@ function VaultView({ rec, keys, manifest }: { rec: VaultRecord; keys: DeviceKeyR
         </div>
         <div className="w-vault__main">
           {!deployed ? (
-            phase === 'ready_to_build' || phase === 'built' ? <BuildCreate rec={rec} manifest={manifest} device={device} /> : null
+            phase === 'ready_to_build' || phase === 'built' ? <BuildCreate rec={rec} manifest={manifest} device={device} onChange={state.refetch} /> : null
           ) : (
             <Tabs label="Vault actions" items={tabs} value={tab} onChange={(x) => setTab(x as VaultTab)} numbered={false} className="w-vault__tabs">
               {/* Every panel stays mounted (only hidden), so switching tabs never loses a half-done review. */}
@@ -647,7 +679,7 @@ function VerifyKit({ rec }: { rec: VaultRecord }) {
   );
 }
 
-function BuildCreate({ rec, manifest, device }: { rec: VaultRecord; manifest: DevnetManifest | null; device: DeviceKeyRecord | undefined }) {
+function BuildCreate({ rec, manifest, device, onChange }: { rec: VaultRecord; manifest: DevnetManifest | null; device: DeviceKeyRecord | undefined; onChange?: () => void }) {
   const v = useView();
   const recovery = useRecovery();
   const [devPass, setDevPass] = useState('');
@@ -658,10 +690,12 @@ function BuildCreate({ rec, manifest, device }: { rec: VaultRecord; manifest: De
   const [built, setBuilt] = useState<{ jobId: string; tx: BuiltTx; material: Material } | null>(null);
   const activeState = useJobs().find((j) => j.job.id === built?.jobId)?.job.state;
   const factory = (rec.factory as `0x${string}` | null) ?? vaultFactoryFor(rec.chainId, manifest);
+  // Base: two submitProof transactions through the staged factory (createVault needs more gas than Base allows).
+  if (vaultCreationMode(rec.chainId) === 'staged') return <StagedCreate rec={rec} {...(onChange ? { onChange } : {})} />;
   if (!factory) {
-    return <Note k="Create the vault">Launching soon. The vault itself can be created once the vault contracts are deployed on Robinhood Chain. Your keys and 24 words are saved and ready.</Note>;
+    return <Note k="Create the vault">Launching soon. The vault itself can be created once the vault contracts are deployed on {vaultNetworkName(rec.chainId)}. Your keys and 24 words are saved and ready.</Note>;
   }
-  const chainLabel = rec.chainId === 31337 ? 'Local devnet 31337' : `Robinhood Chain ${rec.chainId}`;
+  const chainLabel = `${vaultNetworkName(rec.chainId)} ${rec.chainId}`;
   if (!v.account || v.accountSource !== 'wallet') return <ErrorState code="disconnected" onAction={recovery} detail={`Connect a wallet on ${chainLabel} to pay the small network fee. That wallet gets no control over the vault.`} />;
   const activate = async () => {
     setErr(null);
@@ -738,7 +772,7 @@ function BuildCreate({ rec, manifest, device }: { rec: VaultRecord; manifest: De
     return (
       <div className="w-stack">
         <p className="om-micro">Activate the vault</p>
-        <p className="w-step__d">Puts your vault on {rec.chainId === 31337 ? 'the test network' : 'Robinhood Chain'}. You only pay the small network fee, once.</p>
+        <p className="w-step__d">Puts your vault on {rec.chainId === 31337 ? 'the test network' : vaultNetworkName(rec.chainId)}. You only pay the small network fee, once.</p>
         {err ? <Note k="Error" tone="warn">{err}</Note> : null}
         <div>
           <Button variant="ink" arrow onClick={() => void activate()} data-testid="vault-activate">
@@ -803,7 +837,7 @@ function BuildCreate({ rec, manifest, device }: { rec: VaultRecord; manifest: De
  * left updates on its own.
  */
 function Deposit({ rec }: { rec: VaultRecord }) {
-  const net = rec.chainId === 31337 ? 'the local test network' : rec.chainId === 4663 ? 'Robinhood Chain' : `chain ${rec.chainId}`;
+  const net = rec.chainId === 31337 ? 'the local test network' : vaultNetworkName(rec.chainId);
   const addr = rec.address as `0x${string}`;
   const checksum = getAddress(addr);
   const { toast } = useFeedback();
@@ -876,7 +910,7 @@ function Withdraw({ rec, device, balance, onDone }: { rec: VaultRecord; device: 
   const eth = (x: bigint) => `${formatUnits(x, decimals)} ${assetSym}`;
   if (!v.account || v.accountSource !== 'wallet') return <Note k="Withdraw">Connect a wallet to withdraw. It only pays the network fee; it gets no control over the vault.</Note>;
   const vault = rec.address as `0x${string}`;
-  const chainLabel = rec.chainId === 31337 ? `Local devnet ${rec.chainId}` : `Robinhood Chain ${rec.chainId}`;
+  const chainLabel = `${vaultNetworkName(rec.chainId)} ${rec.chainId}`;
 
   if (review) {
     // Owner 2026-12-18: no review screen. Each signed step goes straight to the wallet (the decoded checks still gate
@@ -1001,7 +1035,7 @@ function Withdraw({ rec, device, balance, onDone }: { rec: VaultRecord; device: 
 }
 
 /** "Import vault": the 24 words of a vault made here show it for the connected wallet (owner 2026-12-17). */
-function ImportVault({ factory, keys, onDone }: { factory: `0x${string}` | null; keys: readonly DeviceKeyRecord[]; onDone: () => void }) {
+function ImportVault({ chainId, factory, keys, onDone }: { chainId: number; factory: `0x${string}` | null; keys: readonly DeviceKeyRecord[]; onDone: () => void }) {
   const v = useView();
   const { toast } = useFeedback();
   const [phrase, setPhrase] = useState('');
@@ -1021,7 +1055,7 @@ function ImportVault({ factory, keys, onDone }: { factory: `0x${string}` | null;
     const words = phrase;
     const pass = p1;
     try {
-      const rec = await importWordsVault({ mnemonic: words, chainId: v.chainId, account: v.account, factory, factories: v.chainId === 31337 ? [] : vaultFactoriesFor(v.chainId, null), onStep: setBusy });
+      const rec = await importWordsVault({ mnemonic: words, chainId, account: v.account, factory, factories: chainId === 31337 ? [] : vaultFactoriesFor(chainId, null), onStep: setBusy });
       setBusy(null);
       // This browser already holds the vault's key (it was made here): nothing more to do.
       if (keys.some((k) => k.keyHash.toLowerCase() === rec.deviceKeyHash.toLowerCase())) {
@@ -1051,7 +1085,7 @@ function ImportVault({ factory, keys, onDone }: { factory: `0x${string}` | null;
     return (
       <Section n="00" title="Import vault">
         <div className="w-stack">
-          <JoinVault />
+          <JoinVault chainId={chainId} />
           <div className="w-row">
             <Button variant="quiet" onClick={() => setByCode(false)}>
               Use my 24 words instead

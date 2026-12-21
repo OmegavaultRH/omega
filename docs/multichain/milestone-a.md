@@ -16,7 +16,8 @@ simulation, no signing.
   simulation (`eth_estimateGas` and `eth_call` at a block). "Sign and send" is off and says why.
 - Open Vaults on the Base view: a plain note says vaults are on Robinhood Chain only. No other action is offered.
 
-Production builds show none of this: Base cells are `local`, and the production CSP does not allow the Base RPC.
+Production builds at the time showed none of this (Base cells were `local`). Since 2026-12-21 these Base cells are
+`live` and the production CSP allows the Base RPC ([checkpoint.md](checkpoint.md)).
 
 ## Acceptance walkthrough
 

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BASE, CAPABILITIES, CLIENTS, ROBINHOOD, WALLET_NETWORKS, capabilityCell, cellUsable, networkByChainId, offeredNetworks } from './networks.ts';
+import { ARBITRUM, BASE, CAPABILITIES, ETHEREUM, OPTIMISM, CLIENTS, ROBINHOOD, WALLET_NETWORKS, capabilityCell, cellUsable, networkByChainId, offeredNetworks, withBuildConditions } from './networks.ts';
 
 describe('network registry and capability matrix', () => {
   it('identifies networks by CAIP-2 id and chain id, home first', () => {
-    expect(WALLET_NETWORKS.map((n) => n.id)).toEqual(['eip155:4663', 'eip155:8453']);
+    expect(WALLET_NETWORKS.map((n) => n.id)).toEqual(['eip155:4663', 'eip155:8453', 'eip155:42161', 'eip155:10', 'eip155:1']);
+    expect(networkByChainId(42161)).toBe(ARBITRUM);
     expect(networkByChainId(8453)).toBe(BASE);
     expect(networkByChainId(84532)).toBeUndefined(); // Base Sepolia is a different network, not offered
     expect(WALLET_NETWORKS.filter((n) => n.home)).toEqual([ROBINHOOD]);
@@ -16,19 +17,79 @@ describe('network registry and capability matrix', () => {
     }
   });
 
-  it('offers no vaults, privacy or $OMEGA on Base yet', () => {
-    for (const op of ['vault_deposit', 'protected_withdrawal', 'recovery', 'private_receive', 'private_spend', 'private_swap', 'buy_omega', 'swap', 'dapp_sessions'] as const) {
+  it('offers no $OMEGA or app sessions on Base yet', () => {
+    for (const op of ['buy_omega', 'dapp_sessions'] as const) {
       expect(capabilityCell('web', BASE, op).state, op).toBe('unsupported');
     }
-    expect(capabilityCell('web', BASE, 'send').state).toBe('local');
-    expect(capabilityCell('web', BASE, 'vault_deposit').reason).toMatch(/Robinhood Chain only/);
+    expect(capabilityCell('web', BASE, 'bridge').state).toBe('unsupported');
   });
 
-  it('keeps Base out of production builds while it is local; Robinhood is always offered', () => {
-    expect(offeredNetworks('web', 'production')).toEqual([ROBINHOOD]);
-    expect(offeredNetworks('web', 'local')).toEqual([ROBINHOOD, BASE]);
+  it('Base privacy: local until the build has a Base relayer, then live in production', () => {
+    for (const op of ['private_receive', 'private_spend', 'private_swap'] as const) {
+      const c = capabilityCell('web', BASE, op);
+      expect(c.state, op).toBe('local');
+      expect(c.liveWhen, op).toBe('base_privacy_relayer');
+      expect(c.evidence).toContain('contracts/deployments/8453/privacy.json');
+      expect(cellUsable(c, 'production'), op).toBe(false);
+      expect(cellUsable(c, 'local'), op).toBe(true);
+      expect(cellUsable(withBuildConditions(c, { base_privacy_relayer: false }), 'production'), op).toBe(false);
+      const on = withBuildConditions(c, { base_privacy_relayer: true });
+      expect(on.state, op).toBe('live');
+      expect(cellUsable(on, 'production'), op).toBe(true);
+      for (const cl of ['extension', 'mobile', 'sdk'] as const) expect(capabilityCell(cl, BASE, op).state).toBe('unsupported');
+    }
+    // A condition never promotes a cell that is not local.
+    expect(withBuildConditions(capabilityCell('web', BASE, 'buy_omega'), { base_privacy_relayer: true }).state).toBe('unsupported');
+  });
+
+  it('offers Base balances, receive, sends, checks and swaps live in the web app (Base deployment, 2026-12-21)', () => {
+    for (const op of ['discover', 'watch', 'receive', 'send', 'simulation', 'swap'] as const) {
+      expect(capabilityCell('web', BASE, op).state, op).toBe('live');
+      expect(cellUsable(capabilityCell('web', BASE, op), 'production'), op).toBe(true);
+    }
+    // Swaps on Base only through Omega's swap contract, with the Omega fee (the page also needs its deployment).
+    expect(capabilityCell('web', BASE, 'swap').reason).toMatch(/Omega’s swap contract on Base/);
+    expect(capabilityCell('web', BASE, 'swap').reason).toMatch(/0\.30%.*0\.10%/);
+    expect(capabilityCell('web', BASE, 'swap').evidence).toContain('contracts/deployments/8453/omega.json');
+    expect(capabilityCell('web', BASE, 'approval_management').state).toBe('planned');
+    for (const c of ['extension', 'mobile', 'sdk'] as const) expect(capabilityCell(c, BASE, 'swap').state).toBe('unsupported');
+  });
+
+  it('offers vaults on Base in the web app (staged factory, two-step creation), in the web app only', () => {
+    for (const op of ['vault_deposit', 'protected_withdrawal', 'recovery'] as const) {
+      const c = capabilityCell('web', BASE, op);
+      expect(c.state, op).toBe('live');
+      expect(cellUsable(c, 'production'), op).toBe(true);
+      expect(c.evidence).toContain('apps/web/e2e/base-vault-fork.mjs');
+      for (const client of ['extension', 'mobile', 'sdk'] as const) expect(capabilityCell(client, BASE, op).state).toBe('unsupported');
+    }
+    expect(capabilityCell('web', BASE, 'vault_deposit').reason).toMatch(/two steps/);
+    expect(capabilityCell('web', BASE, 'protected_withdrawal').reason).toMatch(/0\.10%/);
+  });
+
+  it('offers Base in production web builds; other clients stay on Robinhood Chain, which is always offered', () => {
+    expect(offeredNetworks('web', 'production')).toEqual([ROBINHOOD, BASE]);
+    for (const c of ['extension', 'mobile', 'sdk'] as const) expect(offeredNetworks(c, 'production')).toEqual([ROBINHOOD]);
+    expect(offeredNetworks('web', 'local')).toEqual([ROBINHOOD, BASE, ARBITRUM, OPTIMISM, ETHEREUM]);
     for (const c of ['extension', 'mobile', 'sdk'] as const) expect(offeredNetworks(c, 'local')).toEqual([ROBINHOOD]);
     expect(cellUsable({ state: 'paused', reason: 'x', restrictions: [], dependsOn: [], evidence: [], owner: 'engineering' }, 'local')).toBe(false);
+  });
+
+  it('offers Arbitrum One, OP Mainnet and Ethereum read-only in local builds only (contracts prepared, not deployed)', () => {
+    for (const n of [ARBITRUM, OPTIMISM, ETHEREUM]) {
+      for (const op of CAPABILITIES) {
+        const c = capabilityCell('web', n, op);
+        expect(['live', 'reviewed_pilot', 'testnet'], `${n.short} ${op}`).not.toContain(c.state);
+        expect(cellUsable(c, 'production'), `${n.short} ${op}`).toBe(false);
+      }
+      for (const op of ['discover', 'watch', 'receive'] as const) {
+        expect(capabilityCell('web', n, op).state).toBe('local');
+        expect(capabilityCell('web', n, op).restrictions).toContain('read_only');
+      }
+      for (const op of ['send', 'simulation', 'swap'] as const) expect(capabilityCell('web', n, op).state).toBe('planned');
+      expect(capabilityCell('web', n, 'buy_omega').state).toBe('unsupported');
+      for (const c of ['extension', 'mobile', 'sdk'] as const) expect(capabilityCell(c, n, 'discover').state).toBe('unsupported');
+    }
   });
 
   it('derives Robinhood cells from the feature registry', () => {

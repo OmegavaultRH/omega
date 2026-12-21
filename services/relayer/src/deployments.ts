@@ -4,7 +4,7 @@
  * Accepted shapes: a flat `{ key: address }` file, or the `{ format, chainId, contracts: { key: address }, transactions }`
  * shape of contracts/deployments/<chainId>/omega.json. The privacy add-on writes flat address keys:
  *   - pools, one key per pool: `privacyPool<Name>` (classical OmegaPrivacyPool, e.g. privacyPoolEth) and
- *     `quantumPool<Name>` (QuantumAuthPrivacyPool, e.g. quantumPoolUsdg). `privacyPoolRegistry`, `privacyPoolFactory`
+ *     `quantumPool<Name>` (QuantumAuthPrivacyPool, e.g. quantumPoolUsdg on Robinhood Chain, quantumPoolUsdc on Base). `privacyPoolRegistry`, `privacyPoolFactory`
  *     and `quantumPoolFactory` are not pools.
  *   - adapters: shieldedSwapAdapter, shieldedSendAdapter, shieldedBridgeAdapter, shieldedBatchSwap (adapters.ts).
  * An optional `privacyPools: [{ address, asset?, kind: "classical" | "quantum", minDeposit? }]` array is also read.

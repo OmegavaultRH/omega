@@ -1,15 +1,26 @@
 /**
  * Content-Security-Policy for built pages, delivered as a meta tag; the host adds the same policy as a response header.
  * Production builds connect only to the public Robinhood Chain RPCs, the parent-chain RPCs of the canonical bridge, the
- * keyless partner APIs (PARTNER_APIS), VITE_API_ORIGIN when set, and the WalletConnect hosts when VITE_REOWN_PROJECT_ID
+ * Base RPC (Base is live in the web app, docs/multichain), the keyless partner APIs (PARTNER_APIS), VITE_API_ORIGIN when set, and the WalletConnect hosts when VITE_REOWN_PROJECT_ID
  * is set.
  * Local endpoints (anvil :8545, the Omega API :3500) are allowed only in non-production modes
  * (`vite build --mode devnet`, used by the E2E suite) — threat model G-W2.
  * frame-ancestors, X-Frame-Options, HSTS, X-Content-Type-Options and Permissions-Policy cannot be set from a
  * meta tag (browsers ignore frame-ancestors there); they come from host response headers (G-W1; infra/vercel/omega-app/vercel.json).
  */
-/** Robinhood Chain RPCs, plus Ethereum / Sepolia read-only RPCs for the canonical bridge (deposit and claim status). */
-export const PUBLIC_RPCS = ['https://rpc.mainnet.chain.robinhood.com', 'https://rpc.testnet.chain.robinhood.com', 'https://ethereum-rpc.publicnode.com', 'https://ethereum-sepolia-rpc.publicnode.com'] as const;
+/**
+ * RPCs of the other networks the web app offers (docs/multichain): Base, live since the Base deployment (2026-12-21).
+ * The same endpoint as packages/chain/src/chains.ts BASE_MAINNET.rpcUrls; change both together.
+ */
+export const BASE_RPCS = ['https://mainnet.base.org'] as const;
+/**
+ * The dedicated Base RPC provider. The deploy script passes its full URL (with the key) as VITE_OMEGA_BASE_RPC_URL from
+ * a file outside the repository (~/.config/omega/base-rpc.url); the key is never committed. Reads use it when set and
+ * fall back to BASE_RPCS otherwise. Wallets are never given this URL (they get BASE_RPCS).
+ */
+export const BASE_RPC_PROVIDERS = ['https://base-mainnet.g.alchemy.com'] as const;
+/** Robinhood Chain RPCs, Ethereum / Sepolia read-only RPCs for the canonical bridge (deposit and claim status), and Base. */
+export const PUBLIC_RPCS = ['https://rpc.mainnet.chain.robinhood.com', 'https://rpc.testnet.chain.robinhood.com', 'https://ethereum-rpc.publicnode.com', 'https://ethereum-sepolia-rpc.publicnode.com', ...BASE_RPCS, ...BASE_RPC_PROVIDERS] as const;
 /**
  * Keyless partner APIs (read-only quotes and fill status): Across, Relay (bridges); KyberSwap, ParaSwap (swap price
  * comparison, quotes only); Blockscout (approval history for the Security page, hints only: amounts are re-read on-chain). docs/research/providers-4663.md.
@@ -25,10 +36,12 @@ export const BRIDGE_LOGO_HOSTS = ['https://coin-images.coingecko.com', 'https://
 export const WALLETCONNECT_IMAGES = ['https://api.web3modal.org', 'https://imagedelivery.net'] as const;
 export const WALLETCONNECT_FONTS = ['https://fonts.reown.com'] as const;
 /**
- * RPCs of wallet-view networks whose capability cells are still `local` (Base, docs/multichain). Allowed only in
- * non-production builds, like the views that use them; when a cell is reviewed and goes live, move its RPC to PUBLIC_RPCS.
+ * Public RPCs of the next networks (docs/multichain/next-chains.md: Arbitrum One, OP Mainnet; Ethereum's is in
+ * PUBLIC_RPCS already). Their capability cells are `local`, so only non-production builds connect to them; the
+ * production policy and the host header do not list them.
  */
-export const WALLET_VIEW_RPCS = ['https://mainnet.base.org'] as const;
+export const NEXT_NETWORK_RPCS = ['https://arb1.arbitrum.io', 'https://mainnet.optimism.io'] as const;
+
 /** anvil :8545, the Omega API :3500, and the devnet privacy services: relayer :3502, prover + ASP stand-in :3503. */
 export const LOCAL_ORIGINS = ['http://127.0.0.1:8545', 'http://localhost:8545', 'http://127.0.0.1:3500', 'http://localhost:3500', 'http://127.0.0.1:3502', 'http://localhost:3502', 'http://127.0.0.1:3503', 'http://localhost:3503'] as const;
 
@@ -71,15 +84,25 @@ export function ceremonyOrigins(mode: string, raw: string | undefined): string[]
 
 /** Default privacy relayer + ASP (apps/web/src/privacy/config.ts DEFAULT_PRIVACY_RELAYER_URL). */
 export const DEFAULT_PRIVACY_RELAYER_ORIGIN = 'https://relay.omegavault.tech';
+/**
+ * The Base (8453) relayer + ASP instance (docs/multichain/base-vaults-privacy.md). Always allowed in production, so the
+ * host header (vercel.json) is ready before the founder sets VITE_PRIVACY_RELAYER_URL_8453; the app calls it only
+ * when that variable is set.
+ */
+export const DEFAULT_BASE_PRIVACY_RELAYER_ORIGIN = 'https://relay-base.omegavault.tech';
+
+type PrivacyEnv = { VITE_PRIVACY_RELAYER_URL?: string | undefined; VITE_PRIVACY_ASP_URL?: string | undefined; VITE_PRIVACY_RELAYER_URL_8453?: string | undefined; VITE_PRIVACY_ASP_URL_8453?: string | undefined };
 
 /**
- * Origins of the privacy relayer and ASP the app calls (VITE_PRIVACY_RELAYER_URL, VITE_PRIVACY_ASP_URL; default the
- * Omega relay; "off"/"none" = none). https only; http://127.0.0.1 / localhost also outside production (E2E).
+ * Origins of the privacy relayers and ASPs the app calls: Robinhood Chain (VITE_PRIVACY_RELAYER_URL,
+ * VITE_PRIVACY_ASP_URL; default the Omega relay) and Base (VITE_PRIVACY_RELAYER_URL_8453, VITE_PRIVACY_ASP_URL_8453;
+ * default the Omega Base relay). "off"/"none" = none. https only; http://127.0.0.1 / localhost also outside production (E2E).
  */
-export function privacyServiceOrigins(mode: string, env: { VITE_PRIVACY_RELAYER_URL?: string | undefined; VITE_PRIVACY_ASP_URL?: string | undefined }): string[] {
+export function privacyServiceOrigins(mode: string, env: PrivacyEnv): string[] {
   const out: string[] = [];
   const relay = (env.VITE_PRIVACY_RELAYER_URL ?? DEFAULT_PRIVACY_RELAYER_ORIGIN).trim();
-  for (const raw of [relay, (env.VITE_PRIVACY_ASP_URL ?? relay).trim()]) {
+  const baseRelay = (env.VITE_PRIVACY_RELAYER_URL_8453 ?? DEFAULT_BASE_PRIVACY_RELAYER_ORIGIN).trim();
+  for (const raw of [relay, (env.VITE_PRIVACY_ASP_URL ?? relay).trim(), baseRelay, (env.VITE_PRIVACY_ASP_URL_8453 ?? baseRelay).trim()]) {
     if (!raw || /^(off|none)$/i.test(raw)) continue;
     let o: string;
     try {
@@ -97,7 +120,7 @@ export function buildCsp(mode: string, apiOrigin?: string, opts: { walletConnect
   const connect: string[] = ["'self'", ...PUBLIC_RPCS, ...PARTNER_APIS, ...(wc ? WALLETCONNECT_CONNECT : [])];
   if (apiOrigin && /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(apiOrigin)) connect.push(apiOrigin);
   for (const o of opts.ceremony ?? []) if (!connect.includes(o)) connect.push(o);
-  if (allowsLocalEndpoints(mode)) connect.push(...LOCAL_ORIGINS, ...WALLET_VIEW_RPCS);
+  if (allowsLocalEndpoints(mode)) connect.push(...NEXT_NETWORK_RPCS, ...LOCAL_ORIGINS);
   return [
     "default-src 'self'",
     "script-src 'self'",
@@ -132,7 +155,7 @@ export function hostCsp(mode: string, apiOrigin?: string, opts: { walletConnect?
 }
 
 /** The production host header: default API origin and the default privacy relay; WalletConnect hosts when the env has a project id. */
-export function productionHostCsp(env: { VITE_API_ORIGIN?: string; VITE_API_BASE_URL?: string; VITE_PRIVACY_RELAYER_URL?: string; VITE_PRIVACY_ASP_URL?: string; VITE_CEREMONY_ORIGINS?: string; VITE_REOWN_PROJECT_ID?: string } = {}): string {
+export function productionHostCsp(env: { VITE_API_ORIGIN?: string; VITE_API_BASE_URL?: string; VITE_PRIVACY_RELAYER_URL?: string; VITE_PRIVACY_ASP_URL?: string; VITE_PRIVACY_RELAYER_URL_8453?: string; VITE_PRIVACY_ASP_URL_8453?: string; VITE_CEREMONY_ORIGINS?: string; VITE_REOWN_PROJECT_ID?: string } = {}): string {
   const walletConnect = /^[0-9a-f]{32}$/i.test((env.VITE_REOWN_PROJECT_ID ?? '').trim());
   return hostCsp('production', apiOriginFor('production', env), { walletConnect, ceremony: [...ceremonyOrigins('production', env.VITE_CEREMONY_ORIGINS), ...privacyServiceOrigins('production', env)] });
 }

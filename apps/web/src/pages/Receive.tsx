@@ -1,26 +1,28 @@
 import { useState } from 'react';
 import { Address, QR } from '@omega/design';
-import { BASE } from '@omega/domain';
+import { BASE, ARBITRUM, OPTIMISM, ETHEREUM } from '@omega/domain';
 import { PageHeader, Section, Link, Note, FeatureStamp } from '../app/ui.tsx';
 import { useView } from '../app/hooks.ts';
 import { ENV_INFO } from '../state/settings.ts';
 import { Icon } from '../glass/icons.tsx';
 import { ConnectWalletPrompt } from '../components/ConnectWalletPrompt.tsx';
 import { NetworkSwitch, useNetworkView } from '../components/Networks.tsx';
+import { VIEW_NETWORK, isRemoteView, remoteViews, type RemoteView } from '../flows/multichain.ts';
 
-const NET_NAME: Record<number, string> = { 4663: 'Robinhood Chain', 46630: 'Robinhood Chain Testnet', 31337: 'the local test network', 8453: BASE.name };
+const NET_NAME: Record<number, string> = { 4663: 'Robinhood Chain', 46630: 'Robinhood Chain Testnet', 31337: 'the local test network', 8453: BASE.name, 42161: ARBITRUM.name, 10: OPTIMISM.name, 1: ETHEREUM.name };
 
 /** Receive: the account's public address as text and QR, and the exact network it is shown for. */
 export default function Receive() {
   const v = useView();
   const saved = useNetworkView();
-  const [pick, setPick] = useState<'robinhood' | 'base'>(saved === 'base' ? 'base' : 'robinhood');
-  const chainId = pick === 'base' ? BASE.chainId : v.chainId;
+  const [pick, setPick] = useState<'robinhood' | RemoteView>(isRemoteView(saved) ? saved : 'robinhood');
+  const remote = pick === 'robinhood' ? undefined : VIEW_NETWORK[pick];
+  const chainId = remote ? remote.chainId : v.chainId;
   const net = NET_NAME[chainId] ?? `chain ${chainId}`;
   return (
     <div className="w-page">
-      <PageHeader kicker={`Move · ${pick === 'base' ? BASE.name : ENV_INFO[v.env].short}`} title="Receive" lede={`Share your address or QR code. Only send on ${net}.`} />
-      <NetworkSwitch views={['robinhood', 'base']} value={pick} onChange={(x) => setPick(x === 'base' ? 'base' : 'robinhood')} label="Network to receive on" />
+      <PageHeader kicker={`Move · ${remote ? remote.name : ENV_INFO[v.env].short}`} title="Receive" lede={`Share your address or QR code. Only send on ${net}.`} />
+      <NetworkSwitch views={['robinhood', ...remoteViews()]} value={pick} onChange={(x) => setPick(isRemoteView(x) ? x : 'robinhood')} label="Network to receive on" />
       {!v.account ? (
         <ConnectWalletPrompt />
       ) : (
@@ -37,7 +39,14 @@ export default function Receive() {
                   <Note k="Network" tone="warn" testId="receive-base-warning">
                     Ask the sender to choose Base (chain 8453). ETH and tokens sent on another network arrive on that network, not on Base. Your address looks the same on many networks, but that doesn’t mean an exchange or app supports Base: check before you withdraw to it.
                   </Note>
-                  <Note k="On Base">Omega shows your Base ETH and can preview a transfer. Vaults, privacy and $OMEGA are on Robinhood Chain only.</Note>
+                  <Note k="On Base">Omega shows your Base balances, and you can send and swap on Base. Vaults, privacy and $OMEGA are on Robinhood Chain only.</Note>
+                </>
+              ) : remote ? (
+                <>
+                  <Note k="Network" tone="warn" testId={`receive-${pick}-warning`}>
+                    Ask the sender to choose {remote.name} (chain {remote.chainId}). ETH and tokens sent on another network arrive on that network, not on {remote.name}. Your address looks the same on many networks, but that doesn’t mean an exchange or app supports {remote.name}: check before you withdraw to it.
+                  </Note>
+                  <Note k={`On ${remote.short}`}>Omega shows your {remote.name} balances, read-only. Sending, swapping, vaults, privacy and $OMEGA are not offered on {remote.name}.</Note>
                 </>
               ) : null}
               {v.accountSource === 'watched' ? (
@@ -49,7 +58,7 @@ export default function Receive() {
           </div>
         </Section>
       )}
-      {pick === 'base' ? null : (
+      {remote ? null : (
         <Section n="02" title="Other ways to receive">
           <div className="g-options">
             <Link to="/vaults" className="g-option">

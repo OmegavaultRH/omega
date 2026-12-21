@@ -16,7 +16,7 @@ import {
   type PairingOffer,
   type VaultAction,
 } from '@omega/crypto';
-import { directFeeSink, omegaDeployment, omegaFeeLine, resolveOmegaFee, type OmegaFeeLine, type ReadClient } from '@omega/chain';
+import { directFeeSink, omegaDeployment, omegaFeeLine, resolveOmegaFee, stagedVaultFactoryFor, type OmegaFeeLine, type ReadClient } from '@omega/chain';
 import type { Material } from '@omega/domain';
 
 /** A transaction as built for review (lower-case `to`). */
@@ -262,8 +262,15 @@ export function vaultCreateFeeText(chainId: number, firstFunding: bigint, bps: n
 export function vaultFactoryFor(chainId: number, manifest: { factory: string } | null): `0x${string}` | undefined {
   if (chainId === 31337) return manifest ? (manifest.factory.toLowerCase() as `0x${string}`) : undefined;
   // New vaults come from the newest factory (vaultFactoryV2: recovery delay "None" allowed) once it is deployed.
-  const a = omegaDeployment(chainId, 'vaultFactoryV2') ?? omegaDeployment(chainId, 'vaultFactory');
+  // On a chain with a 2^24 gas cap (Base) the factory is OmegaVaultFactoryStaged: the same predictVault, isVault and
+  // VaultCreated, but creation is two submitProof transactions (vaultCreationMode), never createVault.
+  const a = omegaDeployment(chainId, 'vaultFactoryV2') ?? omegaDeployment(chainId, 'vaultFactory') ?? stagedVaultFactoryFor(chainId);
   return a ? (a.toLowerCase() as `0x${string}`) : undefined;
+}
+
+/** How a vault is created on a chain: one createVault transaction, or two submitProof steps (staged factory). */
+export function vaultCreationMode(chainId: number): 'one_tx' | 'staged' {
+  return chainId !== 31337 && !omegaDeployment(chainId, 'vaultFactoryV2') && !omegaDeployment(chainId, 'vaultFactory') && !!stagedVaultFactoryFor(chainId) ? 'staged' : 'one_tx';
 }
 
 /**
@@ -272,7 +279,7 @@ export function vaultFactoryFor(chainId: number, manifest: { factory: string } |
  */
 export function vaultFactoriesFor(chainId: number, manifest: { factory: string } | null): `0x${string}`[] {
   if (chainId === 31337) return manifest ? [manifest.factory.toLowerCase() as `0x${string}`] : [];
-  return (['vaultFactoryV2', 'vaultFactory'] as const).map((k) => omegaDeployment(chainId, k)).filter((a): a is `0x${string}` => !!a).map((a) => a.toLowerCase() as `0x${string}`);
+  return [...(['vaultFactoryV2', 'vaultFactory'] as const).map((k) => omegaDeployment(chainId, k)), stagedVaultFactoryFor(chainId)].filter((a): a is `0x${string}` => !!a).map((a) => a.toLowerCase() as `0x${string}`);
 }
 
 // ---- withdrawal (device-signed TRANSFER, sent by the connected wallet) ----

@@ -8,6 +8,7 @@ import { explorerTxUrl, getReadableChain } from '@omega/chain';
 import type { Material } from '@omega/domain';
 import { evaluateWrite, type WriteKind } from '../flows/writeGate.ts';
 import { authorizeAndSubmit, type WalletPort } from '../flows/execute.ts';
+import { withVaultGas } from '../flows/writeGate.ts';
 import type { BuiltTx, ReviewCheck } from '../flows/swap.ts';
 import { jobs } from '../jobs/jobStore.ts';
 import { walletController } from '../state/app.ts';
@@ -60,8 +61,10 @@ export function TxFlow(p: TxFlowProps) {
   const [switching, setSwitching] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<null | { kind: 'rejected' } | { kind: 'blocked' | 'failed'; message: string; detail?: string }>(null);
   const rec = all.find((j) => j.job.id === p.jobId);
-  const gate = evaluateWrite({ kind: p.kind, environment: s.environment, txChainId: p.tx.chainId, wallet: { connected: w.status === 'connected', chainId: w.chainId }, liveAck: ack });
-  const needsAck = evaluateWrite({ kind: p.kind, environment: s.environment, txChainId: p.tx.chainId, wallet: { connected: true, chainId: p.tx.chainId }, liveAck: true }).allowed && p.tx.chainId !== 31337;
+  // Vault transactions on Base carry an explicit gas limit below the network cap (the write gate checks it).
+  const tx = withVaultGas(p.kind, p.tx);
+  const gate = evaluateWrite({ kind: p.kind, environment: s.environment, txChainId: p.tx.chainId, wallet: { connected: w.status === 'connected', chainId: w.chainId }, liveAck: ack, tx });
+  const needsAck = evaluateWrite({ kind: p.kind, environment: s.environment, txChainId: p.tx.chainId, wallet: { connected: true, chainId: p.tx.chainId }, liveAck: true, tx }).allowed && p.tx.chainId !== 31337;
   const checksOk = (p.checks ?? []).every((c) => c.ok);
   const recovery = useRecovery(p.onRequote, { reviewAgain: () => setOutcome(null), dismiss: () => p.onClose?.() });
 
@@ -109,7 +112,7 @@ export function TxFlow(p: TxFlowProps) {
   const chainName = getReadableChain(p.tx.chainId)?.name ?? `chain ${p.tx.chainId}`;
   // The confirmation box is not a missing review field: the signer is known, Authorize just waits for the tick.
   const ackOnly = !gate.allowed && gate.block === 'live_ack_required';
-  const gateIfAcked = ackOnly ? evaluateWrite({ kind: p.kind, environment: s.environment, txChainId: p.tx.chainId, wallet: { connected: w.status === 'connected', chainId: w.chainId }, liveAck: true }) : gate;
+  const gateIfAcked = ackOnly ? evaluateWrite({ kind: p.kind, environment: s.environment, txChainId: p.tx.chainId, wallet: { connected: w.status === 'connected', chainId: w.chainId }, liveAck: true, tx }) : gate;
   const signingMethod = gateIfAcked.allowed && checksOk ? (gateIfAcked.mode === 'local_devnet' ? `Your wallet · test network ${p.tx.chainId}` : `Your wallet · ${chainName}`) : undefined;
   const blockedReason = ackOnly && gateIfAcked.allowed && checksOk ? 'Tick the box above to approve.' : undefined;
   const switchNetwork = async () => {
@@ -125,7 +128,7 @@ export function TxFlow(p: TxFlowProps) {
   const authorize = async () => {
     if (!gate.allowed || !checksOk) return;
     setSigning(true);
-    const r = await authorizeAndSubmit(jobs(), p.jobId, p.material, p.tx, walletPort());
+    const r = await authorizeAndSubmit(jobs(), p.jobId, p.material, tx, walletPort());
     setSigning(false);
     if (r.status === 'rejected') {
       setOutcome({ kind: 'rejected' });

@@ -19,6 +19,7 @@ economics add-on and $OMEGA exist. Where a step needs infrastructure that does n
 | [user-notification-policy.md](user-notification-policy.md) | Deciding whether, when and how to tell users |
 | [dependency-failure.md](dependency-failure.md) | RPC, explorer, chain, or package dependency fails |
 | [settlement-operations.md](settlement-operations.md) | Epoch computation, root proposal, reconciliation, buyback proposals |
+| [base-fee-keeper.md](base-fee-keeper.md) | Moving Omega fees collected on Base to Robinhood Chain (flush, settle, bridge, track) |
 | [backup-restore.md](backup-restore.md) | Backing up or restoring the SQLite store |
 | [data-retention.md](data-retention.md) | What data is kept, for how long, and how it is deleted |
 | [cost-drivers.md](cost-drivers.md) | Sizing local/testnet vs production; what costs money |

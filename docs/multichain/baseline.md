@@ -36,7 +36,7 @@ audit, and no Omega contract has had an independent audit.
 | --- | --- | --- | --- |
 | Multichain brief | Packages under `@omegavault` | `@omegavaultrh` (the other scope belongs to someone else) | Docs use `@omegavaultrh`; nothing to change |
 | Multichain brief | Revenue proposal 50% HoodLock-locked `$OMEGA` holders / 40% `$LOCK` buyback and burn / 10% team | The same split is live and contract-enforced since 2026-12-19 ("40/50/10", `docs/economics/go-live.md`) | Existing commitment governs; no change |
-| Base docs | Public RPC is "not suitable for production apps" | Used only in local builds | Choose a production provider before Base goes live |
+| Base docs | Public RPC is "not suitable for production apps" | Used in production since 2026-12-21 (Base live in the web app) | Choose a dedicated production provider |
 
 ## Baseline commands (2026-12-21)
 

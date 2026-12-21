@@ -4,7 +4,7 @@
  * (apps/extension/src/shared/store.ts LOCAL_KEYS) and the web app's connect-src (apps/web/csp.config.ts).
  * If one of those changes, the test fails until this page says the same thing.
  */
-export const POLICY_UPDATED = '2026-12-19';
+export const POLICY_UPDATED = '2026-12-21';
 
 export interface HostUse { host: string; who: string; why: string; sees: string }
 
@@ -23,6 +23,8 @@ export const EXTENSION_HOSTS: readonly HostUse[] = [
 ];
 
 export const WEB_APP_EXTRA_HOSTS: readonly HostUse[] = [
+  { host: 'https://mainnet.base.org', who: 'Base (public RPC)', why: 'Read balances, swap prices and transaction status on Base, and check a Base send or swap before you sign it, and send a Base transaction you approve in the built-in wallet, only when you choose Base.', sees: 'Your IP address, the addresses and contracts queried, the transactions checked or sent, timing.' },
+  { host: 'https://base-mainnet.g.alchemy.com', who: 'Alchemy (Base RPC provider)', why: 'The same Base reads and Base transactions as the public Base RPC above, through a dedicated provider so they stay fast; the web app uses it when it is configured and the public Base RPC otherwise.', sees: 'Your IP address, the addresses you look at on Base, and the Base transactions you send from the built-in wallet.' },
   { host: 'https://aggregator-api.kyberswap.com', who: 'KyberSwap', why: 'Swap price comparison (quotes only), when you ask for a swap quote.', sees: 'Your IP address, the tokens and amount of the quote.' },
   { host: 'https://api.paraswap.io', who: 'ParaSwap', why: 'Swap price comparison (quotes only), when you ask for a swap quote.', sees: 'Your IP address, the tokens and amount of the quote.' },
   { host: 'https://robinhoodchain.blockscout.com', who: 'Blockscout (Robinhood Chain explorer)', why: 'The list of past approvals of the address you check, when you press Check on the Security page. Each permission is then read again from the chain itself.', sees: 'Your IP address and the address you check.' },

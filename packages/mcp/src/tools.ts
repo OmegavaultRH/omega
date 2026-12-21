@@ -24,15 +24,18 @@ import {
   universalAdapterFor,
   UNISWAP_V3_DEPLOYMENTS,
   USDG_4663,
+  createReadClient,
   type AnyTokenRoute,
   type FetchLike,
 } from '@omega/chain';
 import { formatUnits, parseUnits } from '@omega/domain';
 import { OMEGA_TOKEN } from '@omega/domain/omegaToken';
 import { createActionTools } from './actions.ts';
+import { createAgentTools } from './agentTools.ts';
+import type { KdfParams } from './agentSigner.ts';
 import { buildOmegaRouterSwap, checkTokenRisk, tokenRiskGate, type TokenRiskReport } from '@omega/security';
 
-export const OMEGA_MCP_VERSION = '0.1.2' as const;
+export const OMEGA_MCP_VERSION = '0.2.0' as const;
 export const CHAIN_ID = 4663;
 /** A built swap is valid for this long (the contract refuses more than 30 minutes). */
 export const SWAP_DEADLINE_SECONDS = 600n;
@@ -111,9 +114,32 @@ export function clampSlippage(bps: number | undefined): number {
 
 const fmt = (raw: bigint, decimals: number, symbol: string) => ({ raw: raw.toString(), formatted: `${formatUnits(raw, decimals)} ${symbol}` });
 
-export function createTools(opts: { rpcUrl?: string; fetchFn?: FetchLike } = {}) {
+export interface CreateToolsOptions {
+  rpcUrl?: string;
+  fetchFn?: FetchLike;
+  /** RPC for Base (8453) agent wallets. Default: OMEGA_BASE_RPC_URL, else the public Base RPC. */
+  baseRpcUrl?: string;
+  /** Environment for the agent signer (default process.env). */
+  env?: Record<string, string | undefined>;
+  /** Keystore scrypt cost (tests only). */
+  kdf?: KdfParams;
+}
+
+export function createTools(opts: CreateToolsOptions = {}) {
   const sdk = createOmegaSdk({ chainId: CHAIN_ID, ...(opts.rpcUrl ? { rpcUrl: opts.rpcUrl } : {}) });
   const rc = sdk.readClient;
+  const env = opts.env ?? process.env;
+  let baseClient: ReturnType<typeof createReadClient> | undefined;
+  const agent = createAgentTools({
+    clientFor: (chainId) => {
+      if (chainId === CHAIN_ID) return rc.client;
+      baseClient ??= createReadClient(8453, { rpcUrl: opts.baseRpcUrl ?? env.OMEGA_BASE_RPC_URL ?? 'https://mainnet.base.org' });
+      return baseClient.client;
+    },
+    pinned: (chainId) => (chainId === CHAIN_ID ? pinnedTokens(chainId) : []),
+    env,
+    ...(opts.kdf ? { kdf: opts.kdf } : {}),
+  });
   const weth = getAddress(UNISWAP_V3_DEPLOYMENTS[CHAIN_ID]!.weth);
   const routeAddr = (t: ResolvedToken): Address => (t.address === 'native' ? weth : t.address);
 
@@ -160,9 +186,22 @@ export function createTools(opts: { rpcUrl?: string; fetchFn?: FetchLike } = {})
     block: q.route.blockNumber.toString(),
   });
 
-  return {
+  const actions = createActionTools(sdk, opts.fetchFn ? { fetchFn: opts.fetchFn } : {});
+  const api = {
     sdk,
-    ...createActionTools(sdk, opts.fetchFn ? { fetchFn: opts.fetchFn } : {}),
+    ...actions,
+    ...agent,
+
+    /** With agentWallet: built for the agent wallet (it pays and receives), then wrapped in one execute from `account`, the agent key. */
+    async bridgeBuild(i: Parameters<typeof actions.bridgeBuild>[0] & { agentWallet?: string }) {
+      if (!i.agentWallet) return actions.bridgeBuild(i);
+      return agent.agentWrap(CHAIN_ID, i.account, i.agentWallet, await actions.bridgeBuild({ ...i, account: i.agentWallet }));
+    },
+
+    async sendBuild(i: Parameters<typeof actions.sendBuild>[0] & { agentWallet?: string }) {
+      if (!i.agentWallet) return actions.sendBuild(i);
+      return agent.agentWrap(CHAIN_ID, i.account, i.agentWallet, await actions.sendBuild({ ...i, account: i.agentWallet }));
+    },
 
     async overview() {
       const c = omegaContracts(CHAIN_ID);
@@ -185,6 +224,7 @@ export function createTools(opts: { rpcUrl?: string; fetchFn?: FetchLike } = {})
           'Lock, extend and withdraw HoodLock locks',
           'Send privately to a stealth address (ERC-5564)',
           'Read an Omega vault (balances, devices, pending recovery)',
+          'Operate an Omega agent wallet within spend caps its owner set on chain (Robinhood Chain and Base): read caps and what is left, build the owner’s setup transactions, wrap swaps, bridges and sends for the agent key',
         ],
         signing: 'Omega never signs or holds keys. Tools return unsigned transactions; the agent’s own wallet signs and sends them in order.',
         omegaToken: OMEGA_TOKEN[CHAIN_ID] ? { address: OMEGA_TOKEN[CHAIN_ID]!.address, symbol: 'OMEGA', buy: 'omega_swap_build with tokenOut "OMEGA"' } : null,
@@ -228,7 +268,11 @@ export function createTools(opts: { rpcUrl?: string; fetchFn?: FetchLike } = {})
       return toJson({ ...describeQuote(q), risk: { tokenIn: riskSummary(ra), tokenOut: riskSummary(rb) }, note: 'A quote only. Call omega_swap_build with the account that will sign to get the transactions.' });
     },
 
-    async swapBuild(i: { account: string; tokenIn: string; tokenOut: string; amount: string; slippageBps?: number; acknowledgeRisk?: boolean }) {
+    async swapBuild(i: { account: string; tokenIn: string; tokenOut: string; amount: string; slippageBps?: number; acknowledgeRisk?: boolean; agentWallet?: string }): Promise<unknown> {
+      if (i.agentWallet) {
+        const { agentWallet, ...rest } = i;
+        return agent.agentWrap(CHAIN_ID, i.account, agentWallet, await api.swapBuild({ ...rest, account: agentWallet }));
+      }
       if (!isAddress(i.account, { strict: false })) throw new ToolError(`${i.account} is not an address.`);
       const account = getAddress(i.account);
       const q = await quote(i.tokenIn, i.tokenOut, i.amount, i.slippageBps);
@@ -293,6 +337,7 @@ export function createTools(opts: { rpcUrl?: string; fetchFn?: FetchLike } = {})
       return toJson({ owner: getAddress(owner), locks: await sdk.hoodlock.locksOf(getAddress(owner)), note: sdk.hoodlock.lockFlowNotice });
     },
   };
+  return api;
 }
 
 export type OmegaTools = ReturnType<typeof createTools>;

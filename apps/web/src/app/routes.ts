@@ -1,4 +1,4 @@
-import { TRANSPARENCY_PAGE_OPEN } from './pageFlags.ts';
+import { privacyToolsRouted, TRANSPARENCY_PAGE_OPEN } from './pageFlags.ts';
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 export interface RouteDef {
@@ -17,7 +17,9 @@ const page = (f: () => Promise<{ default: ComponentType<{ params: Record<string,
 export const ROUTES: readonly RouteDef[] = [
   { path: '/', title: 'Overview', group: 'Home', hint: 'What you own, at a glance', nav: true, key: 'O', component: page(() => import('../pages/Overview.tsx')) },
   { path: '/vaults', title: 'Vaults', group: 'Protect', hint: 'Your protected safe, its keys and backup', nav: true, key: 'V', component: page(() => import('../pages/Vaults.tsx')) },
-  { path: '/privacy', title: 'Privacy', group: 'Protect', hint: 'Moved to Help', nav: false, component: page(() => import('../pages/PrivacyMoved.tsx')) },
+  privacyToolsRouted()
+    ? { path: '/privacy', title: 'Privacy', group: 'Protect', hint: 'Privacy pools and private addresses', nav: false, component: page(() => import('../pages/Privacy.tsx')) }
+    : { path: '/privacy', title: 'Privacy', group: 'Protect', hint: 'Moved to Help', nav: false, component: page(() => import('../pages/PrivacyMoved.tsx')) },
   { path: '/swap', title: 'Swap', group: 'Move', hint: 'Trade one token for another', nav: true, key: 'W', component: page(() => import('../pages/Swap.tsx')) },
   { path: '/send', title: 'Send', group: 'Move', hint: 'Pay someone', nav: true, component: page(() => import('../pages/Send.tsx')) },
   { path: '/receive', title: 'Receive', group: 'Move', hint: 'Your address and QR code', nav: true, component: page(() => import('../pages/Receive.tsx')) },

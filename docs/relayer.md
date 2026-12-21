@@ -6,6 +6,12 @@
 pool). The pools it serves are in `contracts/deployments/4663/privacy.json` (plan `0x2959e5ec…ddf077`). The founder
 runbook below is kept for rotating or re-creating the service.
 
+**Base (8453): a second instance, not running yet.** One relay serves one chain. The Base pools
+(`contracts/deployments/8453/privacy.json`, USDC instead of USDG) get their own service `relayer-base` at
+`https://relay-base.omegavault.tech`, the same build with `RELAYER_CHAIN_ID=8453`, the same founder accounts funded on
+Base, and a gas cap below Base's 16,777,216 per-transaction limit. Steps: `infra/railway/README.md` "Relayer on Base";
+design: `docs/multichain/base-vaults-privacy.md`.
+
 ## Founder runbook: the relay account (read this first)
 
 The relay pays gas for private withdrawals. It needs its own small account. Only you ever hold its key.

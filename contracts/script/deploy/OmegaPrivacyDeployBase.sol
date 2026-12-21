@@ -42,7 +42,8 @@ import {IL2GatewayRouterMinimal as IGatewayRouter} from "../../src/privacy/actio
 ///            deposit fee read live from the deployed OmegaFeeConfig (POOL_DEPOSIT), fees to the deployed privacy
 ///            OmegaFeeSink → FeeCollector → 40 / 50 / 10;
 ///          - ShieldedSwapAdapter (through the deployed OmegaSwapFeeAdapter), ShieldedSendAdapter, ShieldedBridgeAdapter,
-///            ShieldedBatchSwap: no owner, no roles.
+///            ShieldedBatchSwap: no owner, no roles. ShieldedBridgeAdapter is Arbitrum-only: a config with
+///            privacy.shieldedActions.bridgeAdapter=false (Base, deploy/privacy.base.config.json) skips it.
 ///        QuantumAuth pools verify ML-DSA-65 spend authorizations with the DEPLOYED core MLDSA65Verifier.
 ///        The deployer is the registry admin only while it sets the asset policies and creates the pools; it then
 ///        starts the admin transfer to roles.privacyAdmin (two-step). The founder's acceptAdmin() is printed as a
@@ -291,7 +292,9 @@ abstract contract OmegaPrivacyDeployBase is OmegaDeployBase {
         address sink = c.privacyFeeSink;
         a.shieldedSwapAdapter = address(new ShieldedSwapAdapter(reg, fa, _a(".external.weth"), fc, sink));
         a.shieldedSendAdapter = address(new ShieldedSendAdapter(reg, IAnnouncer(_a(_sa("erc5564Announcer"))), fc, sink));
-        a.shieldedBridgeAdapter = address(new ShieldedBridgeAdapter(reg, IGatewayRouter(_a(_sa("l2GatewayRouter"))), fc, sink));
+        if (_bridgeAdapterWanted()) {
+            a.shieldedBridgeAdapter = address(new ShieldedBridgeAdapter(reg, IGatewayRouter(_a(_sa("l2GatewayRouter"))), fc, sink));
+        }
         if (_flag(_sa("batchSwap"))) {
             a.shieldedBatchSwap = address(
                 new ShieldedBatchSwap(reg, fa, uint64(_u(_sa("batchEpochLength"))), uint64(_u(_sa("batchRefundDelay"))))
@@ -473,19 +476,12 @@ abstract contract OmegaPrivacyDeployBase is OmegaDeployBase {
             (bool ok, string memory why) = _probeAnnouncer(ann);
             _check(ok, string.concat("ERC-5564 announcer answers announce() with the standard event (simulated)", _why(why)));
         }
-        ShieldedBridgeAdapter br = ShieldedBridgeAdapter(payable(a.shieldedBridgeAdapter));
-        _checkShieldedCommon(address(br), "ShieldedBridgeAdapter", a.registry);
-        address gw = _a(_sa("l2GatewayRouter"));
-        _check(address(br.GATEWAY_ROUTER()) == gw && br.ARBSYS() == ARBSYS, "ShieldedBridgeAdapter.GATEWAY_ROUTER == config, ARBSYS == 0x64");
-        if (gw != address(0)) {
-            (bool ok, string memory why) = _probeGateway(gw, _a(_sa("l1GatewayRouter")), _a(_sa("l1Weth")), _a(".external.weth"));
-            _check(ok, string.concat("L2GatewayRouter routes L1 WETH to config weth, counterpart == l1GatewayRouter", _why(why)));
-        }
-        if (_flag(_sa("requireArbSys"))) _check(_probeArbSys(), "ArbSys(0x64).arbChainID() == chain id");
-        else console2.log("SKIP ArbSys(0x64) probe: privacy.shieldedActions.requireArbSys=false (local fork only)");
+        if (_bridgeAdapterWanted()) _checkBridgeAdapter(a);
+        else _check(a.shieldedBridgeAdapter == address(0), "no ShieldedBridgeAdapter (privacy.shieldedActions.bridgeAdapter=false: no ArbSys / L2GatewayRouter on this chain)");
         address[3] memory sa = [a.shieldedSwapAdapter, a.shieldedSendAdapter, a.shieldedBridgeAdapter];
         string[3] memory sn = ["ShieldedSwapAdapter", "ShieldedSendAdapter", "ShieldedBridgeAdapter"];
         for (uint256 i = 0; i < 3; ++i) {
+            if (sa[i] == address(0)) continue; // bridge adapter not deployed (checked above)
             ShieldedSendAdapter s = ShieldedSendAdapter(payable(sa[i]));
             _check(
                 address(s.FEE_CONFIG()) == c.feeConfig && s.FEE_SINK() == c.privacyFeeSink,
@@ -511,6 +507,19 @@ abstract contract OmegaPrivacyDeployBase is OmegaDeployBase {
         );
         _check(OmegaSwapFeeAdapter(c.swapFeeAdapter).FEE_BPS() <= fc.feeBps(SWAP_SHIELDED), "core OmegaSwapFeeAdapter.FEE_BPS <= SWAP_SHIELDED (shielded surcharge is the difference)");
         _checkMldsaVector(c.mldsaVerifier);
+    }
+
+    function _checkBridgeAdapter(PAddon memory a) internal {
+        ShieldedBridgeAdapter br = ShieldedBridgeAdapter(payable(a.shieldedBridgeAdapter));
+        _checkShieldedCommon(address(br), "ShieldedBridgeAdapter", a.registry);
+        address gw = _a(_sa("l2GatewayRouter"));
+        _check(address(br.GATEWAY_ROUTER()) == gw && br.ARBSYS() == ARBSYS, "ShieldedBridgeAdapter.GATEWAY_ROUTER == config, ARBSYS == 0x64");
+        if (gw != address(0)) {
+            (bool ok, string memory why) = _probeGateway(gw, _a(_sa("l1GatewayRouter")), _a(_sa("l1Weth")), _a(".external.weth"));
+            _check(ok, string.concat("L2GatewayRouter routes L1 WETH to config weth, counterpart == l1GatewayRouter", _why(why)));
+        }
+        if (_flag(_sa("requireArbSys"))) _check(_probeArbSys(), "ArbSys(0x64).arbChainID() == chain id");
+        else console2.log("SKIP ArbSys(0x64) probe: privacy.shieldedActions.requireArbSys=false (local fork only)");
     }
 
     // =============================================================== deployments file

@@ -28,9 +28,28 @@ attacker too.
 | Protected by OMEGA? | **No** | Yes, within the limits below |
 | Exposed if your wallet key leaks? | Yes | No. A wallet key alone cannot withdraw from the vault |
 | Post-quantum authorization? | No. Wallet signatures are classical (ECDSA) | Yes, for vault actions |
-| Status today | Your wallet as usual | Live on Robinhood Chain since 15 Dec 2026 |
+| Status today | Your wallet as usual | Live on Robinhood Chain since 15 Dec 2026, and on Base in the web app |
 
 OMEGA always shows these two balances separately. It never adds them into one "protected" number.
+
+## Vaults on Base
+
+The web app also offers vaults on Base. Choose **Base** with the network switch on the Vaults page. It is the same vault
+as on Robinhood Chain: the same contract, the same quantum-safe device key and 24-word backup, the same withdrawals
+and recovery. Two things differ:
+
+- **Activation takes two steps.** Base limits how much work one transaction may do, and checking both of your keys at
+  once needs more than that. So after you write down your 24 words, you send two transactions from the same wallet:
+  **Step 1 of 2** proves your device key, **Step 2 of 2** proves the key from your 24 words and creates the vault.
+  Each step costs a small network fee and moves no money.
+- **You can stop between the steps.** If you close the page after step 1, the vault card shows step 2 the next time
+  you open it, in that browser with that wallet. Step 1 is kept for one day; after that, send it again. **Cancel
+  set-up** drops step 1. Only the wallet that set the vault up can send the steps.
+
+A vault on Base has its own address, different from a Robinhood Chain vault, and holds only Base assets (ETH and tokens
+on Base). Withdrawals pay the same Omega fee as on Robinhood Chain (0.10%), shown before you sign. Deposits are plain
+sends to the vault address on Base, from any wallet. Make sure you send on Base: the address does not exist on other
+networks.
 
 ## What the vault protects
 
@@ -44,7 +63,7 @@ OMEGA always shows these two balances separately. It never adds them into one "p
 - **Anything outside the vault.** Including the gas money in your wallet.
 - **The deposit transaction.** Your classical wallet signs the deposit. That step is classical.
 - **The token itself.** A token contract (for example USDG) can have its own admin powers or bugs.
-- **The chain.** Robinhood Chain and Ethereum consensus are classically secured.
+- **The chain.** Robinhood Chain, Base and Ethereum consensus are classically secured.
 - **Your device.** Malware on an unlocked device can request signatures. Lock your keys when not in use.
 - **Your recovery.** If you lose all devices and your recovery key, nobody can restore access. See
   [Recovery](recovery.md).

@@ -1,5 +1,6 @@
 /**
  * Swap flow logic (brief §13.1/13.2): live read-only Uniswap v3 quotes on Robinhood Chain (4663) via QuoterV2
+ * (Base 8453 swaps go only through the Omega swap contract: flows/anyToken.ts)
  * eth_call, exact-amount approval, SwapRouter02 multicall(exactInputSingle) built locally, and a review that
  * cross-checks the built calldata against the quote before anything can be signed.
  *
@@ -41,13 +42,16 @@ export type PairProblem = 'same_token' | 'wrong_chain' | 'unusable';
  * (flows/anyToken.ts) before review. Tokens flagged as spam or unsupported are never swapped. Plain ETH works on both
  * sides: paid in, the router wraps it; paid out, the router unwraps WETH to ETH in the same transaction.
  */
-export function pairProblem(a: Asset, b: Asset): PairProblem | null {
-  if (a.chainId !== 4663 || b.chainId !== 4663) return 'wrong_chain';
+export function pairProblem(a: Asset, b: Asset, chainId = 4663): PairProblem | null {
+  if (a.chainId !== chainId || b.chainId !== chainId || !SWAP_CHAINS.includes(chainId)) return 'wrong_chain';
   if (!assetUsability(a).usable || !assetUsability(b).usable) return 'unusable';
-  const norm = (x: Asset) => (x.address === 'native' ? UNISWAP_V3_DEPLOYMENTS[4663]!.weth : x.address);
+  const norm = (x: Asset) => (x.address === 'native' ? UNISWAP_V3_DEPLOYMENTS[chainId]!.weth : x.address);
   if (norm(a) === norm(b)) return 'same_token';
   return null;
 }
+
+/** Networks the swap page serves: Robinhood Chain, and Base (Omega swap contract only; see anyToken.ts). */
+export const SWAP_CHAINS: readonly number[] = [4663, 8453];
 
 export const PAIR_PROBLEM_TEXT: Record<PairProblem, string> = {
   same_token: 'Pick two different tokens. ETH and WETH count as the same thing here.',
@@ -140,6 +144,8 @@ export interface BuiltTx {
   to: `0x${string}`;
   data: Hex;
   value: bigint;
+  /** Explicit gas limit (vault transactions on Base); otherwise the wallet estimates. */
+  gas?: bigint;
 }
 
 export interface ReviewCheck {
@@ -257,9 +263,14 @@ export function knownContract(address: `0x${string}`) {
     '0x5fc5360d0400a0fd4f2af552add042d716f1d168': 'USDG',
     '0x73991a25c818bf1f1128deaab1492d45638de0d3': 'Uniswap v3 NonfungiblePositionManager',
   };
-  // Omega's own swap contract, once the deployments file names it (never a guessed address).
-  const omega = UNIVERSAL_ADAPTER_DEPLOYMENTS[4663];
-  if (omega) known[omega.toLowerCase()] = isSwapRouter(4663, omega) ? 'Omega swap contract (OmegaSwapRouter)' : 'Omega swap contract (OmegaUniversalSwapAdapter)';
+  // Base: the verified Uniswap contracts and tokens (packages/chain uniswap.ts, flows/tokens.ts TOKENS_8453).
+  const b = UNISWAP_V3_DEPLOYMENTS[8453];
+  if (b) Object.assign(known, { [b.swapRouter02]: 'Uniswap SwapRouter02 (Base)', [b.quoterV2]: 'Uniswap QuoterV2 (Base)', [b.weth]: 'WETH (Base)', [b.positionManager]: 'Uniswap v3 NonfungiblePositionManager (Base)', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913': 'USDC (Base)' });
+  // Omega's own swap contract per chain, once the deployments file names it (never a guessed address).
+  for (const chainId of SWAP_CHAINS) {
+    const omega = UNIVERSAL_ADAPTER_DEPLOYMENTS[chainId];
+    if (omega) known[omega.toLowerCase()] = `${isSwapRouter(chainId, omega) ? 'Omega swap contract (OmegaSwapRouter)' : 'Omega swap contract (OmegaUniversalSwapAdapter)'}${chainId === 4663 ? '' : ' (Base)'}`;
+  }
   const name = known[address.toLowerCase()];
   return name ? { verification: 'verified' as const, name, source: 'chain-support-matrix v1.0.0' } : undefined;
 }

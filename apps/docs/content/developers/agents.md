@@ -77,6 +77,29 @@ Agents are easy to trick, so the tools hold the same line as the Omega app:
 - **Vault keys stay on the device.** `omega_vault_read` reads a vault and explains how to withdraw; the withdrawal
   itself is signed with the device key in the Omega app or extension, never by an agent.
 
+## Agent wallets with spend caps
+
+An agent can hold its own key and operate an **Omega agent wallet**: an on-chain account whose limits are set by its
+human owner and enforced by the contract (`OmegaAgentWallet`, made by `OmegaAgentWalletFactory`; no admin, no
+upgrades, no fee). Details: `docs/agents/agent-wallets.md` in the repository.
+
+- **Owner**: full control. Withdraws at any time, sets caps and allowlists, adds, revokes or expires agent keys,
+  pauses the wallet.
+- **Agent**: may only call `execute`, before its key expires and while the wallet is not paused. Each call must be on
+  the allowlist (contract and function), swap output must come back to the wallet, and sends and bridges go only to
+  allowlisted recipients.
+- **Caps**: the wallet measures its ETH and capped-token balances before and after every batch and charges each
+  decrease against a per-transaction cap and a per-period cap. Approvals made in a batch must be back to zero when it
+  ends. Tokens without a cap cannot be moved by the agent at all.
+- **Tools**: `omega_agent_wallet_read` (caps, what is left, agents), `omega_agent_wallet_build` (unsigned owner
+  transactions). `omega_swap_build`, `omega_bridge_build` and `omega_send_build` take `agentWallet` and refuse a call
+  that would break the caps before anything is signed.
+- **The agent's own key** (opt-in, `OMEGA_AGENT_SIGNER=1`): `omega_agent_key_create` makes a key on the agent's
+  machine, encrypted at rest (keystore v3, scrypt, passphrase from `OMEGA_AGENT_PASSPHRASE`), and returns only its
+  address; `omega_agent_execute` signs and sends only `execute` calls to a wallet made by the factory. The key never
+  appears in any tool output. If the agent's machine is compromised, the loss is bounded by the caps, the key's expiry
+  and the owner's pause.
+
 ## Fees
 
 Every swap through the Omega swap contract pays the Omega fee shown in the quote: 0.30%, or 0.10% between

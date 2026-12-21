@@ -26,6 +26,11 @@ export const KNOWN_TOKENS: Readonly<Record<number, readonly { address: Address; 
     // The official $OMEGA (Pons launch), once packages/domain/src/omegaToken.ts has its address.
     ...officialOmega(4663),
   ],
+  // Base: the OP Stack WETH predeploy and Circle's native USDC (symbol and decimals read on chain 2026-12-21).
+  8453: [
+    { address: '0x4200000000000000000000000000000000000006', symbol: 'WETH', name: 'Wrapped Ether', decimals: 18 },
+    { address: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', symbol: 'USDC', name: 'USD Coin', decimals: 6 },
+  ],
 };
 
 function officialOmega(chainId: number): { address: Address; symbol: string; name: string; decimals: number }[] {

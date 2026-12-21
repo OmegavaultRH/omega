@@ -8,7 +8,7 @@
  */
 import { erc20Abi, getAddress, type Address } from 'viem';
 import { KNOWN_TOKENS, type ReadClient } from '@omega/chain';
-import { TOKENS_4663 } from './tokens.ts';
+import { tokensFor } from './tokens.ts';
 
 export interface VaultHolding {
   /** null = the chain's own ETH. */
@@ -45,7 +45,7 @@ export async function explorerTokenHints(chainId: number, owner: `0x${string}`, 
 }
 
 function verifiedList(chainId: number): { address: `0x${string}`; symbol: string; decimals: number }[] {
-  const fromList = chainId === 4663 ? TOKENS_4663.filter((t) => t.address !== 'native').map((t) => ({ address: String(t.address).toLowerCase() as `0x${string}`, symbol: t.symbol, decimals: t.decimals })) : [];
+  const fromList = tokensFor(chainId).filter((t) => t.address !== 'native').map((t) => ({ address: String(t.address).toLowerCase() as `0x${string}`, symbol: t.symbol, decimals: t.decimals }));
   const known = (KNOWN_TOKENS[chainId] ?? []).map((t) => ({ address: t.address.toLowerCase() as `0x${string}`, symbol: t.symbol, decimals: t.decimals }));
   const seen = new Set<string>();
   return [...fromList, ...known].filter((t) => !seen.has(t.address) && seen.add(t.address));

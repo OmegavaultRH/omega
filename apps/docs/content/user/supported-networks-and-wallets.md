@@ -2,26 +2,28 @@
 title: Supported networks and wallets
 section: user
 order: 2
-summary: Verified network facts for Robinhood Chain, and how wallet support is decided.
+summary: Verified network facts for Robinhood Chain and Base, and how wallet support is decided.
 status: Live
 ---
 
 # Supported networks and wallets
 
 We only list facts we have checked ourselves against a public node or official documentation.
-Last verified: 2026-12-14.
+Last verified: 2026-12-21.
 
 ## Networks
 
 | Network | Chain id | What OMEGA does there today |
 | --- | --- | --- |
 | Robinhood Chain (mainnet) | 4663 (`0x1237`) | Live: reads, swaps through the Omega swap contract, bridges, HoodLock, vaults and stealth registration, signed by your own wallet. |
+| Base | 8453 (`0x2105`) | Live in the web app: balances, receive, sends, swaps through the Omega swap contract on Base (Omega fee 0.30%) and quantum-resistant vaults (created in two steps), signed by your own wallet. Omega fees taken on Base are bridged to Robinhood Chain. Privacy pools for ETH and USDC are deployed on Base and open once the Base relayer runs ([Privacy and visibility](privacy-visibility.md)). `$OMEGA` stays on Robinhood Chain. |
 | Robinhood Chain Testnet | 46630 (`0xb626`) | Canonical bridge and stealth registry. No Omega contracts deployed. |
 | Local development chain (anvil) | 31337 | For development and tests only. Not a real network. |
 
 | Network | Public RPC | Explorer |
 | --- | --- | --- |
 | Robinhood Chain | `https://rpc.mainnet.chain.robinhood.com` | https://robinhoodchain.blockscout.com |
+| Base | `https://mainnet.base.org` | https://basescan.org |
 | Robinhood Chain Testnet | `https://rpc.testnet.chain.robinhood.com` | https://explorer.testnet.chain.robinhood.com |
 
 Public RPC endpoints are rate-limited. They can see your IP address and what you query.
@@ -49,12 +51,23 @@ Robinhood Chain is an Arbitrum Orbit chain. It settles to Ethereum.
 
 OMEGA shows a transaction as **finalized** only after a finality check, not at soft confirmation.
 
+### Base
+
+- Choose **Base** with the network switch on the Overview, Send, Receive, Swap or Vaults page. Your address is the same as on
+  Robinhood Chain; balances on each network are shown separately.
+- Swaps on Base always go through the Omega swap contract on Base and pay the Omega fee shown (0.30%; 0.10% between
+  stablecoins). There is no fee-free direct route on Base.
+- Base fees include a small Ethereum data fee; OMEGA's network-fee estimate includes it.
+- Vaults on Base are activated in two steps from your wallet. See [Vaults vs wallet balances](vaults-vs-wallet-balances.md#vaults-on-base).
+- The browser extension and the Omega Wallet phone app do not offer Base yet.
+
 ### Other networks
 
-OMEGA's own features run on Robinhood Chain. Ethereum is used for canonical bridge deposits and claims. The partner
+OMEGA's own features run on Robinhood Chain, and in the web app balances, sends, swaps and vaults also run on Base (above).
+Ethereum is used for canonical bridge deposits and claims. The partner
 bridge Across can also deliver from Robinhood Chain to 13 more networks (Base, Arbitrum One, OP Mainnet, Polygon,
 Unichain, Linea, World Chain, Ink, zkSync Era, BNB Chain, Avalanche, HyperEVM, Monad): see [Bridges](bridges.md) for
-the assets on each. OMEGA does not offer its other features on those networks. New networks are added only through a
+the assets on each. OMEGA does not offer its other features on those networks (apart from Base, above). New networks are added only through a
 dedicated adapter with integration tests and review. We do not infer support from a brand name.
 
 ## Wallets

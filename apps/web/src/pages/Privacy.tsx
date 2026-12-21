@@ -1,4 +1,4 @@
-import { PRIVACY_ADDON_LIVE } from '@omega/domain';
+import { BASE, PRIVACY_ADDON_LIVE } from '@omega/domain';
 import { useState } from 'react';
 import { Button, Row, RuledList, Stamp } from '@omega/design';
 import { PageHeader, Section, FeatureStatus, StateWord, Note, shortHex } from '../app/ui.tsx';
@@ -6,6 +6,8 @@ import { inspectBackup, OXBOW_GATES, POOLS, VISIBILITY, type BackupInspection, t
 import { useView } from '../app/hooks.ts';
 import { ShieldedSections, usePrivacyNet } from './PrivacyShielded.tsx';
 import { StealthSection } from './PrivacyStealth.tsx';
+import { NetworkSwitch, multichainOffered, useNetworkView } from '../components/Networks.tsx';
+import { basePrivacyOffered, webCell } from '../flows/multichain.ts';
 
 const CELL: Record<Visibility, string> = {
   public: 'Everyone sees',
@@ -18,7 +20,12 @@ export default function Privacy() {
   const [name, setName] = useState('');
   const [reveal, setReveal] = useState(false);
   const v = useView();
-  const net = usePrivacyNet(v.chainId);
+  const saved = useNetworkView();
+  // Base privacy pools have their own relayer; they are offered where this build has it (flows/multichain.ts).
+  const baseOn = basePrivacyOffered();
+  const [pick, setPick] = useState<'robinhood' | 'base'>(() => (saved === 'base' && baseOn ? 'base' : 'robinhood'));
+  const onBase = pick === 'base';
+  const net = usePrivacyNet(onBase && baseOn ? BASE.chainId : v.chainId);
   return (
     <div className="w-page">
       <PageHeader
@@ -29,9 +36,21 @@ export default function Privacy() {
             <FeatureStatus ids={['privacy-pools', 'quantum-privacy-pools', 'shielded-swaps', 'private-sends', 'stealth-addresses']} what={PRIVACY_ADDON_LIVE ? { Live: 'stealth addresses and privacy pools' } : { Live: 'stealth addresses', 'Coming soon': 'privacy pools' }} />
           </>
         }
-        lede={PRIVACY_ADDON_LIVE ? 'Private addresses and privacy pools work today on Robinhood Chain.' : 'Private addresses work today. Privacy pools are coming soon.'}
+        lede={PRIVACY_ADDON_LIVE ? `Private addresses and privacy pools work today on Robinhood Chain${baseOn ? ', and privacy pools on Base' : ''}.` : 'Private addresses work today. Privacy pools are coming soon.'}
       />
-      {net ? (
+      {multichainOffered() ? <NetworkSwitch views={['robinhood', 'base']} value={pick} onChange={(x) => setPick(x === 'base' ? 'base' : 'robinhood')} label="Network for privacy" /> : null}
+      {onBase && !baseOn ? (
+        <div className="w-stack" data-testid="privacy-base-closed">
+          <Note k="Not on Base yet" tone="warn">
+            {webCell(BASE, 'private_spend').reason}
+          </Note>
+        </div>
+      ) : onBase && net ? (
+        <div data-testid="privacy-base">
+          <Note k="Base">Privacy pools on Base hold ETH and USDC. They are separate from the Robinhood Chain pools: notes, receive codes and the relayer are per network. Private addresses stay on Robinhood Chain.</Note>
+          <ShieldedSections net={net} />
+        </div>
+      ) : net ? (
         <>
           {/* Live first (private addresses), then the privacy pools that open later. */}
           <StealthSection net={net} />

@@ -17,6 +17,7 @@ import { decodeFunctionResult, formatUnits, getAddress, isAddress, keccak256, pa
 import { createStore, type Store } from '../../lib/store.ts';
 import { WalletError, type WebKeystore } from './keystore.ts';
 import { RpcError, WalletRpc, fillTx, type FetchLike } from './rpc.ts';
+import { rpcOverride } from '../../data/rpcOverride.ts';
 
 /** Chains the built-in wallet signs for: the same list as the extension wallet (Robinhood Chain, its testnet, Ethereum). */
 /** 8453 = Base: sends signed here after the same checks as on Robinhood Chain (docs/multichain). */
@@ -258,7 +259,7 @@ export function createBuiltinWallet(o: BuiltinWalletOptions): BuiltinWallet {
     if (!signChains().includes(id)) throw new WalletError('invalid_payload', `The wallet does not sign for chain ${id}.`);
     let r = rpcs.get(id);
     if (r) return r;
-    const url = o.rpcUrls?.[id] ?? getReadableChain(id)?.rpcUrls[0];
+    const url = o.rpcUrls?.[id] ?? rpcOverride(id) ?? getReadableChain(id)?.rpcUrls[0];
     if (!url) throw new WalletError('internal', `No network endpoint for chain ${id}.`);
     r = new WalletRpc(url, id, o.fetch);
     rpcs.set(id, r);

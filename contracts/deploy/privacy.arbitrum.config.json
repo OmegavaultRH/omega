@@ -1,0 +1,86 @@
+{
+  "_comment": "OMEGA privacy ADD-ON for Arbitrum One (42161): privacy pools (classical and QuantumAuth) and shielded actions next to the Arbitrum One core (deploy/arbitrum.config.json -> deployments/42161/omega.json), the same contracts and code as on Robinhood Chain and Base. Pools read the POOL_DEPOSIT fee from the Arbitrum One OmegaFeeConfig and pay into the Arbitrum One privacy OmegaFeeSink -> Arbitrum One FeeCollector -> OmegaAcrossFeeForwarder -> Robinhood Chain payments OmegaFeeSink. Shielded actions use SWAP_SHIELDED / RELAY_MARGIN from the same table; the shielded swap goes through the Arbitrum One OmegaSwapFeeAdapter and Uniswap v3 SwapRouter02 on Arbitrum One. ShieldedBridgeAdapter: deployed (Arbitrum One has ArbSys 0x64 and the canonical L2GatewayRouter; notes bridge out to Ethereum). deployer: the core deployer (holds no role after either script). Plan: node script/deploy/plan.mjs --privacy --config deploy/privacy.arbitrum.config.json --deployer <addr> --core-deployment deployments/42161/omega.json --rpc https://arb1.arbitrum.io/rpc. docs/multichain/next-chains.md.",
+  "chainId": 42161,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "coreDeployment": "deployments/42161/omega.json",
+  "output": "deployments/42161-privacy.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "Founder decision 2026-12-21 (as on Base): every role is the founder wallet. privacyAdmin: registry asset policy for NEW pools (accepts the admin role with acceptAdmin after the deploy). privacyGuardian: advisory pool records. Neither can move pool funds, change a pool, or block ragequit.",
+    "privacyAdmin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "privacyGuardian": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeOwner": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c"
+  },
+  "external": {
+    "_comment": "Arbitrum One WETH and Uniswap v3 SwapRouter02 on Arbitrum One (the router proposed on the Arbitrum One OmegaSwapFeeAdapter by the core deploy).",
+    "weth": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+    "swapRouter02": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
+  },
+  "economics": {
+    "_comment": "Tokens whose balances the checks read (WETH, USDC): every new contract must start empty.",
+    "erc20FeeAssets": [
+      "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+      "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+    ]
+  },
+  "privacy": {
+    "feeProductName": "omega.product.privacy.fees.v1",
+    "aspPostman": "0x8768ca6621C2b196017722E570F5E6FD1B6249Cc",
+    "_aspPostman": "The founder's PRIVACY OPERATOR account, the same one as on Robinhood Chain and Base (its key goes only into the relayer service; the Arbitrum One relayer instance needs Arbitrum One ETH for gas). IMMUTABLE per pool: it publishes the association-set root that private withdrawals prove against. It can delay private withdrawals, never move funds; ragequit always works.",
+    "assetPolicy": {
+      "_comment": "address(0) = native ETH. Minimum-deposit bounds a pool may use: ETH 0.001..100, USDC (Circle's native USDC on Arbitrum One, 6 decimals) 1..1,000,000. maxVettingFeeBps is always 0: the fee comes from OmegaFeeConfig. Both assets are listed in the Arbitrum One AssetRegistry by the core deploy.",
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+      ],
+      "floors": [
+        "1000000000000000",
+        "1000000"
+      ],
+      "ceilings": [
+        "100000000000000000000",
+        "1000000000000"
+      ]
+    },
+    "pools": {
+      "_comment": "One pool per entry (parallel arrays). kind classical = OmegaPrivacyPool; quantum = QuantumAuthPrivacyPool (every withdrawal and ragequit also needs an ML-DSA-65 signature from the note's one-time key, verified by the Arbitrum One core MLDSA65Verifier). keys become the deployments-file keys: privacyPoolEth, privacyPoolUsdc, quantumPoolEth, quantumPoolUsdc.",
+      "keys": [
+        "privacyPoolEth",
+        "privacyPoolUsdc",
+        "quantumPoolEth",
+        "quantumPoolUsdc"
+      ],
+      "kinds": [
+        "classical",
+        "classical",
+        "quantum",
+        "quantum"
+      ],
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+        "0x0000000000000000000000000000000000000000",
+        "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+      ],
+      "minDeposits": [
+        "1000000000000000",
+        "1000000",
+        "1000000000000000",
+        "1000000"
+      ]
+    },
+    "shieldedActions": {
+      "_comment": "ERC-5564 announcer: the singleton 0x5564…5564, checked on Arbitrum One 2026-12-21 (709 bytes, codehash 0x80ed491c…77c4, the same code as on Base). bridgeAdapter=true: Arbitrum One has the ArbSys precompile (arbChainID() = 42161, checked on chain 2026-12-21) and the canonical Arbitrum token bridge: L2GatewayRouter 0x5288…F933 with counterpartGateway() = L1GatewayRouter 0x72Ce…31ef, calculateL2TokenAddress(L1 WETH) = WETH 0x82aF…Bab1, getGateway(L1 WETH) = the WETH gateway 0x6c41…623B (https://docs.arbitrum.io/build-decentralized-apps/reference/contract-addresses). Shielded notes bridge out to Ethereum (ETH through ArbSys.withdrawEth, WETH / tokens through the gateway router; claimed on L1 after the ~6.4-day challenge period). requireArbSys must stay true on the real chain; the plan installs a stand-in only on its local fork.",
+      "deploy": true,
+      "bridgeAdapter": true,
+      "erc5564Announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "l2GatewayRouter": "0x5288c571Fd7aD117beA99bF60FE0846C4E84F933",
+      "l1GatewayRouter": "0x72Ce9c846789fdB6fC1f34aC4AD25Dd9ef7031ef",
+      "l1Weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "requireArbSys": true,
+      "batchSwap": true,
+      "batchEpochLength": 600,
+      "batchRefundDelay": 86400
+    }
+  }
+}

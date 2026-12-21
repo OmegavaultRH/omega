@@ -144,6 +144,14 @@ export const UNISWAP_V4_DEPLOYMENTS: Readonly<Record<number, { quoter: Addr; poo
     stateView: '0xf3334192d15450cdd385c8b70e03f9a6bd9e673b',
     weth: '0x0bd7d308f8e1639fab988df18a8011f41eacad73',
   },
+  // Base mainnet: Uniswap's v4 deployment page (docs.uniswap.org/contracts/v4/deployments), code checked on chain
+  // 2026-12-21. The PoolManager is the v4 venue of the Omega swap router on Base (contracts/deploy/base.config.json).
+  8453: {
+    quoter: '0xe1a6c5803e3c44368b171bd680c7d32dfc92ca47',
+    poolManager: '0x498581ff718922c3f8e6a244956af099b2652b2b',
+    stateView: '0xa3c0c9b65bad0b08107aa264b0f3db444b867a71',
+    weth: '0x4200000000000000000000000000000000000006',
+  },
 };
 export const V4_POOL_PARAMS = [
   { fee: 100, tickSpacing: 1 },

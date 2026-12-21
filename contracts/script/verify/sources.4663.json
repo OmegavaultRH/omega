@@ -377,6 +377,14 @@
       "contract": "src/economics/HoodLockEligibilityAdapter.sol:HoodLockEligibilityAdapter",
       "creationTx": "0x53aaeb290dacf1a309141741f43519af66af3e5d882d7f203316db9a3b5c684e",
       "sourcify": "exact_match"
+    },
+    {
+      "key": "agentWalletFactory",
+      "area": "agents",
+      "label": "Agent wallet factory (agent accounts with owner-set spend caps)",
+      "address": "0xB388A3E05E052eaa1341B77E15a5cE6c83981515",
+      "contract": "src/agents/OmegaAgentWalletFactory.sol:OmegaAgentWalletFactory",
+      "creationTx": "0xc2f49b3f5f73c82d3639c317026f59c54c146b4d6d5bdf4126f96a824529c76b"
     }
   ],
   "notVerifiable": [

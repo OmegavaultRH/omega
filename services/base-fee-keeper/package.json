@@ -1,0 +1,21 @@
+{
+  "name": "@omega/base-fee-keeper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "status": "node src/cli.ts status",
+    "run-once": "node src/cli.ts run",
+    "loop": "node src/cli.ts loop",
+    "e2e:fork": "node e2e/baseFork.e2e.ts"
+  },
+  "dependencies": {
+    "@omega/chain": "workspace:*",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7"
+  }
+}

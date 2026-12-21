@@ -98,12 +98,19 @@ export async function fetchPinned(url: string, sha256: string, maxBytes = MAX_FI
  * reason and keeps private actions off).
  */
 /** `production` is accepted for callers' convenience; PLONK keys have no preview / dry-run variant to refuse. */
-export async function loadProvingKeys(o: { chainId: number; pin: string; base: string; production?: boolean; fetchFn?: typeof fetch }): Promise<ProvingKeys> {
+/**
+ * `manifest`: the manifest's file name next to the key files: `manifest.json` (default, Robinhood Chain) or
+ * `manifest.<chainId>.json` for another chain. The circuits and files are the same on every chain; each manifest is
+ * bound to one chain id and pinned on its own.
+ */
+export async function loadProvingKeys(o: { chainId: number; pin: string; base: string; manifest?: string; production?: boolean; fetchFn?: typeof fetch }): Promise<ProvingKeys> {
   const pin = o.pin.trim().toLowerCase();
   const base = o.base;
+  const name = o.manifest ?? 'manifest.json';
+  if (!/^manifest(\.\d{1,10})?\.json$/.test(name)) throw new KeysError('bad_manifest', 'The proving-key list has an unexpected name.');
   if (!pin) throw new KeysError('no_pin', 'The proving keys are not published in this version of the app yet.');
   if (!/^[0-9a-f]{64}$/.test(pin)) throw new KeysError('bad_pin', 'This version of the app has a malformed proving-key fingerprint.');
-  const bytes = await fetchPinned(`${base}manifest.json`, pin, 64 * 1024, o.fetchFn);
+  const bytes = await fetchPinned(`${base}${name}`, pin, 64 * 1024, o.fetchFn);
   let manifest: KeysManifest;
   try {
     manifest = KeysManifestSchema.parse(JSON.parse(new TextDecoder().decode(bytes)));

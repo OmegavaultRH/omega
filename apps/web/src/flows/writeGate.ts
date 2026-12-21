@@ -7,6 +7,8 @@
  *  - Swap / approve / revoke on Robinhood Chain 4663: the user's OWN wallet signs a live transaction with their
  *    own funds. Allowed only in the Mainnet environment, after the explicit live-transaction acknowledgement and
  *    a full review. Omega contracts are not involved and Omega sends nothing itself.
+ *  - Swap / approve on Base 8453: the same, through Omega's swap contract only, where the Base swap capability cell is
+ *    usable in this build and the OmegaSwapRouter is in the Base deployments file.
  *  - Revoke on the local devnet: allowed (no value).
  *  - Canonical bridge (deposit, approve for deposit, withdrawal, claim, retryable redeem): the user's OWN wallet signs
  *    on Robinhood Chain or on its parent chain (Ethereum for mainnet, Sepolia for testnet), only when the bridge
@@ -15,18 +17,24 @@
  *    contract), Mainnet environment only, after review and the live acknowledgement. The approval for a lock is 'approve'.
  *  - Privacy pool deposit / exit ragequit / quantum-pool withdrawal (wallet-signed): on the local devnet in the Local
  *    devnet environment; on Robinhood Chain (4663) once the privacy add-on (registry + pools) is in the deployments file,
- *    in the Mainnet environment after the live acknowledgement. Before that: "Coming soon".
+ *    in the Mainnet environment after the live acknowledgement; on Base (8453) the same, where this build offers Base
+ *    privacy (its capability cell, live once the Base relayer is configured). Before that: "Coming soon".
  *  - Stealth registry registration (ERC-6538 singleton, not an Omega contract): the user's own wallet, on chains where
  *    the singleton is verified, after review and the live acknowledgement.
  *  - Switch on a swap route (/admin/activate): enableVenue / enableRouter on Omega's deployed swap adapters, which ANY
  *    account may call once the public waiting period is over (no role, no value). Your own wallet, on Robinhood Chain
  *    in the Mainnet environment, after review and the live acknowledgement; or on the local devnet.
+ *  - Vaults on Base (8453): through OmegaVaultFactoryStaged (two submitProof steps, cancelStage) and the vaults it
+ *    made, only where the Base vault capability cell for the operation is usable in this build, the staged factory is
+ *    in the Base deployments file, the Mainnet environment is chosen and the transaction passes baseVaultTxRule: the
+ *    exact contract and function, no ETH, and an explicit gas limit below Base's 2^24 per-transaction cap.
  *  - Liquidity: design only.
  */
-import { canonicalBridgeDeployment, omegaDeployment, stealthDeployment } from '@omega/chain';
+import { canonicalBridgeDeployment, CANCEL_STAGE_SELECTOR, omegaDeployment, privacyPoolKeys, STAGED_GAS, stagedVaultFactoryFor, stealthDeployment, SUBMIT_PROOF_SELECTOR, TX_GAS_CAP } from '@omega/chain';
 import type { Environment } from '../state/settings.ts';
-import { BASE, capabilityCell, cellUsable } from '@omega/domain';
-import { BUILD } from './multichain.ts';
+import { BASE, capabilityCell, cellUsable, type Capability } from '@omega/domain';
+import { BUILD, basePrivacyOffered, webCell } from './multichain.ts';
+import { keccak256, toBytes, type Hex } from 'viem';
 
 export type WriteKind = 'swap' | 'approve' | 'transfer' | 'revoke' | 'vault_create' | 'vault_deposit' | 'vault_action' | 'bridge' | 'liquidity' | 'privacy' | 'stealth' | 'handoff' | 'hoodlock' | 'activate';
 
@@ -38,6 +46,15 @@ export interface WriteContext {
   wallet: { connected: boolean; chainId: number | null };
   /** "I understand this is a live transaction on Robinhood Chain" was ticked. */
   liveAck?: boolean;
+  /** The transaction itself. Required for vault writes on Base (baseVaultTxRule). */
+  tx?: GateTx;
+}
+
+export interface GateTx {
+  to: string;
+  data: Hex;
+  value: bigint;
+  gas?: bigint;
 }
 
 export type WriteBlock =
@@ -74,6 +91,7 @@ function basePolicy(c: WriteContext): WriteDecision {
     case 'vault_create':
     case 'vault_deposit':
     case 'vault_action':
+      if (c.txChainId === BASE.chainId) return baseVaultPolicy(c);
       if (c.txChainId === LOCAL && c.environment === 'local') return { allowed: true, mode: 'local_devnet', label: 'Local devnet' };
       if (c.txChainId === LOCAL) return { allowed: false, block: 'wrong_environment', label: 'Select Local devnet', reason: 'Choose the Local devnet environment in Settings to submit to your local chain.' };
       // Robinhood Chain once the vault factory is in the deployments file: your own wallet sends, after the live ack.
@@ -89,6 +107,15 @@ function basePolicy(c: WriteContext): WriteDecision {
     case 'swap':
     case 'approve':
       if (c.txChainId === MAINNET && c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+      // Base: through Omega's swap contract only, where the capability cell is usable in this build and the contract is
+      // in the Base deployments file (the same rule as Base transfers, plus the deployment).
+      if (c.txChainId === BASE.chainId) {
+        const swapCell = capabilityCell('web', BASE, 'swap');
+        if (!cellUsable(swapCell, BUILD)) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: swapCell.reason };
+        if (!omegaDeployment(BASE.chainId, 'swapRouter')) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: 'Swaps on Base open once Omega’s swap contract is deployed on Base.' };
+        if (c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+        return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Base is a real network. Switch to Mainnet in Settings to swap on Base.' };
+      }
       if (c.txChainId === MAINNET) return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Swaps use Uniswap v3 on Robinhood Chain mainnet. Switch the environment to Mainnet in Settings to sign with your own wallet.' };
       return { allowed: false, block: 'not_deployed', label: 'No verified swap route on this chain', reason: 'Uniswap v3 is verified only on Robinhood Chain mainnet (4663).' };
     case 'transfer':
@@ -144,13 +171,12 @@ function basePolicy(c: WriteContext): WriteDecision {
 
 /**
  * Privacy pools and shielded-action adapters: the local devnet, and Robinhood Chain once the privacy add-on is in the
- * deployments file (registry and at least one pool; packages/chain/scripts/gen-deployments.mjs merges
- * contracts/deployments/4663/privacy.json). Used for wallet-signed pool calls (deposit, exit ragequit, quantum-pool
+ * deployments file (registry and at least one of the chain's pools, @omega/chain privacyPoolKeys;
+ * packages/chain/scripts/gen-deployments.mjs merges contracts/deployments/<chainId>/privacy.json). Used for wallet-signed pool calls (deposit, exit ragequit, quantum-pool
  * withdrawal) through evaluateWrite.
  */
-const PRIVACY_POOL_KEYS = ['privacyPoolEth', 'privacyPoolUsdg', 'quantumPoolEth', 'quantumPoolUsdg'] as const;
 export function privacyAddonDeployed(chainId: number): boolean {
-  return !!omegaDeployment(chainId, 'privacyPoolRegistry') && PRIVACY_POOL_KEYS.some((k) => !!omegaDeployment(chainId, k));
+  return !!omegaDeployment(chainId, 'privacyPoolRegistry') && privacyPoolKeys(chainId).some((k) => !!omegaDeployment(chainId, k));
 }
 
 export function privacyPolicy(environment: Environment, txChainId: number): WriteDecision {
@@ -160,5 +186,81 @@ export function privacyPolicy(environment: Environment, txChainId: number): Writ
     if (environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
     return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Omega privacy pools are live on Robinhood Chain mainnet. Switch the environment to Mainnet in Settings to send with your own wallet.' };
   }
+  if (txChainId === BASE.chainId) {
+    if (!privacyAddonDeployed(BASE.chainId)) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: 'Privacy pools on Base open once they are in the Base deployments file.' };
+    if (!basePrivacyOffered()) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: webCell(BASE, 'private_spend').reason };
+    if (environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+    return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Base is a real network. Switch to Mainnet in Settings to use the Base privacy pools.' };
+  }
   return { allowed: false, block: 'not_deployed', label: 'Coming soon', reason: 'OMEGA privacy pools open on Robinhood Chain after deployment. You can look at the action, but nothing is proved or sent.' };
+}
+
+// ---- vaults on Base ----
+const sel = (sig: string) => keccak256(toBytes(sig)).slice(0, 10);
+const ACTION = '(uint8,bytes32,address,uint256,address,address,bytes32,bytes32,uint256,address,uint256,uint64)';
+const AUTH = '(bytes,bytes,uint256)';
+const PROOF = '(bytes,bytes)';
+/** OmegaVault functions the app sends on Base, with the capability each belongs to and how many ML-DSA-65 signatures it checks. */
+const BASE_VAULT_FUNCTIONS: Readonly<Record<string, { name: string; op: Capability; proofs: 0 | 1 | 2 }>> = {
+  [sel(`transfer(${ACTION},${AUTH})`)]: { name: 'transfer', op: 'protected_withdrawal', proofs: 1 },
+  [sel(`enrollDevice(${ACTION},${AUTH},${PROOF})`)]: { name: 'enrollDevice', op: 'recovery', proofs: 2 },
+  [sel(`revokeDevice(${ACTION},${AUTH})`)]: { name: 'revokeDevice', op: 'recovery', proofs: 1 },
+  [sel(`rotateRecovery(${ACTION},${AUTH},${PROOF})`)]: { name: 'rotateRecovery', op: 'recovery', proofs: 2 },
+  [sel(`cancelRecovery(${ACTION},${AUTH})`)]: { name: 'cancelRecovery', op: 'recovery', proofs: 1 },
+  [sel(`initiateRecovery((bytes32,bytes32,uint256,uint64),${PROOF},${PROOF})`)]: { name: 'initiateRecovery', op: 'recovery', proofs: 2 },
+  [sel('finalizeRecovery()')]: { name: 'finalizeRecovery', op: 'recovery', proofs: 0 },
+};
+
+export type BaseVaultTxRule = { ok: true; op: Capability; fn: string } | { ok: false; reason: string };
+
+/**
+ * The exact transactions the app may send for vaults on Base: submitProof / cancelStage on the deployed
+ * OmegaVaultFactoryStaged, or one of the OmegaVault functions above on a vault (never on the factory), with no ETH and an
+ * explicit gas limit below 2^24 (Base refuses anything above; a wallet estimate is never relied on).
+ */
+export function baseVaultTxRule(tx: GateTx | undefined, factory: string | undefined = stagedVaultFactoryFor(BASE.chainId)): BaseVaultTxRule {
+  if (!tx) return { ok: false, reason: 'The vault transaction was not checked, so it can’t be sent.' };
+  if (!factory) return { ok: false, reason: 'Omega’s vault factory is not deployed on Base.' };
+  if (tx.gas === undefined || tx.gas <= 0n) return { ok: false, reason: 'No gas limit was set. On Base every vault transaction carries its own limit below the network cap.' };
+  if (tx.gas >= TX_GAS_CAP) return { ok: false, reason: `Gas limit ${tx.gas} is not below Base’s cap of ${TX_GAS_CAP}.` };
+  if (tx.value !== 0n) return { ok: false, reason: 'Vault transactions on Base send no ETH from your wallet.' };
+  const selector = tx.data.slice(0, 10).toLowerCase();
+  const toFactory = tx.to.toLowerCase() === factory.toLowerCase();
+  if (toFactory) {
+    if (selector === SUBMIT_PROOF_SELECTOR) return { ok: true, op: 'vault_deposit', fn: 'submitProof' };
+    if (selector === CANCEL_STAGE_SELECTOR) return { ok: true, op: 'vault_deposit', fn: 'cancelStage' };
+    return { ok: false, reason: 'Only submitProof and cancelStage are sent to the vault factory.' };
+  }
+  const f = BASE_VAULT_FUNCTIONS[selector];
+  if (!f) return { ok: false, reason: 'This is not a vault function the app sends on Base.' };
+  return { ok: true, op: f.op, fn: f.name };
+}
+
+/**
+ * The gas limit the app sets on a vault transaction on Base (unchanged elsewhere, and unchanged when it already has one):
+ * signed vault calls verify one ML-DSA-65 signature (about 7.3M gas) or two (about 14.6M), so the wallet gets a fixed
+ * limit below the cap.
+ */
+export function withVaultGas<T extends GateTx & { chainId: number }>(kind: WriteKind, tx: T): T & { gas?: bigint } {
+  if (tx.chainId !== BASE.chainId || tx.gas !== undefined || !(kind === 'vault_create' || kind === 'vault_deposit' || kind === 'vault_action')) return tx;
+  const f = BASE_VAULT_FUNCTIONS[tx.data.slice(0, 10).toLowerCase()];
+  if (!f) return tx;
+  return { ...tx, gas: f.proofs === 2 ? STAGED_GAS.vaultTwoProofs : f.proofs === 1 ? STAGED_GAS.vaultSigned : STAGED_GAS.vaultPlain };
+}
+
+const BASE_VAULTS_SOON = 'Vaults on Base open once Omega’s vault factory is deployed there.';
+
+/** True when this build offers vaults on Base: the cells are usable and the staged factory is deployed. */
+export function baseVaultsOpen(build: 'production' | 'local' = BUILD): boolean {
+  return !!stagedVaultFactoryFor(BASE.chainId) && cellUsable(capabilityCell('web', BASE, 'vault_deposit'), build);
+}
+
+function baseVaultPolicy(c: WriteContext): WriteDecision {
+  if (!stagedVaultFactoryFor(BASE.chainId)) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: BASE_VAULTS_SOON };
+  const rule = baseVaultTxRule(c.tx);
+  if (!rule.ok) return { allowed: false, block: 'not_deployed', label: 'Not allowed on Base', reason: rule.reason };
+  const cell = capabilityCell('web', BASE, rule.op);
+  if (!cellUsable(cell, BUILD)) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: cell.reason };
+  if (c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+  return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Base is a real network. Switch to Mainnet in Settings to use your vault on Base.' };
 }

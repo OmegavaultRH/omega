@@ -1,0 +1,86 @@
+{
+  "_comment": "OMEGA privacy ADD-ON for Ethereum (1): privacy pools (classical and QuantumAuth) and shielded actions next to the Ethereum core (deploy/ethereum-core.config.json -> deployments/1/omega-core.json), the same contracts and code as on Robinhood Chain and Base. Pools read the POOL_DEPOSIT fee from the Ethereum OmegaFeeConfig and pay into the Ethereum privacy OmegaFeeSink -> Ethereum FeeCollector -> OmegaAcrossFeeForwarder -> Robinhood Chain payments OmegaFeeSink. Shielded actions use SWAP_SHIELDED / RELAY_MARGIN from the same table; the shielded swap goes through the Ethereum OmegaSwapFeeAdapter and Uniswap v3 SwapRouter02 on Ethereum. No ShieldedBridgeAdapter (Ethereum has no ArbSys 0x64 / L2GatewayRouter). deployer: the core deployer (holds no role after either script). Plan: node script/deploy/plan.mjs --privacy --config deploy/privacy.ethereum.config.json --deployer <addr> --core-deployment deployments/1/omega-core.json --rpc https://ethereum-rpc.publicnode.com. docs/multichain/next-chains.md.",
+  "chainId": 1,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "coreDeployment": "deployments/1/omega-core.json",
+  "output": "deployments/1-privacy.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "Founder decision 2026-12-21 (as on Base): every role is the founder wallet. privacyAdmin: registry asset policy for NEW pools (accepts the admin role with acceptAdmin after the deploy). privacyGuardian: advisory pool records. Neither can move pool funds, change a pool, or block ragequit.",
+    "privacyAdmin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "privacyGuardian": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeOwner": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c"
+  },
+  "external": {
+    "_comment": "Ethereum WETH and Uniswap v3 SwapRouter02 on Ethereum (the router proposed on the Ethereum OmegaSwapFeeAdapter by the core deploy).",
+    "weth": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+    "swapRouter02": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
+  },
+  "economics": {
+    "_comment": "Tokens whose balances the checks read (WETH, USDC): every new contract must start empty.",
+    "erc20FeeAssets": [
+      "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+    ]
+  },
+  "privacy": {
+    "feeProductName": "omega.product.privacy.fees.v1",
+    "aspPostman": "0x8768ca6621C2b196017722E570F5E6FD1B6249Cc",
+    "_aspPostman": "The founder's PRIVACY OPERATOR account, the same one as on Robinhood Chain and Base (its key goes only into the relayer service; the Ethereum relayer instance needs Ethereum ETH for gas). IMMUTABLE per pool: it publishes the association-set root that private withdrawals prove against. It can delay private withdrawals, never move funds; ragequit always works.",
+    "assetPolicy": {
+      "_comment": "address(0) = native ETH. Minimum-deposit bounds a pool may use: ETH 0.001..100, USDC (Circle's USDC on Ethereum, 6 decimals) 1..1,000,000. maxVettingFeeBps is always 0: the fee comes from OmegaFeeConfig. Both assets are listed in the Ethereum AssetRegistry by the core deploy.",
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+      ],
+      "floors": [
+        "1000000000000000",
+        "1000000"
+      ],
+      "ceilings": [
+        "100000000000000000000",
+        "1000000000000"
+      ]
+    },
+    "pools": {
+      "_comment": "One pool per entry (parallel arrays). kind classical = OmegaPrivacyPool; quantum = QuantumAuthPrivacyPool (every withdrawal and ragequit also needs an ML-DSA-65 signature from the note's one-time key, verified by the Ethereum core MLDSA65Verifier). keys become the deployments-file keys: privacyPoolEth, privacyPoolUsdc, quantumPoolEth, quantumPoolUsdc.",
+      "keys": [
+        "privacyPoolEth",
+        "privacyPoolUsdc",
+        "quantumPoolEth",
+        "quantumPoolUsdc"
+      ],
+      "kinds": [
+        "classical",
+        "classical",
+        "quantum",
+        "quantum"
+      ],
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "0x0000000000000000000000000000000000000000",
+        "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+      ],
+      "minDeposits": [
+        "1000000000000000",
+        "1000000",
+        "1000000000000000",
+        "1000000"
+      ]
+    },
+    "shieldedActions": {
+      "_comment": "ERC-5564 announcer: the singleton 0x5564…5564, checked on Ethereum 2026-12-21 (709 bytes, codehash 0x80ed491c…77c4, the same code as on Base) and probed again before the first transaction. bridgeAdapter=false: ShieldedBridgeAdapter needs Arbitrum's ArbSys 0x64 and L2GatewayRouter; Ethereum has neither, so it is not deployed and the gateway / ArbSys probes do not run. Bridging out of Ethereum stays a public action (Across).",
+      "deploy": true,
+      "bridgeAdapter": false,
+      "erc5564Announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "l2GatewayRouter": "0x0000000000000000000000000000000000000000",
+      "l1GatewayRouter": "0x0000000000000000000000000000000000000000",
+      "l1Weth": "0x0000000000000000000000000000000000000000",
+      "requireArbSys": false,
+      "batchSwap": true,
+      "batchEpochLength": 600,
+      "batchRefundDelay": 86400
+    }
+  }
+}

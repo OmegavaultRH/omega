@@ -1,10 +1,10 @@
 /**
  * Network view controls for the multichain wallet (docs/multichain): the network switch, ETH by network with one honest
- * total, and the note shown when an operation exists only on another network. Base is read-only.
+ * total, and the note shown when an operation exists only on another network.
  */
 import type { ReactNode } from 'react';
 import { Button, describeAge } from '@omega/design';
-import { BASE, ROBINHOOD, capabilityCell, formatUnits, type Capability, type NetworkInfo } from '@omega/domain';
+import { ROBINHOOD, capabilityCell, formatUnits, type Capability, type NetworkInfo } from '@omega/domain';
 import { Note, QueryView, Freshness } from '../app/ui.tsx';
 import { useWalletHoldings } from '../data/hooks.ts';
 import { summarizeHoldings, fmtRaw, symbolOf as symbolFor } from '../flows/overview.ts';
@@ -13,9 +13,9 @@ import { useNow, useSettings } from '../app/hooks.ts';
 import { useQuery } from '../data/queryCache.ts';
 import { readClient } from '../data/clients.ts';
 import { updateSettings } from '../state/settings.ts';
-import { combineNetworkBalances, effectiveView, readNativeBalance, viewChainIds, webNetworks, type NetworkRead, type NetworkView } from '../flows/multichain.ts';
+import { VIEW_NETWORK, combineNetworkBalances, effectiveView, offeredViews, readNativeBalance, viewChainIds, webNetworks, type NetworkRead, type NetworkView } from '../flows/multichain.ts';
 
-const VIEW_LABEL: Record<NetworkView, string> = { robinhood: ROBINHOOD.name, base: BASE.name, all: 'All networks' };
+const VIEW_LABEL: Record<NetworkView, string> = { robinhood: ROBINHOOD.name, base: VIEW_NETWORK.base.name, arbitrum: VIEW_NETWORK.arbitrum.name, optimism: VIEW_NETWORK.optimism.name, ethereum: VIEW_NETWORK.ethereum.name, all: 'All networks' };
 
 /** The network view to use now (a saved view this build does not offer falls back to Robinhood Chain). */
 export function useNetworkView(): NetworkView {
@@ -25,7 +25,7 @@ export function useNetworkView(): NetworkView {
 /** True when this build offers more than the home network. */
 export const multichainOffered = (): boolean => webNetworks().length > 1;
 
-export function NetworkSwitch({ views = ['robinhood', 'base', 'all'], value, onChange, label = 'Network' }: { views?: readonly NetworkView[]; value?: NetworkView; onChange?: (v: NetworkView) => void; label?: string }) {
+export function NetworkSwitch({ views = offeredViews(), value, onChange, label = 'Network' }: { views?: readonly NetworkView[]; value?: NetworkView; onChange?: (v: NetworkView) => void; label?: string }) {
   const saved = useNetworkView();
   const current = value ?? saved;
   if (!multichainOffered()) return null;
@@ -40,12 +40,15 @@ export function NetworkSwitch({ views = ['robinhood', 'base', 'all'], value, onC
   );
 }
 
-/** Up to two networks per view, so a fixed number of hooks per render. */
+/** Up to five networks per view (Robinhood Chain and the four others), so a fixed number of hooks per render. */
 type Read = NonNullable<ReturnType<typeof useNativeRead>>;
 function Reads({ chainIds, account, children }: { chainIds: number[]; account: `0x${string}`; children: (reads: Read[]) => ReactNode }) {
   const a = useNativeRead(chainIds[0], account);
   const b = useNativeRead(chainIds[1], account);
-  return <>{children([a, b].filter((x): x is Read => !!x))}</>;
+  const c = useNativeRead(chainIds[2], account);
+  const d = useNativeRead(chainIds[3], account);
+  const e = useNativeRead(chainIds[4], account);
+  return <>{children([a, b, c, d, e].filter((x): x is Read => !!x))}</>;
 }
 function useNativeRead(chainId: number | undefined, account: `0x${string}`) {
   const q = useQuery(chainId === undefined ? null : `wallet:native:${chainId}:${account.toLowerCase()}`, async () => {

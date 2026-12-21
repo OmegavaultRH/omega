@@ -1,7 +1,9 @@
 /**
  * Where shielded actions can run.
- *  - Robinhood Chain (and any chain with a generated deployments file): the privacy ADD-ON's addresses come from
- *    @omega/chain omegaDeployment (keys privacyPoolRegistry, privacyPoolEth/Usdg, quantumPoolEth/Usdg, shielded*).
+ *  - Robinhood Chain, Base (and any chain with a generated deployments file): the privacy ADD-ON's addresses come from
+ *    @omega/chain omegaDeployment (keys privacyPoolRegistry, the chain's pool keys from privacyPoolKeys: privacyPoolEth /
+ *    quantumPoolEth and privacyPoolUsdg / quantumPoolUsdg on Robinhood Chain, privacyPoolUsdc / quantumPoolUsdc on Base,
+ *    shielded*).
  *    Pool asset, kind, minimum and the current deposit fee are read on chain. Private actions are on only when the
  *    registry and at least one pool exist AND the proving keys are published (keys.ts). Proofs
  *    are made on this device. Relayer and ASP: given by the app (web: VITE_PRIVACY_RELAYER_URL, default
@@ -12,7 +14,7 @@
  */
 import { z } from 'zod';
 import { getAddress, parseAbi, type Address } from 'viem';
-import { canonicalBridgeDeployment, confirmPeriodSeconds, omegaDeployment, OMEGA_DEPLOYMENTS, stealthDeployment, UNISWAP_V3_DEPLOYMENTS, type ReadClient } from '@omega/chain';
+import { canonicalBridgeDeployment, confirmPeriodSeconds, omegaDeployment, OMEGA_DEPLOYMENTS, privacyPoolKeys, privacyPoolKind, PRIVACY_POOL_KEYS_ALL, stealthDeployment, UNISWAP_V3_DEPLOYMENTS, type PrivacyPoolKey, type ReadClient } from '@omega/chain';
 import type { PrivacyKnownAddresses } from '@omega/security';
 import { loadProvingKeys, KeysError, type ProvingKeys } from './keys.ts';
 
@@ -161,7 +163,8 @@ export async function loadDevnetPrivacy(fetchFn: typeof fetch = fetch): Promise<
 
 // ------------------------------------------------------------------------------------------------ live networks
 
-export const POOL_KEYS = ['privacyPoolEth', 'privacyPoolUsdg', 'quantumPoolEth', 'quantumPoolUsdg'] as const;
+/** Every known pool key (per chain: @omega/chain privacyPoolKeys). */
+export const POOL_KEYS = PRIVACY_POOL_KEYS_ALL;
 export const DEFAULT_PRIVACY_RELAYER_URL = 'https://relay.omegavault.tech';
 
 /**
@@ -179,7 +182,7 @@ export function serviceUrl(raw: string | undefined, fallback: string | null, pro
 
 export interface LivePrivacyStatic {
   registry: Address;
-  pools: { key: (typeof POOL_KEYS)[number]; address: Address; kind: 'classical' | 'quantum' }[];
+  pools: { key: PrivacyPoolKey; address: Address; kind: 'classical' | 'quantum' }[];
   adapters: { send: Address | null; swap: Address | null; bridge: Address | null; batch: Address | null };
   /** Earliest block of the core deployment: the add-on (and every pool event) comes after it. */
   fromBlock: bigint;
@@ -189,9 +192,9 @@ export interface LivePrivacyStatic {
 export function livePrivacyStatic(chainId: number): LivePrivacyStatic | null {
   if (chainId === 31337) return null;
   const registry = omegaDeployment(chainId, 'privacyPoolRegistry');
-  const pools = POOL_KEYS.flatMap((key) => {
+  const pools = privacyPoolKeys(chainId).flatMap((key) => {
     const a = omegaDeployment(chainId, key);
-    return a ? [{ key, address: getAddress(a), kind: key.startsWith('quantum') ? ('quantum' as const) : ('classical' as const) }] : [];
+    return a ? [{ key, address: getAddress(a), kind: privacyPoolKind(key) }] : [];
   });
   if (!registry || pools.length === 0) return null;
   const a = (k: string) => {
@@ -253,14 +256,14 @@ export async function readLivePool(rc: ReadClient, registry: Address, p: LivePri
 }
 
 /** Everything the live network needs: pools read on chain, the pinned proving keys, the service URLs. */
-export async function loadLivePrivacy(rc: ReadClient, chainId: number, o: { fetchFn?: typeof fetch; pin: string; base: string; production?: boolean; relayerUrl: string | null; aspUrl: string | null }): Promise<LivePrivacy | null> {
+export async function loadLivePrivacy(rc: ReadClient, chainId: number, o: { fetchFn?: typeof fetch; pin: string; base: string; manifest?: string; production?: boolean; relayerUrl: string | null; aspUrl: string | null }): Promise<LivePrivacy | null> {
   const st = livePrivacyStatic(chainId);
   if (!st) return null;
   const pools = (await Promise.all(st.pools.map((p) => readLivePool(rc, st.registry, p)))).filter((p): p is PoolInfo => !!p);
   let keys: ProvingKeys | null = null;
   let keysError: string | null = null;
   try {
-    keys = await loadProvingKeys({ chainId, pin: o.pin, base: o.base, ...(o.fetchFn ? { fetchFn: o.fetchFn } : {}), ...(o.production !== undefined ? { production: o.production } : {}) });
+    keys = await loadProvingKeys({ chainId, pin: o.pin, base: o.base, ...(o.manifest ? { manifest: o.manifest } : {}), ...(o.fetchFn ? { fetchFn: o.fetchFn } : {}), ...(o.production !== undefined ? { production: o.production } : {}) });
   } catch (e) {
     keysError = e instanceof KeysError ? e.message : 'The proving keys could not be loaded.';
   }

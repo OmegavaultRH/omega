@@ -55,19 +55,19 @@ derived from the feature registry (`packages/domain/src/maturity.ts`). Remote co
 
 | Operation | web | extension | mobile | sdk |
 | --- | --- | --- | --- | --- |
-| discover | local (read_only) | unsupported | unsupported | unsupported |
-| watch | local (read_only) | unsupported | unsupported | unsupported |
-| receive | local (read_only) | unsupported | unsupported | unsupported |
-| send | local | unsupported | unsupported | unsupported |
+| discover | live (read_only) | unsupported | unsupported | unsupported |
+| watch | live (read_only) | unsupported | unsupported | unsupported |
+| receive | live (read_only) | unsupported | unsupported | unsupported |
+| send | live | unsupported | unsupported | unsupported |
 | dapp_sessions | unsupported | unsupported | unsupported | unsupported |
-| simulation | local (read_only) | unsupported | unsupported | unsupported |
+| simulation | live (read_only) | unsupported | unsupported | unsupported |
 | approval_management | planned | unsupported | unsupported | unsupported |
-| swap | unsupported | unsupported | unsupported | unsupported |
+| swap | live | unsupported | unsupported | unsupported |
 | bridge | unsupported | unsupported | unsupported | unsupported |
 | buy_omega | unsupported | unsupported | unsupported | unsupported |
-| vault_deposit | unsupported | unsupported | unsupported | unsupported |
-| protected_withdrawal | unsupported | unsupported | unsupported | unsupported |
-| recovery | unsupported | unsupported | unsupported | unsupported |
+| vault_deposit | live | unsupported | unsupported | unsupported |
+| protected_withdrawal | live | unsupported | unsupported | unsupported |
+| recovery | live | unsupported | unsupported | unsupported |
 | private_receive | unsupported | unsupported | unsupported | unsupported |
 | private_spend | unsupported | unsupported | unsupported | unsupported |
 | private_swap | unsupported | unsupported | unsupported | unsupported |
@@ -76,22 +76,154 @@ derived from the feature registry (`packages/domain/src/maturity.ts`). Remote co
 
 | Operation | Reason | Evidence |
 | --- | --- | --- |
-| discover | Base balances (ETH, USDC, WETH): local build only, not released yet. | `apps/web/src/flows/multichain.ts`, `apps/web/src/flows/tokens.ts`, `apps/web/e2e/multichain.mjs` |
-| watch | Viewing an address on Base: local build only. | `apps/web/src/flows/multichain.ts` |
-| receive | Receiving on Base: local build only. | `apps/web/src/pages/Receive.tsx` |
-| send | Sending on Base: local build only, not released yet. Signed in your own wallet after the same checks as on Robinhood Chain. | `apps/web/src/pages/Send.tsx`, `apps/web/e2e/multichain.mjs` |
+| discover | Base balances (ETH, USDC, WETH), read from the Base RPC. Each network shows its own balance; a total says when a network is missing or out of date. | `apps/web/src/flows/multichain.ts`, `apps/web/src/flows/tokens.ts`, `apps/web/e2e/multichain.mjs` |
+| watch | Viewing an address on Base, read-only. | `apps/web/src/flows/multichain.ts`, `apps/web/e2e/multichain.mjs` |
+| receive | Receiving on Base: the same address as on Robinhood Chain, shown with the network named. | `apps/web/src/pages/Receive.tsx` |
+| send | Sending ETH and tokens on Base, signed in your own wallet after the same checks as on Robinhood Chain (simulation, gas and Base’s data fee). | `apps/web/src/pages/Send.tsx`, `apps/web/src/flows/basePreview.ts`, `apps/web/e2e/multichain.mjs` |
 | dapp_sessions | Connecting apps on Base is not offered yet. | — |
-| simulation | Base transfer checks run against the Base RPC (eth_call and gas estimate). | `apps/web/src/flows/basePreview.ts` |
+| simulation | Base transactions are checked against the Base RPC before you sign (eth_call, gas estimate and the OP Stack data fee). | `apps/web/src/flows/basePreview.ts`, `packages/chain/src/opStack.ts` |
 | approval_management | Checking token permissions on Base is planned (Milestone B). | — |
-| swap | Swaps on Base are not offered. Omega swaps run on Robinhood Chain. | — |
+| swap | Swaps on Base run only through Omega’s swap contract on Base (Omega fee 0.30%, 0.10% between stablecoins), signed in your own wallet after the same checks as on Robinhood Chain. Omega fees on Base are bridged to Robinhood Chain and split there like every other Omega fee. | `apps/web/src/pages/Swap.tsx`, `apps/web/src/flows/anyToken.ts`, `apps/web/e2e/base-swap-fork.mjs`, `contracts/test/multichain/OmegaSwapRouterBaseFork.t.sol`, `contracts/deployments/8453/omega.json` |
 | bridge | Bridging from Base is not offered yet. Bridging from Robinhood Chain to Base is. | — |
 | buy_omega | $OMEGA exists on Robinhood Chain only. There is no $OMEGA on Base, and Omega will not create one. | — |
-| vault_deposit | Quantum-resistant vaults are available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
-| protected_withdrawal | Protected withdrawals are available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
-| recovery | Vault recovery is available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
+| vault_deposit | Quantum-resistant vaults on Base: the same vault as on Robinhood Chain, created in two steps from your wallet through Omega’s staged vault factory (Base limits the gas of one transaction). Deposits are plain sends to the vault address. | `apps/web/src/components/StagedCreate.tsx`, `apps/web/src/flows/writeGate.ts`, `packages/chain/src/stagedVault.ts`, `apps/web/e2e/base-vault-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/omega.json` |
+| protected_withdrawal | Protected withdrawals on Base: signed with your vault’s quantum-safe device key on this device, sent by your wallet. Omega fee 0.10%, paid to Omega’s Base fee address in the same review. | `apps/web/src/components/StagedCreate.tsx`, `apps/web/src/flows/writeGate.ts`, `packages/chain/src/stagedVault.ts`, `apps/web/e2e/base-vault-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/omega.json` |
+| recovery | Vault recovery on Base: your 24 words and the waiting time you chose, as on Robinhood Chain. | `apps/web/src/components/StagedCreate.tsx`, `apps/web/src/flows/writeGate.ts`, `packages/chain/src/stagedVault.ts`, `apps/web/e2e/base-vault-fork.mjs`, `contracts/test/multichain/OmegaBaseVaultsPrivacyFork.t.sol`, `contracts/deployments/8453/omega.json` |
 | private_receive | Private receive codes are available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
 | private_spend | Private sends are available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
 | private_swap | Private swaps are available on Robinhood Chain only. Nothing on Base is moved or converted for it. | — |
+
+</details>
+
+## Arbitrum One (`eip155:42161`)
+
+| Operation | web | extension | mobile | sdk |
+| --- | --- | --- | --- | --- |
+| discover | local (read_only) | unsupported | unsupported | unsupported |
+| watch | local (read_only) | unsupported | unsupported | unsupported |
+| receive | local (read_only) | unsupported | unsupported | unsupported |
+| send | planned | unsupported | unsupported | unsupported |
+| dapp_sessions | unsupported | unsupported | unsupported | unsupported |
+| simulation | planned | unsupported | unsupported | unsupported |
+| approval_management | planned | unsupported | unsupported | unsupported |
+| swap | planned | unsupported | unsupported | unsupported |
+| bridge | unsupported | unsupported | unsupported | unsupported |
+| buy_omega | unsupported | unsupported | unsupported | unsupported |
+| vault_deposit | planned | unsupported | unsupported | unsupported |
+| protected_withdrawal | planned | unsupported | unsupported | unsupported |
+| recovery | planned | unsupported | unsupported | unsupported |
+| private_receive | planned | unsupported | unsupported | unsupported |
+| private_spend | planned | unsupported | unsupported | unsupported |
+| private_swap | planned | unsupported | unsupported | unsupported |
+
+<details><summary>Reasons and evidence (web)</summary>
+
+| Operation | Reason | Evidence |
+| --- | --- | --- |
+| discover | Arbitrum One ETH, USDC and WETH balances, read from the public Arbitrum One RPC. Local builds only. | `apps/web/src/flows/multichain.ts`, `apps/web/src/flows/tokens.ts`, `docs/multichain/next-chains.md` |
+| watch | Viewing an address on Arbitrum One, read-only. Local builds only. | `apps/web/src/flows/multichain.ts`, `docs/multichain/next-chains.md` |
+| receive | Receiving on Arbitrum One: the same address as on Robinhood Chain, shown with the network named. Local builds only. | `apps/web/src/pages/Receive.tsx`, `docs/multichain/next-chains.md` |
+| send | Sends on Arbitrum One come after Omega’s contracts are deployed there. Omega’s contracts for Arbitrum One are prepared (contracts/deploy/arbitrum.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| dapp_sessions | Connecting apps on Arbitrum One is not offered. | — |
+| simulation | Pre-sign checks on Arbitrum One come after Omega’s contracts are deployed there. Omega’s contracts for Arbitrum One are prepared (contracts/deploy/arbitrum.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| approval_management | Checking token permissions on Arbitrum One is planned. | — |
+| swap | Swaps through Omega’s swap contract on Arbitrum One comes after Omega’s contracts are deployed there. Omega’s contracts for Arbitrum One are prepared (contracts/deploy/arbitrum.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| bridge | Bridging from Arbitrum One is not offered yet. | — |
+| buy_omega | $OMEGA exists on Robinhood Chain only. There is no $OMEGA on Arbitrum One, and Omega will not create one. | — |
+| vault_deposit | Quantum-resistant vaults on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| protected_withdrawal | Protected withdrawals on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| recovery | Vault recovery on Arbitrum One: planned. Today it is available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| private_receive | Private receive codes on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| private_spend | Private sends on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| private_swap | Private swaps on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+
+</details>
+
+## OP Mainnet (`eip155:10`)
+
+| Operation | web | extension | mobile | sdk |
+| --- | --- | --- | --- | --- |
+| discover | local (read_only) | unsupported | unsupported | unsupported |
+| watch | local (read_only) | unsupported | unsupported | unsupported |
+| receive | local (read_only) | unsupported | unsupported | unsupported |
+| send | planned | unsupported | unsupported | unsupported |
+| dapp_sessions | unsupported | unsupported | unsupported | unsupported |
+| simulation | planned | unsupported | unsupported | unsupported |
+| approval_management | planned | unsupported | unsupported | unsupported |
+| swap | planned | unsupported | unsupported | unsupported |
+| bridge | unsupported | unsupported | unsupported | unsupported |
+| buy_omega | unsupported | unsupported | unsupported | unsupported |
+| vault_deposit | planned | unsupported | unsupported | unsupported |
+| protected_withdrawal | planned | unsupported | unsupported | unsupported |
+| recovery | planned | unsupported | unsupported | unsupported |
+| private_receive | planned | unsupported | unsupported | unsupported |
+| private_spend | planned | unsupported | unsupported | unsupported |
+| private_swap | planned | unsupported | unsupported | unsupported |
+
+<details><summary>Reasons and evidence (web)</summary>
+
+| Operation | Reason | Evidence |
+| --- | --- | --- |
+| discover | OP Mainnet ETH, USDC and WETH balances, read from the public OP Mainnet RPC. Local builds only. | `apps/web/src/flows/multichain.ts`, `apps/web/src/flows/tokens.ts`, `docs/multichain/next-chains.md` |
+| watch | Viewing an address on OP Mainnet, read-only. Local builds only. | `apps/web/src/flows/multichain.ts`, `docs/multichain/next-chains.md` |
+| receive | Receiving on OP Mainnet: the same address as on Robinhood Chain, shown with the network named. Local builds only. | `apps/web/src/pages/Receive.tsx`, `docs/multichain/next-chains.md` |
+| send | Sends on OP Mainnet come after Omega’s contracts are deployed there. Omega’s contracts for OP Mainnet are prepared (contracts/deploy/optimism.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+| dapp_sessions | Connecting apps on OP Mainnet is not offered. | — |
+| simulation | Pre-sign checks on OP Mainnet come after Omega’s contracts are deployed there. Omega’s contracts for OP Mainnet are prepared (contracts/deploy/optimism.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+| approval_management | Checking token permissions on OP Mainnet is planned. | — |
+| swap | Swaps through Omega’s swap contract on OP Mainnet comes after Omega’s contracts are deployed there. Omega’s contracts for OP Mainnet are prepared (contracts/deploy/optimism.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+| bridge | Bridging from OP Mainnet is not offered yet. | — |
+| buy_omega | $OMEGA exists on Robinhood Chain only. There is no $OMEGA on OP Mainnet, and Omega will not create one. | — |
+| vault_deposit | Quantum-resistant vaults on OP Mainnet: planned. Today they are available on Robinhood Chain (and its contracts are prepared for OP Mainnet, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+| protected_withdrawal | Protected withdrawals on OP Mainnet: planned. Today they are available on Robinhood Chain (and its contracts are prepared for OP Mainnet, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+| recovery | Vault recovery on OP Mainnet: planned. Today it is available on Robinhood Chain (and its contracts are prepared for OP Mainnet, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+| private_receive | Private receive codes on OP Mainnet: planned. Today they are available on Robinhood Chain (and its contracts are prepared for OP Mainnet, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+| private_spend | Private sends on OP Mainnet: planned. Today they are available on Robinhood Chain (and its contracts are prepared for OP Mainnet, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+| private_swap | Private swaps on OP Mainnet: planned. Today they are available on Robinhood Chain (and its contracts are prepared for OP Mainnet, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/optimism.config.json` |
+
+</details>
+
+## Ethereum (`eip155:1`)
+
+| Operation | web | extension | mobile | sdk |
+| --- | --- | --- | --- | --- |
+| discover | local (read_only) | unsupported | unsupported | unsupported |
+| watch | local (read_only) | unsupported | unsupported | unsupported |
+| receive | local (read_only) | unsupported | unsupported | unsupported |
+| send | planned | unsupported | unsupported | unsupported |
+| dapp_sessions | unsupported | unsupported | unsupported | unsupported |
+| simulation | planned | unsupported | unsupported | unsupported |
+| approval_management | planned | unsupported | unsupported | unsupported |
+| swap | planned | unsupported | unsupported | unsupported |
+| bridge | unsupported | unsupported | unsupported | unsupported |
+| buy_omega | unsupported | unsupported | unsupported | unsupported |
+| vault_deposit | planned | unsupported | unsupported | unsupported |
+| protected_withdrawal | planned | unsupported | unsupported | unsupported |
+| recovery | planned | unsupported | unsupported | unsupported |
+| private_receive | planned | unsupported | unsupported | unsupported |
+| private_spend | planned | unsupported | unsupported | unsupported |
+| private_swap | planned | unsupported | unsupported | unsupported |
+
+<details><summary>Reasons and evidence (web)</summary>
+
+| Operation | Reason | Evidence |
+| --- | --- | --- |
+| discover | Ethereum ETH, USDC and WETH balances, read from the public Ethereum RPC. Local builds only. | `apps/web/src/flows/multichain.ts`, `apps/web/src/flows/tokens.ts`, `docs/multichain/next-chains.md` |
+| watch | Viewing an address on Ethereum, read-only. Local builds only. | `apps/web/src/flows/multichain.ts`, `docs/multichain/next-chains.md` |
+| receive | Receiving on Ethereum: the same address as on Robinhood Chain, shown with the network named. Local builds only. | `apps/web/src/pages/Receive.tsx`, `docs/multichain/next-chains.md` |
+| send | Sends on Ethereum come after Omega’s contracts are deployed there. Omega’s contracts for Ethereum are prepared (contracts/deploy/ethereum-core.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
+| dapp_sessions | Connecting apps on Ethereum is not offered. | — |
+| simulation | Pre-sign checks on Ethereum come after Omega’s contracts are deployed there. Omega’s contracts for Ethereum are prepared (contracts/deploy/ethereum-core.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
+| approval_management | Checking token permissions on Ethereum is planned. | — |
+| swap | Swaps through Omega’s swap contract on Ethereum comes after Omega’s contracts are deployed there. Omega’s contracts for Ethereum are prepared (contracts/deploy/ethereum-core.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
+| bridge | Bridging from Ethereum is not offered yet. | — |
+| buy_omega | $OMEGA exists on Robinhood Chain only. There is no $OMEGA on Ethereum, and Omega will not create one. | — |
+| vault_deposit | Quantum-resistant vaults on Ethereum: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Ethereum, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
+| protected_withdrawal | Protected withdrawals on Ethereum: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Ethereum, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
+| recovery | Vault recovery on Ethereum: planned. Today it is available on Robinhood Chain (and its contracts are prepared for Ethereum, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
+| private_receive | Private receive codes on Ethereum: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Ethereum, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
+| private_spend | Private sends on Ethereum: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Ethereum, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
+| private_swap | Private swaps on Ethereum: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Ethereum, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/ethereum-core.config.json` |
 
 </details>
 

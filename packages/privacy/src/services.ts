@@ -22,9 +22,14 @@ const QuoteResponse = z.object({ quoteId: z.string().uuid(), chainId: z.number()
 const JobResponse = z.object({ jobId: z.string(), status: z.literal('submitted'), txHash: z.string().regex(/^0x[0-9a-fA-F]{64}$/) }).passthrough();
 const ErrResponse = z.object({ error: z.object({ code: z.string().max(60), message: z.string().max(400) }).passthrough() }).passthrough();
 
+// Plain fields, no constructor parameter properties: Node's type stripping (the e2e scripts import this) rejects them.
 export class ServiceError extends Error {
-  constructor(readonly service: 'prover' | 'asp' | 'relayer', readonly code: string, message: string) {
+  readonly service: 'prover' | 'asp' | 'relayer';
+  readonly code: string;
+  constructor(service: 'prover' | 'asp' | 'relayer', code: string, message: string) {
     super(message);
+    this.service = service;
+    this.code = code;
     this.name = 'ServiceError';
   }
 }

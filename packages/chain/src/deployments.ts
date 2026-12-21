@@ -9,6 +9,7 @@
 import type { Address } from 'viem';
 import { DEPLOYMENTS_1 } from './deployments.1.ts';
 import { DEPLOYMENTS_4663 } from './deployments.4663.ts';
+import { DEPLOYMENTS_8453 } from './deployments.8453.ts';
 import { DeploymentsFileSchema, ZERO_ADDRESS, type DeploymentsFile } from './deployPlan.ts';
 
 function checked(f: DeploymentsFile | null, chainId: number): DeploymentsFile | null {
@@ -22,6 +23,8 @@ const GENERATED: readonly (readonly [number, DeploymentsFile | null])[] = [
   [4663, DEPLOYMENTS_4663],
   // Ethereum: the Omega fee contracts for deposits into Robinhood Chain (official bridge, Across), 2026-12-18.
   [1, DEPLOYMENTS_1],
+  // Base: the fee core, Across fee forwarder and OmegaSwapRouter (DeployOmegaBase). null until deployed.
+  [8453, DEPLOYMENTS_8453],
 ];
 
 export const OMEGA_DEPLOYMENTS: Readonly<Record<number, DeploymentsFile>> = (() => {
@@ -47,4 +50,26 @@ export function omegaDeploymentMap(key: string): Readonly<Record<number, Address
     if (a) out[id] = a;
   }
   return out;
+}
+
+/**
+ * Privacy pool deployment keys per chain (the privacy add-on's `privacy.json`, merged into the deployments file). The
+ * pool token differs per chain: USDG on Robinhood Chain, Circle's USDC on Base. A chain without an entry (local
+ * devnet, test forks) accepts every known key. Read by @omega/privacy (live pools), the web app's write gate, the
+ * relayer (known fee assets) and gen-deployments.mjs.
+ */
+export const PRIVACY_POOL_KEYS_ALL = ['privacyPoolEth', 'privacyPoolUsdg', 'privacyPoolUsdc', 'quantumPoolEth', 'quantumPoolUsdg', 'quantumPoolUsdc'] as const;
+export type PrivacyPoolKey = (typeof PRIVACY_POOL_KEYS_ALL)[number];
+const PRIVACY_POOL_KEYS_BY_CHAIN: Readonly<Record<number, readonly PrivacyPoolKey[]>> = {
+  4663: ['privacyPoolEth', 'privacyPoolUsdg', 'quantumPoolEth', 'quantumPoolUsdg'],
+  8453: ['privacyPoolEth', 'privacyPoolUsdc', 'quantumPoolEth', 'quantumPoolUsdc'],
+};
+export function privacyPoolKeys(chainId: number): readonly PrivacyPoolKey[] {
+  return PRIVACY_POOL_KEYS_BY_CHAIN[chainId] ?? PRIVACY_POOL_KEYS_ALL;
+}
+export const privacyPoolKind = (key: PrivacyPoolKey): 'classical' | 'quantum' => (key.startsWith('quantum') ? 'quantum' : 'classical');
+
+/** The privacy add-on is in this chain's deployments file: the registry and at least one of the chain's pools. */
+export function privacyAddonDeployed(chainId: number): boolean {
+  return !!omegaDeployment(chainId, 'privacyPoolRegistry') && privacyPoolKeys(chainId).some((k) => !!omegaDeployment(chainId, k));
 }

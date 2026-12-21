@@ -1,0 +1,79 @@
+{
+  "_comment": "OMEGA on Base (chain 8453), docs/multichain/base-swaps-plan.md and docs/multichain/base-vaults-privacy.md. Deploys the Base fee core (AssetRegistry, FeeCollector, payments and privacy OmegaFeeSinks, OmegaFeeConfig with the swap, privacy and vault products at the Robinhood Chain rates), the ownerless OmegaAcrossFeeForwarder (the FeeCollector's router: fees leave Base only as Across deposits to the Robinhood Chain payments OmegaFeeSink, where the 40 / 50 / 10 split runs), the OmegaSwapRouter on Base's Uniswap v3 / v4 / v2, the OmegaSwapFeeAdapter the shielded swaps use (SwapRouter02 proposed at deploy, enabled by anyone after dex.routerDelay), and the quantum-resistant vaults (MLDSA65Verifier + OmegaVaultFactoryStaged, no roles: the same OmegaVault, created in two transactions because Base caps a transaction at 2^24 gas; deployment key vaultFactoryStaged). Every role ends with roles.admin, the founder wallet; the deployer keeps none. The privacy pools are a separate add-on on top of this deployment: deploy/privacy.base.config.json.",
+  "chainId": 8453,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "output": "deployments/8453/omega.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "Founder decision 2026-12-21 (FOUNDER_DECISIONS.md \u00a716): admin is the founder wallet, as on Robinhood Chain. feeGuardian may only lower fees or cancel increases (a different key, as on Ethereum).",
+    "admin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeGuardian": "0x887e7671Bc6eFF92fC48B96E36cc80E06f4be539"
+  },
+  "fees": {
+    "_comment": "Across SpokePool on Base checked on chain 2026-12-21 (chainId 8453, wrappedNativeToken = WETH predeploy, deposits not paused, fillDeadlineBuffer 21600). destinationSink: the payments OmegaFeeSink on Robinhood Chain (deployments/4663/omega.json paymentsFeeSink; USDG is a fee asset there). Routes: ETH and WETH arrive as WETH on 4663, USDC as USDG (packages/chain/src/across.ts ACROSS_TOKENS). refundWindow: the 1-hour settlement refund window. starting: the live Robinhood Chain OmegaFeeConfig rates (read on chain 2026-12-21). All seven products are in the constructor so none waits the 48 h new-product timelock: SWAP_STANDARD / SWAP_STABLE (OmegaSwapRouter), SWAP_SHIELDED / POOL_DEPOSIT / RELAY_MARGIN (privacy pools and shielded actions), VAULT_CREATE / VAULT_WITHDRAW (vault fees, paid by the app as transfers to the payments OmegaFeeSink). privacyProductName: FeeCollector product of the privacy OmegaFeeSink (pool deposit fees and shielded-action fees).",
+    "paymentsProductName": "omega.product.payments.fees.v1",
+    "privacyProductName": "omega.product.privacy.fees.v1",
+    "productMetadataHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "starting": {
+      "SWAP_STANDARD": 30,
+      "SWAP_STABLE": 10,
+      "SWAP_SHIELDED": 50,
+      "POOL_DEPOSIT": 25,
+      "RELAY_MARGIN": 10,
+      "VAULT_CREATE": 0,
+      "VAULT_WITHDRAW": 10
+    },
+    "acrossSpokePool": "0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64",
+    "destinationChainId": 4663,
+    "destinationSink": "0xb5f35AA91708c4F545b3510ADAeb8b334f443A69",
+    "refundWindow": 3600,
+    "routes": {
+      "inputs": [
+        "native",
+        "0x4200000000000000000000000000000000000006",
+        "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+      ],
+      "outputs": [
+        "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+        "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+      ]
+    }
+  },
+  "swapRouter": {
+    "_comment": "Uniswap on Base from docs.uniswap.org deployment pages, checked on chain 2026-12-21; codehash = keccak256 of the runtime code that day. kind: 0 = v3 SwapRouter02, 1 = v4 PoolManager, 4 = v2 factory. No Pons on Base. USDC: Circle's native USDC on Base.",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "stableAssets": [
+      "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+    ],
+    "venueDelay": 172800,
+    "venues": [
+      {
+        "name": "Uniswap v3 SwapRouter02 (Base)",
+        "kind": 0,
+        "address": "0x2626664c2603336E57B271c5C0b26F421741e481",
+        "codehash": "0x38bd640f47df62b2fd5a6755a63f4976ad847dc9b946ae0d145d21d16bb124e4"
+      },
+      {
+        "name": "Uniswap v4 PoolManager (Base)",
+        "kind": 1,
+        "address": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+        "codehash": "0x83b2af6e9f3158defc2811cbcb0db71ecf8b2ba2abea39c39e370ac5c6f43eb6"
+      },
+      {
+        "name": "Uniswap v2 factory (Base)",
+        "kind": 4,
+        "address": "0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6",
+        "codehash": "0xbab145d02e7005f0d84c6c1639d39b799b0ea16df99ebbdaf5a14d9da820b4e0"
+      }
+    ]
+  },
+  "dex": {
+    "_comment": "OmegaSwapFeeAdapter for the shielded swaps (ShieldedSwapAdapter / ShieldedBatchSwap of the privacy add-on), as on Robinhood Chain: same product name, metadata hash and immutable FEE_BPS 30 (<= fees.starting.SWAP_SHIELDED; the shielded swap adds the difference), routerDelay 2 days. The deploy proposes swapRouter02 (Uniswap v3 SwapRouter02 on Base, same code as the swapRouter.venues entry); anyone calls enableRouter(swapRouter02) once the delay has passed. Router manager, router guardian and admin: roles.admin.",
+    "productName": "omega.product.dex.swap.v3",
+    "productMetadataHash": "0x4ab8114433421e5a96633fa719cfd3155340f8dc2099bbecb1c79a6bc9278a3d",
+    "feeBps": 30,
+    "routerDelay": 172800,
+    "swapRouter02": "0x2626664c2603336E57B271c5C0b26F421741e481"
+  }
+}

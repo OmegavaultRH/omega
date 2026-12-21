@@ -1,0 +1,94 @@
+{
+  "_comment": "OMEGA on Arbitrum One (chain 42161): the same remote-chain phase as Base (DeployOmegaRemote.s.sol, plan.mjs --remote; docs/multichain/next-chains.md). Deploys the fee core (AssetRegistry, FeeCollector, payments and privacy OmegaFeeSinks, OmegaFeeConfig with the swap, privacy and vault products at the Robinhood Chain rates), the ownerless OmegaAcrossFeeForwarder (fees leave Arbitrum One only as Across deposits to the Robinhood Chain payments OmegaFeeSink, where the 40 / 50 / 10 split runs), the OmegaSwapRouter on Arbitrum One's Uniswap v3 / v4 / v2, the OmegaSwapFeeAdapter for shielded swaps (SwapRouter02 proposed at deploy) and the quantum-resistant vaults (MLDSA65Verifier + the vault factory chain.txGasCap allows). Every role ends with roles.admin, the founder wallet; the deployer keeps none. Privacy pools: deploy/privacy.arbitrum.config.json, after this phase.",
+  "chainId": 42161,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "output": "deployments/42161/omega.json",
+  "requireContractRoles": false,
+  "chain": {
+    "_comment": "Checked read-only on 2026-12-21 at block 535249057 of https://arb1.arbitrum.io/rpc. txGasCap: largest transaction Arbitrum One accepts, about 32M (31.93M passes, 32.3M fails with eth_estimateGas on 2026-12-21; Arbitrum caps the computation gas of a transaction at 32,000,000, the L1 data part is charged on top): the one-transaction OmegaVaultFactory (~18.6M, as on Robinhood Chain, another Arbitrum chain) fits, so vaults.factory is \"single\". plan.mjs --remote measures it again on the live RPC and refuses a config that disagrees. arbSys: ArbSys(0x64).arbChainID() == 42161 on the live chain (true: the privacy add-on deploys the ShieldedBridgeAdapter, bridging out to Ethereum through the canonical Arbitrum gateway). The deployer 0x9E698A48C9A6009559E235271683990D40F4aB75 had nonce 0 on Arbitrum One that day: the addresses in the plan follow from the nonce at signing time (nonce 0 on a fresh chain gives the same contract addresses as the Base core).",
+    "name": "Arbitrum One",
+    "slug": "arbitrum",
+    "txGasCap": 32000000,
+    "arbSys": true,
+    "checkedOn": "2026-12-21",
+    "checkedAtBlock": 535249057,
+    "deployerNonceOnCheck": 0,
+    "rpc": "https://arb1.arbitrum.io/rpc"
+  },
+  "vaults": {
+    "_comment": "\"single\": OmegaVaultFactory (one transaction, deployment key vaultFactory); \"staged\": OmegaVaultFactoryStaged (two transactions, deployment key vaultFactoryStaged). Must fit chain.txGasCap (OmegaRemoteDeployBase.SINGLE_TX_VAULT_MIN_CAP = 24M for \"single\").",
+    "factory": "single"
+  },
+  "roles": {
+    "_comment": "Founder decision 2026-12-21 (as on Base): admin is the founder wallet. feeGuardian may only lower fees or cancel increases (a different key, as on Base and Ethereum).",
+    "admin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeGuardian": "0x887e7671Bc6eFF92fC48B96E36cc80E06f4be539"
+  },
+  "fees": {
+    "_comment": "Across SpokePool on Arbitrum One checked on chain 2026-12-21: chainId() = 42161, wrappedNativeToken() = swapRouter.weth, pausedDeposits() = false, fillDeadlineBuffer() = 21600, depositQuoteTimeBuffer() = 3600, EIP-1967 implementation 0xcfcda84333431bcc9155f2368b8362f0d1dff8c9 (address from across-protocol/contracts broadcast/deployed-addresses.json and https://docs.across.to/reference/contract-addresses). Across /available-routes (2026-12-21, originChainId=42161, destinationChainId=4663): ETH and WETH arrive as WETH 0x0Bd7…AD73 on Robinhood Chain, USDC as USDG 0x5fc5…d168, the routes below. destinationSink: the payments OmegaFeeSink on Robinhood Chain (deployments/4663/omega.json paymentsFeeSink). refundWindow: the 1-hour settlement refund window. starting: the live Robinhood Chain OmegaFeeConfig rates, as on Base. All seven products are in the constructor so none waits the 48 h new-product timelock.",
+    "paymentsProductName": "omega.product.payments.fees.v1",
+    "privacyProductName": "omega.product.privacy.fees.v1",
+    "productMetadataHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "starting": {
+      "SWAP_STANDARD": 30,
+      "SWAP_STABLE": 10,
+      "SWAP_SHIELDED": 50,
+      "POOL_DEPOSIT": 25,
+      "RELAY_MARGIN": 10,
+      "VAULT_CREATE": 0,
+      "VAULT_WITHDRAW": 10
+    },
+    "acrossSpokePool": "0xe35e9842fceaCA96570B734083f4a58e8F7C5f2A",
+    "destinationChainId": 4663,
+    "destinationSink": "0xb5f35AA91708c4F545b3510ADAeb8b334f443A69",
+    "refundWindow": 3600,
+    "routes": {
+      "inputs": [
+        "native",
+        "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+        "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+      ],
+      "outputs": [
+        "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+        "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+      ]
+    }
+  },
+  "swapRouter": {
+    "_comment": "Uniswap on Arbitrum One from https://docs.uniswap.org/contracts/v3/reference/deployments/arbitrum-deployments, https://docs.uniswap.org/contracts/v4/deployments (Arbitrum One), https://docs.uniswap.org/contracts/v2/reference/smart-contracts/v2-deployments (Arbitrum); each address checked on chain 2026-12-21: codehash = keccak256 of its runtime code that day (the script refuses a venue whose code changed). kind: 0 = v3 SwapRouter02, 1 = v4 PoolManager, 4 = v2 factory (same v2 factory code as on Base). No Pons on Arbitrum One. WETH: canonical WETH of the Arbitrum WETH gateway (L2GatewayRouter.calculateL2TokenAddress(L1 WETH) = this address, checked on chain) (symbol WETH, 18 decimals). USDC: Circle's native USDC on Arbitrum One (https://developers.circle.com/stablecoins/usdc-contract-addresses) (symbol USDC, 6 decimals).",
+    "weth": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+    "stableAssets": [
+      "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+    ],
+    "venueDelay": 172800,
+    "venues": [
+      {
+        "name": "Uniswap v3 SwapRouter02 (Arbitrum One)",
+        "kind": 0,
+        "address": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+        "codehash": "0x209f9820ed7257d51c2f96ee837e8ec057b44774899f4be16fc45bd30cbb16f6"
+      },
+      {
+        "name": "Uniswap v4 PoolManager (Arbitrum One)",
+        "kind": 1,
+        "address": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+        "codehash": "0xe4b2759e456c9c4ef763e3b4e257c5105e1ba283d7de8b131dd321197de794a4"
+      },
+      {
+        "name": "Uniswap v2 factory (Arbitrum One)",
+        "kind": 4,
+        "address": "0xf1D7CC64Fb4452F05c498126312eBE29f30Fbcf9",
+        "codehash": "0xbab145d02e7005f0d84c6c1639d39b799b0ea16df99ebbdaf5a14d9da820b4e0"
+      }
+    ]
+  },
+  "dex": {
+    "_comment": "OmegaSwapFeeAdapter for the shielded swaps, as on Robinhood Chain and Base: same product name, metadata hash and immutable FEE_BPS 30 (<= fees.starting.SWAP_SHIELDED), routerDelay 2 days. The deploy proposes swapRouter02 (Uniswap v3 SwapRouter02 on Arbitrum One, the swapRouter.venues entry); anyone calls enableRouter(swapRouter02) once the delay has passed. Router manager, router guardian and admin: roles.admin.",
+    "productName": "omega.product.dex.swap.v3",
+    "productMetadataHash": "0x4ab8114433421e5a96633fa719cfd3155340f8dc2099bbecb1c79a6bc9278a3d",
+    "feeBps": 30,
+    "routerDelay": 172800,
+    "swapRouter02": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
+  }
+}

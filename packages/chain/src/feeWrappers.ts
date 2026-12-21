@@ -86,7 +86,7 @@ export interface FeeWrapperDeployment {
   transferRouter?: Addr;
   bridgeFeeSink?: Addr;
   paymentsFeeSink?: Addr;
-  /** OmegaUniversalSwapAdapter (4663): takes SWAP_STANDARD / SWAP_STABLE inside the swap. */
+  /** OmegaUniversalSwapAdapter (4663), the OmegaSwapRouter on Base (8453): takes SWAP_STANDARD / SWAP_STABLE inside the swap. */
   universalSwapAdapter?: Addr;
   /** Ethereum only. */
   l1BridgeWrapper?: Addr;
@@ -103,12 +103,16 @@ function fromDeployments(chainId: number): FeeWrapperDeployment {
   const e: Record<string, Addr | undefined> =
     chainId === 1
       ? { feeConfig: g('l1FeeConfig'), acrossWrapper: g('l1AcrossFeeWrapper'), l1BridgeWrapper: g('l1BridgeFeeWrapper'), l1FeeForwarder: g('l1FeeForwarder') }
-      : { feeConfig: g('feeConfig'), acrossWrapper: g('acrossFeeWrapper'), canonicalWithdrawWrapper: g('canonicalWithdrawFeeWrapper'), transferRouter: g('transferFeeRouter'), bridgeFeeSink: g('bridgeFeeSink'), paymentsFeeSink: g('paymentsFeeSink'), universalSwapAdapter: g('universalSwapAdapter') };
+      : chainId === 8453
+        ? // Base (contracts/script/deploy/DeployOmegaBase.s.sol): the fee table and payments sink; swaps are charged by the
+          // OmegaSwapRouter (there is no core universal adapter on Base).
+          { feeConfig: g('feeConfig'), paymentsFeeSink: g('paymentsFeeSink'), universalSwapAdapter: g('swapRouter') }
+        : { feeConfig: g('feeConfig'), acrossWrapper: g('acrossFeeWrapper'), canonicalWithdrawWrapper: g('canonicalWithdrawFeeWrapper'), transferRouter: g('transferFeeRouter'), bridgeFeeSink: g('bridgeFeeSink'), paymentsFeeSink: g('paymentsFeeSink'), universalSwapAdapter: g('universalSwapAdapter') };
   return Object.fromEntries(Object.entries(e).filter(([, v]) => !!v)) as FeeWrapperDeployment;
 }
 
 /** Deployed fee wrappers per chain. Empty until the contracts are deployed: apps then charge no Omega fee on these. */
-export const OMEGA_FEE_WRAPPER_DEPLOYMENTS: Readonly<Record<number, FeeWrapperDeployment>> = { 4663: fromDeployments(4663), 1: fromDeployments(1) };
+export const OMEGA_FEE_WRAPPER_DEPLOYMENTS: Readonly<Record<number, FeeWrapperDeployment>> = { 4663: fromDeployments(4663), 1: fromDeployments(1), 8453: fromDeployments(8453) };
 
 export function feeWrapperDeployment(chainId: number): FeeWrapperDeployment {
   return OMEGA_FEE_WRAPPER_DEPLOYMENTS[chainId] ?? {};

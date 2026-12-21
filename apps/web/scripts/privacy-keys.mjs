@@ -15,6 +15,8 @@
 // where every file entry is { file, sha256, bytes }. Prints the manifest's own sha256: the web build pins it with
 //   VITE_PRIVACY_KEYS_SHA256=<that value>
 // and the app refuses any manifest (and any file) whose sha256 differs. Without the pin, private actions stay off.
+// --chain 4663 (default) writes manifest.json. Any other chain writes manifest.<chainId>.json next to it (the same key
+// files, a manifest bound to that chain), pinned with VITE_PRIVACY_KEYS_SHA256_<chainId> (web: Base, 8453).
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -76,11 +78,12 @@ const manifest = {
   circuits,
 };
 const text = `${JSON.stringify(manifest, null, 2)}\n`;
-writeFileSync(path.join(out, 'manifest.json'), text);
+const manifestName = chainId === 4663 ? 'manifest.json' : `manifest.${chainId}.json`;
+writeFileSync(path.join(out, manifestName), text);
 const manifestSha256 = sha256(Buffer.from(text, 'utf8'));
 if (json) {
-  console.log(JSON.stringify({ out, manifestSha256, files: Object.values(circuits).flatMap((c) => Object.values(c).map((f) => f.file)) }));
+  console.log(JSON.stringify({ out, manifest: manifestName, manifestSha256, files: Object.values(circuits).flatMap((c) => Object.values(c).map((f) => f.file)) }));
 } else {
-  console.log(`wrote ${out}/manifest.json and ${CIRCUITS.length * 3} files (PLONK, universal setup ${PTAU})`);
-  console.log(`build the app with VITE_PRIVACY_KEYS_SHA256=${manifestSha256}`);
+  console.log(`wrote ${out}/${manifestName} and ${CIRCUITS.length * 3} files (PLONK, universal setup ${PTAU})`);
+  console.log(`build the app with VITE_PRIVACY_KEYS_SHA256${chainId === 4663 ? '' : `_${chainId}`}=${manifestSha256}`);
 }

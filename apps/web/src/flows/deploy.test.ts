@@ -88,6 +88,16 @@ describe('deploy engine', () => {
     await expect(confirmStep(fake({ eth_getTransactionByHash: tx, eth_getCode: '0x6080' }), p, s, '0xh', rc)).rejects.toThrow(/code/);
   });
 
+  it('read-back: a creation receipt without contractAddress passes only when the planned code is at the planned address', async () => {
+    const p = plan();
+    const s = p.phases[0]!.steps[0]!;
+    const tx = { from: DEPLOYER, to: null, nonce: '0x3', input: '0x60806040', value: '0x0' };
+    const rc = { status: '0x1', blockNumber: '0x10', contractAddress: null, from: DEPLOYER, to: null };
+    await expect(confirmStep(fake({ eth_getTransactionByHash: tx, eth_getCode: CODE }), p, s, '0xh', rc)).resolves.toEqual({ block: 16, contractAddress: C0 });
+    await expect(confirmStep(fake({ eth_getTransactionByHash: tx, eth_getCode: '0x' }), p, s, '0xh', rc)).rejects.toThrow(/code/);
+    await expect(confirmStep(fake({ eth_getTransactionByHash: { ...tx, nonce: '0x4' }, eth_getCode: CODE }), p, s, '0xh', rc)).rejects.toThrow(/nonce 4/);
+  });
+
   it('verification: exact for new contracts, dynamic shown, external changes warn', async () => {
     const p = plan();
     const ok = await runVerification(fake({ 'eth_call:0x8da5cb5b': '0x01', 'eth_call:0x11111111': '0x99', 'eth_call:0x22222222': '0x07' }), p.phases[0]!);

@@ -9,7 +9,7 @@ import { useView, useNow, useJobs } from '../app/hooks.ts';
 import { useQuery } from '../data/queryCache.ts';
 import { readClient } from '../data/clients.ts';
 import { useWalletHoldings } from '../data/hooks.ts';
-import { TOKENS_4663, tokenById } from '../flows/tokens.ts';
+import { tokensFor, tokenById } from '../flows/tokens.ts';
 import { fetchSwapQuote, impactLevel, pairProblem, PAIR_PROBLEM_TEXT, planSwap, quoteClock, quoteKey, slippageWarning, twapGate, SLIPPAGE_PRESETS_BPS, MAX_SLIPPAGE_BPS, gasCheck, type SwapQuote, type SwapStep } from '../flows/swap.ts';
 import { openReview, refreshReview } from '../flows/execute.ts';
 import { jobs } from '../jobs/jobStore.ts';
@@ -17,14 +17,16 @@ import { AutoSend } from '../components/AutoSend.tsx';
 import { WalletCta } from '../components/OmegaWallet.tsx';
 import { AnyTokenField } from '../components/AnyTokenField.tsx';
 import { TokenRiskSummary } from '../components/TokenRiskSummary.tsx';
-import { ANY_TOKEN_TEXT, anyQuoteKey, fetchAnyTokenQuote, fetchPastedToken, needsRiskCheck, omegaOpensText, parseSwapLink, planDirectSwap, planOmegaSwap, riskGate, universalAdapter, unwrapStep, usesAnyTokenRoute, wethReceived, type AnyTokenMode, type AnyTokenQuote, type RiskSideState } from '../flows/anyToken.ts';
+import { BASE, capabilityCell, cellUsable } from '@omega/domain';
+import { BUILD } from '../flows/multichain.ts';
+import { NetworkSwitch, NotOnNetwork, multichainOffered, useNetworkView } from '../components/Networks.tsx';
+import { ANY_CHAIN, ANY_TOKEN_TEXT, anyQuoteKey, fetchAnyTokenQuote, fetchPastedToken, needsRiskCheck, omegaOpensText, parseSwapLink, planDirectSwap, planOmegaSwap, riskGate, universalAdapter, unwrapStep, usesAnyTokenRoute, wethReceived, type AnyTokenMode, type AnyTokenQuote, type RiskSideState } from '../flows/anyToken.ts';
 import { useDebounced } from '../lib/useDebounced.ts';
 import { SwapCompare } from '../components/SwapCompare.tsx';
 import { TokenPair, type TokenLike } from '../components/TokenPicture.tsx';
 
 const like = (a: Asset): TokenLike => ({ chainId: a.chainId, address: String(a.address), symbol: a.symbol, name: a.name });
 
-const CHAIN = 4663;
 const f = (raw: bigint, d: number, max = 6) => formatUnits(raw, d, { fixedDecimals: Math.min(d, max) });
 /** Prices refresh by themselves this often while the page is open (a quote lives 60 s; it is never shown stale). */
 const QUOTE_REFRESH_MS = 10_000;
@@ -60,16 +62,70 @@ const dropUnsent = (ids: readonly string[]) => {
   }
 };
 
+/** Swap: Robinhood Chain or, where this build offers it AND Omega's swap contract is deployed there, Base. */
 export default function Swap() {
+  const saved = useNetworkView();
+  // Deep links (extension, phone app) are for Robinhood Chain: they always open there.
+  const [pick, setPick] = useState<'robinhood' | 'base'>(() => (saved === 'base' && !hasSwapLink() ? 'base' : 'robinhood'));
+  if (!multichainOffered()) return <ChainSwap chainId={ANY_CHAIN} />;
+  return (
+    <>
+      <div className="w-page">
+        <NetworkSwitch views={['robinhood', 'base']} value={pick} onChange={(x) => setPick(x === 'base' ? 'base' : 'robinhood')} label="Network to swap on" />
+      </div>
+      {pick === 'base' && baseSwapOpen() ? (
+        <ChainSwap chainId={BASE.chainId} key="base" />
+      ) : pick === 'base' ? (
+        <div className="w-page">
+          <PageHeader kicker="Move · Base" title="Swap" />
+          {baseSwapUsable() ? (
+            <div className="w-stack" data-testid="swap-base-closed">
+              <Note k="Not open on Base yet" tone="warn">
+                {ANY_TOKEN_TEXT.baseNotDeployed}
+              </Note>
+            </div>
+          ) : (
+            <NotOnNetwork network={BASE} op="swap" />
+          )}
+        </div>
+      ) : (
+        <ChainSwap chainId={ANY_CHAIN} key="robinhood" />
+      )}
+    </>
+  );
+}
+
+const hasSwapLink = () => {
+  const l = parseSwapLink(window.location.search);
+  return !!(l.tokenIn || l.tokenOut);
+};
+
+/** Base swaps are offered when the capability cell is usable in this build. */
+const baseSwapUsable = () => cellUsable(capabilityCell('web', BASE, 'swap'), BUILD);
+/** ...and run only through Omega's swap contract, so the page opens only once it is in the Base deployments file. */
+const baseSwapOpen = () => baseSwapUsable() && !!universalAdapter(BASE.chainId);
+
+/** The default pair of a network: ETH → its stablecoin (USDG on Robinhood Chain, USDC on Base). */
+function defaultPair(chainId: number): { inId: string; outId: string } {
+  const list = tokensFor(chainId);
+  const stable = list.find((t) => t.symbol === (chainId === ANY_CHAIN ? 'USDG' : 'USDC'));
+  return { inId: list[0]?.symbol === 'ETH' ? `${chainId}:native` : '', outId: stable ? `${chainId}:${String(stable.address).toLowerCase()}` : '' };
+}
+
+/** Swap on one network. On Base every route goes through the Omega swap contract (no direct Uniswap route). */
+function ChainSwap({ chainId: CHAIN }: { chainId: number }) {
   const v = useView();
   const now = useNow(1000);
   const allJobs = useJobs();
-  const [inId, setIn] = useState(TOKENS_4663[0]!.symbol === 'ETH' ? `${CHAIN}:native` : '');
-  const [outId, setOut] = useState(() => (TOKENS_4663.find((t) => t.symbol === 'USDG') ? `${CHAIN}:${TOKENS_4663.find((t) => t.symbol === 'USDG')!.address.toLowerCase()}` : ''));
+  const registry = tokensFor(CHAIN);
+  const onHome = CHAIN === ANY_CHAIN;
+  const chainName = onHome ? 'Robinhood Chain' : BASE.name;
+  const [inId, setIn] = useState(() => defaultPair(CHAIN).inId);
+  const [outId, setOut] = useState(() => defaultPair(CHAIN).outId);
   // Tokens picked by address or from discovery join the page's list (the registry stays first and unchanged).
   const [extra, setExtra] = useState<Asset[]>([]);
-  const allTokens = useMemo(() => [...TOKENS_4663, ...extra], [extra]);
-  const addToken = (a: Asset) => setExtra((prev) => (TOKENS_4663.some((t) => assetId(t) === assetId(a)) || prev.some((t) => assetId(t) === assetId(a)) ? prev : [...prev, a]));
+  const allTokens = useMemo(() => [...registry, ...extra], [extra, registry]);
+  const addToken = (a: Asset) => setExtra((prev) => (registry.some((t) => assetId(t) === assetId(a)) || prev.some((t) => assetId(t) === assetId(a)) ? prev : [...prev, a]));
   const tIn = tokenById(inId, allTokens) as Asset | undefined;
   const tOut = tokenById(outId, allTokens) as Asset | undefined;
   const [acks, setAcks] = useState<ReadonlySet<string>>(new Set());
@@ -88,7 +144,7 @@ export default function Swap() {
   const holdings = useWalletHoldings(CHAIN, v.account);
   const bal = (a: Asset) => holdings.data?.find((h) => h.assetId === (a.address === 'native' ? `${CHAIN}:native` : `${CHAIN}:${a.address.toLowerCase()}`))?.raw;
   const nativeBal = holdings.data?.find((h) => h.assetId === `${CHAIN}:native`)?.raw;
-  const problem = tIn && tOut ? pairProblem(tIn, tOut) : null;
+  const problem = tIn && tOut ? pairProblem(tIn, tOut, CHAIN) : null;
   // Once the Omega swap contract is OPEN (deployed AND its Uniswap v3 venue switched on after the 2-day timelock, read
   // live), every pair goes through it (route search + Omega fee), registry pairs too. Before that, registry pairs keep
   // the direct Uniswap quote.
@@ -107,7 +163,8 @@ export default function Swap() {
   }, [adapterAddr, adapterOpen, venueRefetch]);
   // Quote only once we know which way a swap runs (a failed read counts as "not open": direct Uniswap, no Omega fee).
   const venueKnown = !adapterAddr || venue.data !== undefined || venue.status === 'error';
-  const anyMode = !!tIn && !!tOut && (usesAnyTokenRoute(tIn, tOut) || adapterOpen);
+  // Off Robinhood Chain (Base) there is no direct Uniswap route: every pair goes through the Omega swap contract.
+  const anyMode = !!tIn && !!tOut && (usesAnyTokenRoute(tIn, tOut) || adapterOpen || !onHome);
   // A balance problem still gets a price (the button says what is wrong); only unreadable amounts do not.
   const amountOk = parsed.raw !== null && parsed.raw > 0n && (parsed.error === null || parsed.error === 'exceeds_balance' || parsed.error === 'insufficient_gas');
   const amount = useDebounced(amountOk ? parsed.raw : null, 300);
@@ -126,8 +183,8 @@ export default function Swap() {
   const recovery = useRecovery(active_.refetch);
 
   // Token check for every side that is not ETH, WETH or USDG (shown before review).
-  const riskIn = useRiskReport(tIn && needsRiskCheck(tIn) ? tIn : undefined);
-  const riskOut = useRiskReport(tOut && needsRiskCheck(tOut) ? tOut : undefined);
+  const riskIn = useRiskReport(CHAIN, tIn && needsRiskCheck(tIn) ? tIn : undefined);
+  const riskOut = useRiskReport(CHAIN, tOut && needsRiskCheck(tOut) ? tOut : undefined);
   const sides: RiskSideState[] = [riskIn.side, riskOut.side].filter((x): x is RiskSideState => !!x);
   const gate = riskGate(sides, acks);
 
@@ -148,11 +205,11 @@ export default function Swap() {
   // Deep link from the extension or mobile app: /swap?in=<address|ETH>&out=<address|ETH>&amount=<decimal>. Read once.
   useEffect(() => {
     const link = parseSwapLink(window.location.search);
-    if (!link.tokenIn && !link.tokenOut) return;
+    if (!onHome || (!link.tokenIn && !link.tokenOut)) return;
     let cancelled = false;
     const resolve = async (a: `0x${string}` | 'native'): Promise<Asset | null> => {
-      if (a === 'native') return TOKENS_4663[0]!;
-      const reg = TOKENS_4663.find((t) => t.address === a);
+      if (a === 'native') return registry[0]!;
+      const reg = registry.find((t) => t.address === a);
       if (reg) return reg;
       try {
         return (await fetchPastedToken(readClient(CHAIN), a)).data.asset;
@@ -360,7 +417,7 @@ export default function Swap() {
             <OmegaRoutesWord adapter={!!adapterAddr} status={venue.data} />
           </>
         }
-        lede="Trade tokens on Robinhood Chain. Swaps are public on chain."
+        lede={onHome ? 'Trade tokens on Robinhood Chain. Swaps are public on chain.' : 'Trade tokens on Base. Every swap goes through Omega’s swap contract and pays the Omega fee shown (no fee-free direct route here). Swaps are public on chain.'}
       />
       <div className={`sw-grid${reviewing ? ' is-reviewing' : ''}`}>
         <section className="sw-card" aria-label="What you swap">
@@ -473,7 +530,7 @@ export default function Swap() {
                 ) : null,
               )
             : null}
-          {v.env !== 'mainnet' ? <Note k="Network">Prices are from Robinhood Chain. Switch to Mainnet in Settings to swap.</Note> : null}
+          {v.env !== 'mainnet' ? <Note k="Network">Prices are from {chainName}. Switch to Mainnet in Settings to swap.</Note> : null}
           {!reviewing ? (
             <div className="sw-cta">
               {v.accountSource !== 'wallet' && v.accountSource !== 'watched' ? (
@@ -496,6 +553,7 @@ export default function Swap() {
         <section className={`sw-panel${reviewing ? ' is-review' : ''}`} ref={reviewRef} tabIndex={-1} aria-label={reviewing ? 'Swapping' : 'Price'} hidden={!plan && (!text.trim() || parsed.raw === 0n)}>
           {plan ? (
             <SwapRun
+              chainId={CHAIN}
               plan={plan}
               active={active}
               tIn={tIn!}
@@ -681,7 +739,7 @@ function stepText(id: SwapStep['id'], mode: Mode): string {
 }
 
 /** One-click swap: the steps run one after another in the wallet; no review screen in between. */
-function SwapRun({ plan, active, tIn, tOut, onCancel, onNew, onAcceptPrice, onStopped }: { plan: Plan; active: number; tIn: Asset; tOut: Asset; onCancel: () => void; onNew: () => void; onAcceptPrice: () => void; onStopped: (message: string) => void }) {
+function SwapRun({ chainId: CHAIN, plan, active, tIn, tOut, onCancel, onNew, onAcceptPrice, onStopped }: { chainId: number; plan: Plan; active: number; tIn: Asset; tOut: Asset; onCancel: () => void; onNew: () => void; onAcceptPrice: () => void; onStopped: (message: string) => void }) {
   const all = useJobs();
   const states = plan.jobIds.map((id) => all.find((j) => j.job.id === id)?.job.state);
   const allDone = states.length > 0 && states.every((s) => s === 'confirming' || s === 'finalized') && !plan.unwrapAfter;
@@ -735,7 +793,9 @@ function SwapRun({ plan, active, tIn, tOut, onCancel, onNew, onAcceptPrice, onSt
           </button>
         </Note>
       ) : (
-        <AutoSend key={plan.jobIds[active]} jobId={plan.jobIds[active]!} kind={step.id === 'approve' ? 'approve' : 'swap'} step={step} waiting={plan.builtFrom === ''} onStopped={onStopped} />
+        // `last`: a wallet switched to this network for the swap (Base) is switched back only after the last step; switching
+        // back between the approval and the swap would cancel the swap step ("wallet changed network").
+        <AutoSend key={plan.jobIds[active]} jobId={plan.jobIds[active]!} kind={step.id === 'approve' ? 'approve' : 'swap'} step={step} waiting={plan.builtFrom === ''} last={active === plan.steps.length - 1 && !plan.unwrapAfter} onStopped={onStopped} />
       )}
     </div>
   );
@@ -761,7 +821,7 @@ function TwapNote({ t, acknowledged, onAcknowledge }: { t: TwapCheck; acknowledg
 }
 
 /** Token check for one side (cached per address for a few minutes; re-run on demand). */
-function useRiskReport(asset: Asset | undefined): { side: RiskSideState | null; refetch: () => void } {
+function useRiskReport(CHAIN: number, asset: Asset | undefined): { side: RiskSideState | null; refetch: () => void } {
   const addr = asset && asset.address !== 'native' ? String(asset.address) : null;
   const r = useQuery<TokenRiskReport>(addr ? `risk:${CHAIN}:${addr}` : null, async () => {
     const rc = readClient(CHAIN);

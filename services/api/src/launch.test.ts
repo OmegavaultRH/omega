@@ -170,11 +170,11 @@ describe('live 4663 deployment, before the indexer has read it: deployed, chargi
     expect(f.rows.some((r: any) => r.key === 'BRIDGE_XCHAIN')).toBe(false);
   });
 
-  it('/v1/contracts lists the 49 deployed addresses (no zero addresses), /v1/activity says deployed, revenue empty, no lag claimed', async () => {
+  it('/v1/contracts lists the 50 deployed addresses (no zero addresses), /v1/activity says deployed, revenue empty, no lag claimed', async () => {
     const c = await get('/v1/contracts');
     expect(c.note).toMatch(/deployed on chain 4663/);
     const mine = c.items.filter((i: any) => i.chainId === 4663 && i.owner === 'Omega');
-    expect(mine).toHaveLength(49); // 1 rewards + 19 core + 3 swap router + 17 privacy add-on + 2 second vault factory + 4 Relay fee + 3 buyback
+    expect(mine).toHaveLength(50); // agent wallet factory + 1 rewards + 19 core + 3 swap router + 17 privacy add-on + 2 second vault factory + 4 Relay fee + 3 buyback
     expect(mine.every((i: any) => i.status === 'deployed' && /^0x[0-9a-f]{40}$/.test(i.address) && i.address !== '0x0000000000000000000000000000000000000000')).toBe(true);
     expect(mine.every((i: any) => i.planHash === '0xe5ce27c7853d8604256c63ce885e3f6264ed5379b3997e123ae96f2e0d6ea1e9')).toBe(true);
     expect(mine.find((i: any) => i.key === 'feeCollector').address).toBe('0x94a4c869f80da278305d91d6d46985e10a89cd82');

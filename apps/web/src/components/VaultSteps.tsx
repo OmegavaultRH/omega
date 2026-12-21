@@ -14,7 +14,7 @@ import { AnalysisView } from './Findings.tsx';
 import { openReview } from '../flows/execute.ts';
 import { jobs } from '../jobs/jobStore.ts';
 import { readClient } from '../data/clients.ts';
-import { txMaterial } from '../flows/vault.ts';
+import { txMaterial, vaultNetworkName } from '../flows/vault.ts';
 import { screenVaultTx, type VaultCheck } from '../flows/vaultActions.ts';
 import type { BuiltTx } from '../flows/swap.ts';
 import type { Environment } from '../state/settings.ts';
@@ -44,7 +44,7 @@ export async function prepareVaultStep(i: {
   const material = txMaterial(i.account, i.tx, { recipient: i.recipient.toLowerCase() as `0x${string}` });
   const block = await readClient(i.tx.chainId).client.getBlockNumber();
   const job = openReview(jobs(), { kind: i.kind ?? 'vault_action', material, meta: { title: i.title.slice(0, 120), route: '/vaults', summary: i.summary.length > 300 ? `${i.summary.slice(0, 299)}…` : i.summary, environment: i.env }, simulatedAtBlock: block });
-  const chain = i.tx.chainId === 31337 ? `Local devnet ${i.tx.chainId}` : `Robinhood Chain ${i.tx.chainId}`;
+  const chain = `${vaultNetworkName(i.tx.chainId)} ${i.tx.chainId}`;
   return {
     jobId: job.job.id,
     tx: i.tx,

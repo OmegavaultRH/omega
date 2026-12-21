@@ -514,7 +514,7 @@ try {
   const keysOut = JSON.parse(kr.stdout.trim().split('\n').pop());
   const DIST2 = path.join(TMP, 'dist-live');
   log('rebuilding the app with the merged deployments file and the pinned proving keys…');
-  execSync(`npx vite build --mode forkdeployed --outDir ${DIST2} --emptyOutDir`, { cwd: ROOT, stdio: 'ignore', env: { ...process.env, OMEGA_E2E_DEPLOYMENTS_4663: depTs, OMEGA_E2E_ADDONS_4663: addonsTs, VITE_PRIVACY_KEYS_SHA256: keysOut.manifestSha256 } });
+  execSync(`npx vite build --mode forkdeployed --outDir ${DIST2} --emptyOutDir`, { cwd: ROOT, stdio: 'ignore', env: { ...process.env, VITE_PRIVACY_TOOLS: 'on', OMEGA_E2E_DEPLOYMENTS_4663: depTs, OMEGA_E2E_ADDONS_4663: addonsTs, VITE_PRIVACY_KEYS_SHA256: keysOut.manifestSha256 } });
   cpSync(keysDir, path.join(DIST2, 'privacy/keys'), { recursive: true });
   try {
     process.kill(-preview1.pid, 'SIGTERM'); // the npx process group (vite preview of the current build)

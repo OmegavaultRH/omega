@@ -1,5 +1,6 @@
 /**
- * Any-token swaps on Robinhood Chain (4663): pick any token by pasting its address or from tokens that recently got a
+ * Any-token swaps on Robinhood Chain (4663), and on Base (8453) once Omega's swap contract is deployed there (Omega
+ * routes only: no direct Uniswap route, no aggregators, no Pons on Base): pick any token by pasting its address or from tokens that recently got a
  * pool, check it with the token risk check, quote the best route, and run it:
  *   - once the Omega swap contract is in the deployments file (on 4663 the OmegaSwapRouter, live since 16 Dec 2026 with
  *     its venues on from deployment; else the earlier OmegaUniversalSwapAdapter): EVERY route the contract allows
@@ -32,7 +33,9 @@ import {
   readUniversalVenueStatus,
   formatOpensAt,
   isSwapRouter,
+  isOpStack,
   omegaDeployment,
+  opStackDataFee,
   UNIVERSAL_LEG_KIND,
   recentPoolTokens,
   resolveOmegaFee,
@@ -54,10 +57,12 @@ import { analyzeTransaction, decodeCalldata, verifyUniversalSwapCall, type Token
 import type { Fresh } from '../data/queryCache.ts';
 import { isAddressInput } from './send.ts';
 import { approvalStep, knownContract, material, payoutChecks, QUOTE_TTL_MS, slippageWarning, MAX_SLIPPAGE_BPS, ZERO_ADDRESS, type BuiltTx, type ReviewCheck, type SwapStep } from './swap.ts';
-import { TOKENS_4663 } from './tokens.ts';
+import { ALL_TOKENS, TOKENS_4663 } from './tokens.ts';
 import { VERIFIED_TOKENS } from '@omega/tokens/list';
 
 export const ANY_CHAIN = 4663;
+/** Base mainnet: Omega swaps only through the OmegaSwapRouter, once it is in the deployments file. */
+export const BASE_CHAIN = 8453;
 
 /** Plain sentences used on the page and in tests. */
 export const ANY_TOKEN_TEXT = {
@@ -70,6 +75,8 @@ export const ANY_TOKEN_TEXT = {
   riskNotDone: 'We are still checking this token.',
   unwrapInline: 'You receive plain ETH: the Uniswap router swaps to WETH and unwraps it to ETH in the same transaction.',
   unwrapStep: 'You receive plain ETH: the Omega swap contract delivers WETH, then one more short step unwraps exactly what arrived to ETH (no fee on that step).',
+  baseNotDeployed: 'Swaps on Base open once Omega’s swap contract is deployed on Base. Until then there is no price and nothing can be swapped here.',
+  baseOmegaOnly: 'On Base, swaps run only through the Omega swap contract. It is not open yet, so this route can’t run.',
 } as const;
 
 // ---------------------------------------------------------------------------------------------- identity
@@ -95,7 +102,18 @@ export const PINNED_VENUES_4663: readonly `0x${string}`[] = [
   '0xe5e702641ea86f4ae6cc3cdaed2b886f976be044', // Pons v2 hook (graduated)
 ];
 
+/**
+ * Base (8453): the swap router's constructor venues (contracts/deploy/base.config.json, checked against Uniswap's
+ * deployment pages and on chain 2026-12-21). No Pons on Base.
+ */
+export const PINNED_VENUES_8453: readonly `0x${string}`[] = [
+  '0x2626664c2603336e57b271c5c0b26f421741e481', // Uniswap v3 SwapRouter02 (Base)
+  '0x498581ff718922c3f8e6a244956af099b2652b2b', // Uniswap v4 PoolManager (Base)
+  '0x8909dc15e40173ff4699343b6eb8132c65e18ec6', // Uniswap v2 factory (Base)
+];
+
 export function pinnedVenues(chainId: number): `0x${string}`[] {
+  if (chainId === BASE_CHAIN) return [...PINNED_VENUES_8453];
   if (chainId !== 4663) return [];
   const pons = [omegaDeployment(chainId, 'ponsV2Venue'), omegaDeployment(chainId, 'swapRouterPonsV2Venue')].filter((x): x is `0x${string}` => !!x).map((x) => x.toLowerCase() as `0x${string}`);
   return [...new Set([...PINNED_VENUES_4663, ...pons])];
@@ -112,11 +130,13 @@ export function parsePastedAddress(text: string): `0x${string}` | null {
 /** Looks like the start of an address the user is typing or pasting (used to show the "paste a full address" hint). */
 export const looksLikeAddress = (text: string) => /^\s*0x[0-9a-fA-F]{6,}/.test(text);
 
-const KNOWN_BY_ADDRESS = new Map(TOKENS_4663.filter((t) => t.address !== 'native').map((t) => [String(t.address), t]));
+/** Registry tokens by `chainId:address` (every network Omega lists: Robinhood Chain and Base). */
+const KNOWN_BY_ID = new Map(ALL_TOKENS.filter((t) => t.address !== 'native').map((t) => [`${t.chainId}:${String(t.address)}`, t]));
+const knownToken = (chainId: number, address: string) => KNOWN_BY_ID.get(`${chainId}:${address.toLowerCase()}`);
 
-/** True when the token is one of the checked registry tokens (ETH, WETH, USDG). */
+/** True when the token is one of the checked registry tokens (ETH, WETH, USDG; on Base ETH, WETH, USDC). */
 export function isRegistryToken(a: Pick<Asset, 'address' | 'chainId'>): boolean {
-  return a.address === 'native' || (a.chainId === ANY_CHAIN && KNOWN_BY_ADDRESS.has(String(a.address)) && isKnownToken(ANY_CHAIN, String(a.address)));
+  return a.address === 'native' || (!!knownToken(a.chainId, String(a.address)) && isKnownToken(a.chainId, String(a.address)));
 }
 
 /** Needs the token risk check before review: any token that is not ETH, WETH or USDG. */
@@ -135,7 +155,7 @@ export function usesAnyTokenRoute(a: Asset, b: Asset): boolean {
  */
 export function assetFromMetadata(m: TokenMetadata): Asset | null {
   if (m.codeSize === 0 || m.issues.includes('no_code')) return null;
-  const known = KNOWN_BY_ADDRESS.get(m.address.toLowerCase());
+  const known = knownToken(m.chainId, m.address);
   if (known) return known;
   const symbol = (m.symbol || 'Unnamed').slice(0, 32);
   return AssetSchema.parse({
@@ -163,7 +183,7 @@ export interface PickerToken {
   issues: TokenMetadata['issues'];
 }
 
-export const registryPickerTokens = (): PickerToken[] => TOKENS_4663.map((asset) => ({ asset, origin: 'registry' as const, issues: [] }));
+export const registryPickerTokens = (chainId: number = ANY_CHAIN): PickerToken[] => (chainId === ANY_CHAIN ? TOKENS_4663 : ALL_TOKENS.filter((t) => t.chainId === chainId)).map((asset) => ({ asset, origin: 'registry' as const, issues: [] }));
 
 /**
  * Tokens on the verified logo list (@omega/tokens: logo checked by contract address, e.g. cbBTC, PONS, $LOCK, stock
@@ -172,7 +192,7 @@ export const registryPickerTokens = (): PickerToken[] => TOKENS_4663.map((asset)
 export function listedPickerTokens(chainId: number = ANY_CHAIN, kind?: 'crypto' | 'stock'): PickerToken[] {
   const out: PickerToken[] = [];
   for (const t of VERIFIED_TOKENS) {
-    if (t.chainId !== chainId || t.address === 'native' || KNOWN_BY_ADDRESS.has(t.address) || (kind && t.kind !== kind)) continue;
+    if (t.chainId !== chainId || t.address === 'native' || knownToken(chainId, t.address) || (kind && t.kind !== kind)) continue;
     const asset = AssetSchema.safeParse({ chainId, address: t.address, standard: 'erc20', symbol: t.symbol, name: t.name, decimals: t.decimals, verification: 'unverified', verificationSource: `verified logo list (@omega/tokens, checked on chain ${t.checkedOnChain.date})` });
     if (asset.success) out.push({ asset: asset.data, origin: 'listed', issues: [] });
   }
@@ -203,7 +223,7 @@ export function parseTokenSearch(body: unknown, chainId: number): PickerToken[] 
     if (!SEARCH_ADDR.test(address) || typeof r.symbol !== 'string' || !r.symbol.trim()) continue;
     const decimals = typeof r.decimals === 'number' && Number.isInteger(r.decimals) && r.decimals >= 0 && r.decimals <= 255 ? r.decimals : null;
     if (decimals === null) continue;
-    const known = KNOWN_BY_ADDRESS.get(address);
+    const known = knownToken(chainId, address);
     if (known) {
       out.push({ asset: known, origin: 'registry', issues: [] });
       continue;
@@ -233,7 +253,7 @@ export async function fetchPastedToken(rc: ReadClient, raw: string): Promise<Fre
   const m = await readTokenMetadata(rc, address);
   const asset = assetFromMetadata(m);
   if (!asset) throw new Error(ANY_TOKEN_TEXT.notAToken);
-  return { data: { asset, origin: KNOWN_BY_ADDRESS.has(address) ? 'registry' : 'pasted', issues: m.issues }, source: rc.provider, block: m.blockNumber };
+  return { data: { asset, origin: knownToken(rc.chain.id, address) ? 'registry' : 'pasted', issues: m.issues }, source: rc.provider, block: m.blockNumber };
 }
 
 /**
@@ -470,6 +490,9 @@ export async function fetchAnyTokenQuote(rc: ReadClient, i: AnyQuoteRequest): Pr
   const chainId = rc.chain.id;
   const d = UNISWAP_V3_DEPLOYMENTS[chainId];
   if (!d) throw new Error('Swaps only work on Robinhood Chain (4663).');
+  // Base: Omega routes only, through the Omega swap contract in the deployments file. Before it is deployed there is
+  // no price at all (no direct Uniswap route, no fee-free fallback).
+  if (chainId === BASE_CHAIN && !universalAdapter(chainId)) throw new Error(ANY_TOKEN_TEXT.baseNotDeployed);
   if (slippageWarning(i.slippageBps) === 'invalid') throw new Error(`Slippage must be between 1 and ${MAX_SLIPPAGE_BPS} bps.`);
   // Plain ETH out: routes are found to WETH. Straight on Uniswap the router unwraps it in the same transaction; through
   // the Omega swap contract (which delivers WETH) one more step, WETH.withdraw of exactly what arrived, follows.
@@ -499,9 +522,11 @@ export async function fetchAnyTokenQuote(rc: ReadClient, i: AnyQuoteRequest): Pr
   const route = await quoteAnyTokenRoute(rc, { tokenIn: tIn, tokenOut: tOut, amountIn: i.amountIn, slippageBps: i.slippageBps, feeBps });
   const check = adapter ? await checkUniversalRoute(rc, adapter, route, tIn, tOut, route.blockNumber) : null;
   if (check && check.feeBps !== feeBps) throw new Error(ANY_TOKEN_TEXT.feeChanging);
-  const baseReason = priceOnlyReason(route, check);
+  // The plain Uniswap route (no Omega fee) is offered on Robinhood Chain only; elsewhere a route runs through Omega or not at all.
+  const directOk = chainId === ANY_CHAIN;
+  const baseReason = !adapter && !directOk ? ANY_TOKEN_TEXT.baseOmegaOnly : priceOnlyReason(route, check);
   const reason = baseReason && omegaOpensAt ? `${baseReason} ${omegaOpensText(omegaOpensAt)}` : baseReason;
-  const mode: AnyTokenMode = adapter ? (reason ? 'quote_only' : 'omega') : routeMode(route);
+  const mode: AnyTokenMode = adapter ? (reason ? 'quote_only' : 'omega') : directOk ? routeMode(route) : 'quote_only';
   const fees = await estimateFees(rc).catch(() => undefined);
   const now = i.now ?? Date.now();
   const tok = (a: Asset) => ({ chainId, address: a.address, symbol: a.symbol, decimals: a.decimals });
@@ -509,6 +534,9 @@ export async function fetchAnyTokenQuote(rc: ReadClient, i: AnyQuoteRequest): Pr
   const path = route.directV3Path ? decodeV3Path(route.directV3Path) : null;
   const hops = path ? path.fees.length : route.legs.length;
   const gasUnits = (mode === 'omega' ? 220_000n : 130_000n) + (mode === 'omega' ? 130_000n : 90_000n) * BigInt(hops) + (ethOut ? (mode === 'omega' ? 45_000n : 30_000n) : 0n);
+  // OP Stack chains (Base) also charge the Ethereum data fee for the transaction's bytes: estimated from the swap call
+  // itself (same route, synthetic nonce), +20% like the send flow (send.ts sendFee). 0 on Robinhood Chain.
+  const dataFee = mode === 'omega' && chainId !== ANY_CHAIN && isOpStack(rc) ? await omegaSwapDataFee(rc, adapter!, route, { tIn, tOut, amountIn: i.amountIn, user: i.recipient ?? ZERO_ADDRESS, payWithEth: i.tokenIn.address === 'native', deadline: BigInt(Math.floor((i.now ?? Date.now()) / 1000) + 60) }).catch(() => undefined) : 0n;
   const lpFee = path ? (i.amountIn * BigInt(path.fees[0]!)) / 1_000_000n : 0n;
   const wouldBeFeeBps = mode === 'direct' ? 0 : adapter ? feeBps : defaultUniversalFeeBps(chainId, tIn, tOut);
   const feeAsset = feeTokenAsset(route.feeToken, i.tokenIn, i.tokenOut, d.weth);
@@ -533,7 +561,7 @@ export async function fetchAnyTokenQuote(rc: ReadClient, i: AnyQuoteRequest): Pr
     slippageBps: i.slippageBps,
     fees: [
       ...(path ? [{ kind: 'provider' as const, label: `Uniswap pool fee ${path.fees.map((f) => `${f / 10_000}%`).join(' + ')}`, token: tok(i.tokenIn), amount: lpFee.toString(), precision: 'estimate' as const }] : []),
-      { kind: 'network', label: 'Network fee (estimate)', token: ethTok, amount: fees ? (gasUnits * fees.maxFeePerGas).toString() : '0', precision: fees ? 'maximum' : 'estimate' },
+      { kind: 'network', label: 'Network fee (estimate)', token: ethTok, amount: fees ? (gasUnits * fees.maxFeePerGas + (dataFee ?? 0n)).toString() : '0', precision: fees && dataFee !== undefined ? 'maximum' : 'estimate' },
       omegaFee
         ? { kind: 'omega', label: `Omega fee ${formatBps(omegaFee.bps)}`, token: { chainId, address: omegaFee.token.address, symbol: omegaFee.token.symbol, decimals: omegaFee.token.decimals }, amount: omegaFee.amount.toString(), precision: omegaFee.side === 'input' ? 'exact' : 'estimate' }
         : { kind: 'omega', label: 'Omega fee', token: tok(i.tokenIn), amount: '0', precision: 'exact' },
@@ -568,6 +596,14 @@ export async function fetchAnyTokenQuote(rc: ReadClient, i: AnyQuoteRequest): Pr
   };
 }
 
+/** OP Stack data fee (+20%) of the Omega swap call for this route (Base). */
+async function omegaSwapDataFee(rc: ReadClient, adapter: `0x${string}`, route: AnyTokenRoute, p: { tIn: `0x${string}`; tOut: `0x${string}`; amountIn: bigint; user: `0x${string}`; payWithEth: boolean; deadline: bigint }): Promise<bigint> {
+  const struct = toUniversalQuoteStruct(route, { user: p.user, recipient: p.user, tokenIn: p.tIn, tokenOut: p.tOut, amountIn: p.amountIn, nonce: randomUniversalNonce(), deadline: p.deadline });
+  const data = encodeFunctionData({ abi: UNIVERSAL_ADAPTER_ABI, functionName: 'swap', args: [struct, '0x'] });
+  const fee = await opStackDataFee(rc, p.user === ZERO_ADDRESS ? adapter : p.user, { to: adapter, data, value: p.payWithEth ? p.amountIn : 0n });
+  return (fee * 12n) / 10n;
+}
+
 /** Display data for the fee token (one of the swap's ends, else a registry token such as WETH or USDG). */
 function feeTokenAsset(feeToken: `0x${string}`, tokenIn: Asset, tokenOut: Asset, weth: `0x${string}`): AnyTokenOmegaFee['token'] {
   const f = feeToken.toLowerCase();
@@ -575,7 +611,7 @@ function feeTokenAsset(feeToken: `0x${string}`, tokenIn: Asset, tokenOut: Asset,
     const addr = a.address === 'native' ? weth.toLowerCase() : String(a.address).toLowerCase();
     if (addr === f) return { address: f as `0x${string}`, symbol: a.address === 'native' ? 'ETH' : a.symbol, decimals: a.decimals };
   }
-  const reg = KNOWN_BY_ADDRESS.get(f);
+  const reg = knownToken(tokenIn.chainId, f);
   return { address: f as `0x${string}`, symbol: reg?.symbol ?? shortAddress(f), decimals: reg?.decimals ?? 18 };
 }
 

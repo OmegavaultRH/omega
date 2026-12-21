@@ -12,13 +12,14 @@ the Railway project `omega`, from `railway list` or the dashboard).
 | `settlement` | **cron**, hourly (`17 * * * *`), runs and exits | `settlement/` | `/data` (its own index) | none |
 | `monitoring` | always on, **internal** (private network only) | `monitoring/` | `/data` (its own index + incidents) | **none, never** |
 | `relayer` | web, always on | `relayer/` | `/data` (replay store) | `relay.omegavault.tech` |
+| `relayer-base` | web, always on: the Base (8453) relay + ASP, not created yet | `relayer/` (same build) | `/data` | `relay-base.omegavault.tech` |
 
 Railway volumes belong to one service, so `settlement` and `monitoring` each keep their own index of the chain on
 their own volume. That is deliberate: settlement recomputes every reward root from data the API did not produce and
 compares it with `/v1/epochs` (`SETTLEMENT_API_URL`), and monitoring can watch through a different RPC provider.
 
 Env templates (placeholders only): `env/api.env.example`, `env/settlement.env.example`, `env/monitoring.env.example`,
-`env/relayer.env.example`.
+`env/relayer.env.example`, `env/relayer-base.env.example`.
 
 ## How an upload is built
 
@@ -251,6 +252,50 @@ incoming webhooks both work). For a second channel, any free uptime checker can 
 
 > Always pass `-p "$RAILWAY_PROJECT_ID" -e production` (project `omega`). The staged directory is not
 > linked, and without `-p` the CLI creates a brand-new project (happened once on 2026-12-15; that project was deleted).
+
+## Relayer on Base (`relayer-base`, relay-base.omegavault.tech)
+
+**Status: not created yet (founder action).** The relay runs one chain per instance, so Base (8453) gets its own
+Railway service, `relayer-base`, built from the same `relayer/` definition (`stage.sh relayer`: the same Dockerfile,
+`start.sh` and `railway.json`, one replica). `start.sh` picks `contracts/deployments/8453/privacy.json` from
+`RELAYER_CHAIN_ID=8453` (staged by `stage.sh`); its `transactions` give the ASP's first block (73,155,731). Variables:
+`env/relayer-base.env.example` (differences from Robinhood Chain marked "Base:"). Accounts: the same founder accounts,
+funded **on Base**: the relay signer `0xd1dB…2964` (processor and fee recipient) and the privacy operator
+`0x8768…49Cc` (the Base pools' immutable `ASP_POSTMAN`). Design and gas numbers: `docs/multichain/base-vaults-privacy.md`.
+
+```sh
+P="-p $RAILWAY_PROJECT_ID -e production"
+railway add --service relayer-base $P
+railway service link relayer-base $P
+railway volume add --mount-path /data $P
+railway variable set --service relayer-base --skip-deploys $P \
+  RELAYER_MODE=live RELAYER_CHAIN_ID=8453 \
+  RELAYER_PROCESSOR=0xd1dB3Eef813b4D7C6c901C8CB7eBe4B0D5ba2964 RELAYER_FEE_RECIPIENT=0xd1dB3Eef813b4D7C6c901C8CB7eBe4B0D5ba2964 \
+  'RELAYER_MIN_FEES={"privacyPoolEth":"30000000000000","privacyPoolUsdc":"100000"}' \
+  RELAYER_FEE_CONFIG=0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2 RELAYER_ETH_USD_PRICE=5000 \
+  RELAYER_PUBLIC_JOBS=true RELAYER_CORS_ORIGINS=https://app.omegavault.tech RELAYER_CLIENT_IP_HEADER=x-real-ip \
+  RELAYER_FEE_MARGIN_PCT=120 RELAYER_ACTION_FEE_PCT=300 RELAYER_QUOTE_GAS_WITHDRAW=600000 RELAYER_QUOTE_GAS_ACTION=1500000 \
+  RELAYER_PUBLIC_JOB_RATE_LIMIT_PER_MIN=6 RELAYER_RATE_LIMIT_PER_MIN=30 RELAYER_ACTION_RATE_LIMIT_PER_MIN=10 \
+  RELAYER_MAX_GAS_PER_TX=12000000 RELAYER_MAX_GAS_PRICE_WEI=1000000000 RELAYER_MAX_SPEND_PER_HOUR_WEI=5000000000000000 \
+  RELAYER_RECEIPT_TIMEOUT_MS=60000 RELAYER_MIN_ACTION_DEADLINE_S=120 RELAYER_MAX_REVERTS_PER_HOUR=2 RELAYER_RECONCILE_S=30 \
+  RELAYER_BALANCE_WARN_WEI=2000000000000000 RELAYER_BALANCE_MIN_WEI=200000000000000 RELAYER_BALANCE_POLL_S=60 \
+  RELAYER_ASP=true RELAYER_ASP_DELAY_S=300 RELAYER_ASP_CONFIRMATIONS=5 RELAYER_ASP_LOG_RANGE=10000 \
+  RELAYER_ASP_POLL_S=15 RELAYER_ASP_PUBLISH_INTERVAL_S=60
+# the founder, from their own machine (keys and the keyed Base RPC are secrets):
+pbpaste | railway variable set --service relayer-base --stdin RELAYER_SIGNER_KEY $P   # key of 0xd1dB…2964
+pbpaste | railway variable set --service relayer-base --stdin RELAYER_ASP_KEY $P      # key of 0x8768…49Cc
+pbpaste | railway variable set --service relayer-base --stdin RELAYER_RPC_URL $P      # keyed Base RPC (getLogs)
+pbcopy < /dev/null
+D=$(infra/railway/stage.sh relayer) && railway up "$D" --path-as-root --service relayer-base --detach -m "relayer base" $P
+railway domain relay-base.omegavault.tech --service relayer-base $P   # DNS: CNAME relay-base → the domain it prints
+curl -s https://relay-base.omegavault.tech/v1/health                   # mode live, chainId 8453, balances ok, asp pools
+```
+
+Then, on Vercel (project of `app.omegavault.tech`), set `VITE_PRIVACY_RELAYER_URL_8453=https://relay-base.omegavault.tech`
+and redeploy the web app: that one variable turns the Base privacy capability cells `live` in the production build
+(the host header already allows the origin). Run the client-IP edge test above against `relay-base.omegavault.tech`
+first, as for `relay`. Extra refusal on Base: `gas_cap_above_chain_limit` (`RELAYER_MAX_GAS_PER_TX` above Base's
+16,777,216 per-transaction limit).
 
 ## Ceremony (not needed: do not create this service)
 

@@ -1,5 +1,5 @@
 /**
- * Routing for ANY token on Robinhood Chain (4663): pool discovery (Uniswap v3 factory + v4 StateView), recent-pool
+ * Routing for ANY token on Robinhood Chain (4663) and Base (8453, Uniswap only, no Pons): pool discovery (Uniswap v3 factory + v4 StateView), recent-pool
  * listing (factory / PoolManager logs), and best-route quoting (QuoterV2 multi-hop + v4 Quoter) shaped for the
  * OmegaUniversalSwapAdapter's fee rule (fee always in a fee asset: input, else output, else a fee-asset middle).
  * Everything is read-only eth_call / eth_getLogs.
@@ -28,9 +28,23 @@ import {
 } from './universalSwap.ts';
 
 export const USDG_4663 = '0x5fc5360d0400a0fd4f2af552add042d716f1d168' as const;
-/** Fee assets the deployment config lists (deploy/mainnet.config.template.json economics.erc20FeeAssets + WETH). */
-export const DEFAULT_FEE_ASSETS: Readonly<Record<number, readonly Address[]>> = { 4663: [UNISWAP_V3_DEPLOYMENTS[4663]!.weth, USDG_4663] };
-export const DEFAULT_STABLE_ASSETS: Readonly<Record<number, readonly Address[]>> = { 4663: [USDG_4663] };
+/** Circle's native USDC on Base (symbol USDC, 6 decimals read on chain 2026-12-21). */
+export const USDC_8453 = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' as const;
+/**
+ * Fee assets the deployment config lists: 4663 deploy/mainnet.config.template.json economics.erc20FeeAssets + WETH;
+ * 8453 deploy/base.config.json (DeployOmegaBase lists ETH, WETH and swapRouter.stableAssets = USDC as fee assets).
+ */
+export const DEFAULT_FEE_ASSETS: Readonly<Record<number, readonly Address[]>> = { 4663: [UNISWAP_V3_DEPLOYMENTS[4663]!.weth, USDG_4663], 8453: [UNISWAP_V3_DEPLOYMENTS[8453]!.weth, USDC_8453] };
+export const DEFAULT_STABLE_ASSETS: Readonly<Record<number, readonly Address[]>> = { 4663: [USDG_4663], 8453: [USDC_8453] };
+
+/** Display symbol of a fee asset ("WETH", "USDG", "USDC"); a short address for anything else. */
+export function feeAssetSymbol(chainId: number, a: Address): string {
+  const x = lc(a);
+  if (x === lc(UNISWAP_V3_DEPLOYMENTS[chainId]?.weth ?? ZERO_ADDR)) return 'WETH';
+  if (x === USDG_4663 && chainId === 4663) return 'USDG';
+  if (x === USDC_8453 && chainId === 8453) return 'USDC';
+  return `${x.slice(0, 6)}…${x.slice(-4)}`;
+}
 
 const STATE_VIEW_ABI = parseAbi([
   'function getSlot0(bytes32 poolId) view returns (uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)',
@@ -511,7 +525,7 @@ export async function quoteAnyTokenRoute(rc: ReadClient, req: AnyTokenQuoteReque
       const [h0, h1] = await Promise.all([directOptions(rc, x, b, blockNumber), directOptions(rc, b, y, blockNumber)]);
       const f0 = h0.filter((o): o is Extract<LegOption, { kind: 'v3' }> => o.kind === 'v3');
       const f1 = h1.filter((o): o is Extract<LegOption, { kind: 'v3' }> => o.kind === 'v3');
-      const combos = f0.flatMap((a) => f1.map((c) => ({ kind: 'v3' as const, tokens: [x, b, y], fees: [a.fees[0]!, c.fees[0]!], label: `Uniswap v3 via ${b === lc(UNISWAP_V3_DEPLOYMENTS[chainId]!.weth) ? 'WETH' : 'USDG'}` })));
+      const combos = f0.flatMap((a) => f1.map((c) => ({ kind: 'v3' as const, tokens: [x, b, y], fees: [a.fees[0]!, c.fees[0]!], label: `Uniswap v3 via ${feeAssetSymbol(chainId, b)}` })));
       tried.n += combos.length;
       const qs = await Promise.all(combos.map(async (o) => ({ o, out: await quoteLeg(rc, o, inAmt, blockNumber) })));
       for (const q of qs) if (q.out) cands.push({ legs: [q.o], out: net(q.out), side: endSide.side, feeToken: endSide.feeToken, feeAmount: fa(q.out) });

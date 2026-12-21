@@ -22,9 +22,11 @@
 //   node script/deploy/plan.mjs --xchain --config deploy/xchain.config.json --deployer 0x... (--core-deployment <file>
 //        | --simulate-core deploy/mainnet.config.json --core-deployer 0x...)   cross-chain ADD-ON plan (plan-xchain.mjs)
 //   node script/deploy/plan.mjs --privacy --config deploy/privacy.config.json --deployer 0x... --core-deployment <file>
-//        privacy ADD-ON plan (plan-privacy.mjs)
+//        [--live-rpc <real chain rpc>]   privacy ADD-ON plan (plan-privacy.mjs); --live-rpc when --rpc is a local fork
 //   node script/deploy/plan.mjs --vaultfactory --config deploy/vaultfactory.config.json --deployer 0x... --core-deployment <file>
 //                                                        second vault factory ADD-ON plan (plan-vaultfactory.mjs)
+//   node script/deploy/plan.mjs --agentwallet --config deploy/agentwallet.4663.config.json --deployer 0x... [--rpc <url>]
+//                                                        agent wallet factory ADD-ON plan (plan-agentwallet.mjs; 4663 or 8453)
 //   node script/deploy/plan.mjs --relayfee --config deploy/relayfee.config.json --deployer 0x... --core-deployment <file>
 //                                                        Relay fee wrapper ADD-ON plan (plan-relayfee.mjs)
 //   node script/deploy/plan.mjs --swaprouter --config deploy/swaprouter.config.json --deployer 0x... --core-deployment <file>
@@ -33,6 +35,9 @@
 //                                                        $LOCK buyback + burn ADD-ON plan (plan-economics.mjs)
 //   node script/deploy/plan.mjs --rewards --config deploy/rewards.config.json --deployer 0x... --core-deployment <file>
 //                                                        HoodLock eligibility ADD-ON plan (plan-economics.mjs)
+//   node script/deploy/plan.mjs --base --config deploy/base.config.json --deployer 0x... --core-deployment deployments/4663/omega.json --rpc <Base rpc>
+//   node script/deploy/plan.mjs --remote --config deploy/<chain>.config.json --deployer 0x... --core-deployment deployments/4663/omega.json --rpc <chain rpc>
+//                                                        Omega on another chain (Base / Arbitrum One / OP Mainnet / Ethereum, plan-remote.mjs)
 //
 // Writes no file outside --out and a temporary directory under deployments/ (removed at exit). The scripts' own
 // broadcast/ and cache/ records go to a temporary directory too (FOUNDRY_BROADCAST / FOUNDRY_CACHE_PATH), so a real
@@ -697,7 +702,7 @@ if (flag('--privacy')) {
   const pcfg = opt('--config');
   if (!pcfg || !opt('--deployer')) die('usage: plan.mjs --privacy --config <privacy.config.json> --deployer <address> --core-deployment <file> [--out plan.json]');
   const plan = await generatePrivacy(
-    { config: pcfg, deployer: opt('--deployer'), rpc: rpcUrl, forkBlock: opt('--fork-block') ? Number(opt('--fork-block')) : undefined, coreDeployment: opt('--core-deployment') },
+    { config: pcfg, deployer: opt('--deployer'), rpc: rpcUrl, liveRpc: opt('--live-rpc'), forkBlock: opt('--fork-block') ? Number(opt('--fork-block')) : undefined, coreDeployment: opt('--core-deployment') },
     { CONTRACTS, SCRIPTS, TIME_SHIFT, Fork, rpc, log, sha256, lc, isAddr, codeOf, broadcastPhase, verifyReads, matchArtifact, codeEntry, mergeReads, safeActionsFrom, buildLabels, treeHash, forgeEnv, run, FORGE },
   );
   const out = path.resolve(opt('--out') ?? path.join(CONTRACTS, 'deployments/plans', `plan-privacy-${plan.chainId}-${plan.deployer.slice(0, 10)}-${plan.startNonce}.json`));
@@ -774,6 +779,46 @@ if (flag('--ethereum')) {
   process.exit(0);
 }
 
+if (flag('--base')) {
+  const { generateBase } = await import('./plan-remote.mjs');
+  const ecfg2 = opt('--config');
+  if (!ecfg2 || !opt('--deployer') || !opt('--core-deployment') || !opt('--rpc')) die('usage: plan.mjs --base --config deploy/base.config.json --deployer <address> --core-deployment deployments/4663/omega.json --rpc https://mainnet.base.org [--out plan.json]');
+  const plan = await generateBase(
+    { config: ecfg2, deployer: opt('--deployer'), rpc: rpcUrl, forkBlock: opt('--fork-block') ? Number(opt('--fork-block')) : undefined, coreDeployment: opt('--core-deployment') },
+    { CONTRACTS, SCRIPTS, TIME_SHIFT, Fork, rpc, log, sha256, lc, isAddr, codeOf, broadcastPhase, verifyReads, matchArtifact, codeEntry, mergeReads, safeActionsFrom, buildLabels, treeHash, forgeEnv, run, FORGE },
+  );
+  const out = path.resolve(opt('--out') ?? path.join(CONTRACTS, 'deployments/plans', `plan-base-${plan.chainId}-${plan.deployer.slice(0, 10)}-${plan.startNonce}.json`));
+  mkdirSync(path.dirname(out), { recursive: true });
+  writeFileSync(out, JSON.stringify(plan, null, 2) + '\n');
+  console.log(`wrote ${out}`);
+  console.log(planFingerprintLine(plan));
+  console.log(`chain ${plan.chainId} · deployer ${plan.deployer} · start nonce ${plan.startNonce}`);
+  console.log(`${plan.totals.steps} steps · ${plan.totals.gasUsedOnFork} gas on the fork · config sha256 ${plan.config.sha256}`);
+  for (const p of plan.phases) console.log(`  phase ${p.id}: ${p.steps.length} steps, ${p.verification ? p.verification.checks.reduce((n, c) => n + c.reads.length, 0) + ' verification reads, ' + p.verification.forkPassed + ' PASS' : 'no verification'}, ${p.safeActions.length} multisig action(s)`);
+  for (const w of plan.warnings) console.log(`WARNING ${w}`);
+  process.exit(0);
+}
+
+if (flag('--remote')) {
+  const { generateRemote } = await import('./plan-remote.mjs');
+  const ecfg2 = opt('--config');
+  if (!ecfg2 || !opt('--deployer') || !opt('--core-deployment') || !opt('--rpc')) die('usage: plan.mjs --remote --config deploy/<chain>.config.json --deployer <address> --core-deployment deployments/4663/omega.json --rpc <chain rpc> [--out plan.json]');
+  const plan = await generateRemote(
+    { config: ecfg2, deployer: opt('--deployer'), rpc: rpcUrl, forkBlock: opt('--fork-block') ? Number(opt('--fork-block')) : undefined, coreDeployment: opt('--core-deployment') },
+    { CONTRACTS, SCRIPTS, TIME_SHIFT, Fork, rpc, log, sha256, lc, isAddr, codeOf, broadcastPhase, verifyReads, matchArtifact, codeEntry, mergeReads, safeActionsFrom, buildLabels, treeHash, forgeEnv, run, FORGE },
+  );
+  const out = path.resolve(opt('--out') ?? path.join(CONTRACTS, 'deployments/plans', `plan-remote-${plan.chainId}-${plan.deployer.slice(0, 10)}-${plan.startNonce}.json`));
+  mkdirSync(path.dirname(out), { recursive: true });
+  writeFileSync(out, JSON.stringify(plan, null, 2) + '\n');
+  console.log(`wrote ${out}`);
+  console.log(planFingerprintLine(plan));
+  console.log(`chain ${plan.chainId} · deployer ${plan.deployer} · start nonce ${plan.startNonce}`);
+  console.log(`${plan.totals.steps} steps · ${plan.totals.gasUsedOnFork} gas on the fork · config sha256 ${plan.config.sha256}`);
+  for (const p of plan.phases) console.log(`  phase ${p.id}: ${p.steps.length} steps, ${p.verification ? p.verification.checks.reduce((n, c) => n + c.reads.length, 0) + ' verification reads, ' + p.verification.forkPassed + ' PASS' : 'no verification'}, ${p.safeActions.length} multisig action(s)`);
+  for (const w of plan.warnings) console.log(`WARNING ${w}`);
+  process.exit(0);
+}
+
 if (flag('--vaultfactory')) {
   const { generateVaultFactory } = await import('./plan-vaultfactory.mjs');
   const vcfg = opt('--config');
@@ -783,6 +828,26 @@ if (flag('--vaultfactory')) {
     { CONTRACTS, SCRIPTS, TIME_SHIFT, Fork, rpc, log, sha256, lc, isAddr, codeOf, broadcastPhase, verifyReads, matchArtifact, codeEntry, mergeReads, safeActionsFrom, buildLabels, treeHash, forgeEnv, run, FORGE },
   );
   const out = path.resolve(opt('--out') ?? path.join(CONTRACTS, 'deployments/plans', `plan-vaultfactory-${plan.chainId}-${plan.deployer.slice(0, 10)}-${plan.startNonce}.json`));
+  mkdirSync(path.dirname(out), { recursive: true });
+  writeFileSync(out, JSON.stringify(plan, null, 2) + '\n');
+  console.log(`wrote ${out}`);
+  console.log(planFingerprintLine(plan));
+  console.log(`chain ${plan.chainId} · deployer ${plan.deployer} · start nonce ${plan.startNonce}`);
+  console.log(`${plan.totals.steps} steps · ${plan.totals.gasUsedOnFork} gas on the fork · config sha256 ${plan.config.sha256}`);
+  for (const p of plan.phases) console.log(`  phase ${p.id}: ${p.steps.length} steps, ${p.verification ? p.verification.checks.reduce((n, c) => n + c.reads.length, 0) + ' verification reads, ' + p.verification.forkPassed + ' PASS' : 'no verification'}, ${p.safeActions.length} multisig action(s)`);
+  for (const w of plan.warnings) console.log(`WARNING ${w}`);
+  process.exit(0);
+}
+
+if (flag('--agentwallet')) {
+  const { generateAgentWallet } = await import('./plan-agentwallet.mjs');
+  const acfg = opt('--config');
+  if (!acfg || !opt('--deployer')) die('usage: plan.mjs --agentwallet --config <agentwallet.<chainId>.config.json> --deployer <address> [--rpc <url>] [--out plan.json]');
+  const plan = await generateAgentWallet(
+    { config: acfg, deployer: opt('--deployer'), rpc: rpcUrl, forkBlock: opt('--fork-block') ? Number(opt('--fork-block')) : undefined },
+    { CONTRACTS, SCRIPTS, TIME_SHIFT, Fork, rpc, log, sha256, lc, isAddr, codeOf, broadcastPhase, verifyReads, matchArtifact, codeEntry, mergeReads, safeActionsFrom, buildLabels, treeHash, forgeEnv, run, FORGE },
+  );
+  const out = path.resolve(opt('--out') ?? path.join(CONTRACTS, 'deployments/plans', `plan-agentwallet-${plan.chainId}-${plan.deployer.slice(0, 10)}-${plan.startNonce}.json`));
   mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(plan, null, 2) + '\n');
   console.log(`wrote ${out}`);

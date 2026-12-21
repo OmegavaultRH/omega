@@ -21,6 +21,9 @@ contracts/broadcast/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+# Base fee keeper local cache (scan cursor, in-flight transactions)
+base-fee-keeper.json
+base-fee-keeper.json.tmp
 
 # local e2e scratch
 apps/web/e2e/.tmp/

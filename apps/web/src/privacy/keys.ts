@@ -12,11 +12,23 @@ const env = (import.meta as { env?: Record<string, string | undefined> }).env ??
 
 /** Build-time pin of manifest.json (lowercase hex sha256), or '' when no keys are published. */
 export const PRIVACY_KEYS_PIN = (env.VITE_PRIVACY_KEYS_SHA256 ?? '').trim().toLowerCase();
+/**
+ * Per-chain manifests: the same key files, one manifest per chain (bound to its chain id), each pinned on its own.
+ * Robinhood Chain (and the local devnet / test forks of it) use manifest.json and VITE_PRIVACY_KEYS_SHA256; Base uses
+ * manifest.8453.json and VITE_PRIVACY_KEYS_SHA256_8453 (apps/web/scripts/privacy-keys.mjs --chain 8453).
+ */
+const CHAIN_KEYS: Readonly<Record<number, { manifest: string; pin: string }>> = {
+  8453: { manifest: 'manifest.8453.json', pin: (env.VITE_PRIVACY_KEYS_SHA256_8453 ?? '').trim().toLowerCase() },
+};
+export function privacyKeysFor(chainId: number): { manifest: string; pin: string } {
+  return CHAIN_KEYS[chainId] ?? { manifest: 'manifest.json', pin: PRIVACY_KEYS_PIN };
+}
 /** Where the files live on this origin. Only a same-origin absolute path is accepted (CSP: connect-src 'self'). */
 export const PRIVACY_KEYS_BASE = normalizeBase(env.VITE_PRIVACY_KEYS_BASE);
 export const IS_PRODUCTION_BUILD = env.MODE === 'production';
 
 /** The shared loader with this build's pin and key path as defaults. */
-export function loadProvingKeys(o: { chainId: number; pin?: string; base?: string; production?: boolean; fetchFn?: typeof fetch }): Promise<ProvingKeys> {
-  return loadShared({ ...o, pin: o.pin ?? PRIVACY_KEYS_PIN, base: o.base ?? PRIVACY_KEYS_BASE });
+export function loadProvingKeys(o: { chainId: number; pin?: string; base?: string; manifest?: string; production?: boolean; fetchFn?: typeof fetch }): Promise<ProvingKeys> {
+  const k = privacyKeysFor(o.chainId);
+  return loadShared({ ...o, pin: o.pin ?? k.pin, base: o.base ?? PRIVACY_KEYS_BASE, manifest: o.manifest ?? k.manifest });
 }

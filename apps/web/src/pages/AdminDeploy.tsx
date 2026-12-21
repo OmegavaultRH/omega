@@ -64,6 +64,7 @@ import {
   type Finality,
   type Progress,
   type Rpc,
+  deployChainName,
 } from '../flows/deploy.ts';
 
 function download(text: string, name: string) {
@@ -101,14 +102,19 @@ function AddrName({ l }: { l: LabeledAddress }) {
   );
 }
 
+/** Chains other than Robinhood Chain a deploy plan may target (each checked against its own chain id). */
+const REMOTE_PLAN_CHAINS: readonly number[] = [1, 8453, 42161, 10];
+
 export default function AdminDeploy() {
   const [plan, setPlan] = useState<DeployPlan | null>(null);
   const [problems, setProblems] = useState<PlanProblem[] | null>(null);
   const [source, setSource] = useState<string>('');
 
   const accept = useCallback((raw: unknown, from: string) => {
-    // Robinhood Chain plans, and the Ethereum fee-contract plan (plan.mjs --ethereum, chain 1).
-    const target = (raw as { chainId?: unknown } | null)?.chainId === 1 ? 1 : undefined;
+    // Robinhood Chain plans, the Ethereum plans (plan.mjs --ethereum / --remote, chain 1), the Base plan (plan.mjs
+    // --base, chain 8453) and the next networks' plans (plan.mjs --remote: Arbitrum One 42161, OP Mainnet 10).
+    const cid = (raw as { chainId?: unknown } | null)?.chainId;
+    const target = typeof cid === 'number' && REMOTE_PLAN_CHAINS.includes(cid) ? cid : undefined;
     const v = validatePlan(raw, target ? { chainId: target } : {});
     setSource(from);
     if (v.ok) {
@@ -278,6 +284,17 @@ function PlanView({ plan, source }: { plan: DeployPlan; source: string }) {
     [plan, total, stop, setProgress, refresh],
   );
 
+  // A stop on a step that was sent can be checked again from the chain (for example after an incomplete receipt).
+  // Nothing is sent: the same strict checks run on the mined transaction, and any difference stops the page again.
+  const stoppedStep = progress.stopped ? steps.find((x) => x.index === progress.stopped!.step) : undefined;
+  const stoppedHash = progress.stopped ? progress.steps[progress.stopped.step]?.hash : undefined;
+  const recheckable = !!(stoppedStep && stoppedHash && stoppedStep.index === done && chain && chain.chainId === plan.chainId && sameAddress(chain.account, plan.deployer));
+  const recheck = useCallback(() => {
+    if (!stoppedStep || !stoppedHash) return;
+    setProgress((p) => ({ ...p, stopped: null, steps: { ...p.steps, [stoppedStep.index]: { ...p.steps[stoppedStep.index], status: 'sent', error: undefined, at: Date.now() } } }));
+    void finishSent(stoppedStep, stoppedHash);
+  }, [stoppedStep, stoppedHash, setProgress, finishSent]);
+
   // Resume after a reload: wait for a sent step; settle a step whose wallet prompt was open when the page closed.
   const resumed = useRef(false);
   useEffect(() => {
@@ -423,10 +440,10 @@ function PlanView({ plan, source }: { plan: DeployPlan; source: string }) {
             {chain && chain.chainId !== plan.chainId ? (
               <>
                 <Button variant="ink" data-testid="switch-chain" onClick={() => void walletController().switchNetwork(plan.chainId).then(() => refresh(), (e) => setNotice(`Switch refused: ${errText(e)}`))}>
-                  Switch wallet to {plan.chainId === 1 ? 'Ethereum' : 'Robinhood Chain'}
+                  Switch wallet to {deployChainName(plan.chainId)}
                 </Button>
                 <Button variant="outline" data-testid="add-chain" onClick={() => void walletController().addNetwork(plan.chainId).then(() => refresh(), (e) => setNotice(`Add refused: ${errText(e)}`))}>
-                  Add {plan.chainId === 1 ? 'Ethereum' : 'Robinhood Chain'} to wallet
+                  Add {deployChainName(plan.chainId)} to wallet
                 </Button>
               </>
             ) : null}
@@ -441,6 +458,14 @@ function PlanView({ plan, source }: { plan: DeployPlan; source: string }) {
           {progress.stopped ? (
             <div role="alert" className="w-note w-note--warn w-dep-danger" data-testid="stop-reason">
               <strong>Stopped at step {progress.stopped.step + 1}. Do not continue with this plan.</strong> {progress.stopped.reason}
+              {recheckable ? (
+                <div className="w-row" style={{ marginTop: 8 }}>
+                  <button type="button" className="w-btn" data-testid="recheck-step" disabled={!!busy} onClick={recheck}>
+                    Check step {progress.stopped.step + 1} again
+                  </button>
+                  <span className="om-micro">Reads the sent transaction from the chain and runs every check again. Nothing is sent.</span>
+                </div>
+              ) : null}
             </div>
           ) : null}
           {notice ? (
@@ -496,7 +521,7 @@ function Summary({ plan, source, gasPrice, totalGas }: { plan: DeployPlan; sourc
             · cost about <strong data-testid="summary-cost">{fmtEth(totalGas * gasPrice)} ETH</strong> at today’s gas price
           </>
         ) : (
-          ` · connect your wallet on ${plan.chainId === 1 ? 'Ethereum' : 'Robinhood Chain'} to see the cost`
+          ` · connect your wallet on ${deployChainName(plan.chainId)} to see the cost`
         )}
         .
       </p>

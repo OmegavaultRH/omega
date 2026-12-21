@@ -1,31 +1,68 @@
 /**
  * Multichain wallet view (docs/multichain): which networks this build offers, the network filter, and ETH balances per
- * network with one honest total. Base is read-only here; see @omega/domain networks.ts for what each network offers.
+ * network with one honest total. See @omega/domain networks.ts for what each network offers.
  */
-import { offeredNetworks, networkByChainId, type NetworkInfo } from '@omega/domain';
-import type { ReadClient } from '@omega/chain';
+import { ARBITRUM, BASE, ETHEREUM, OPTIMISM, capabilityCell, cellUsable, offeredNetworks, networkByChainId, withBuildConditions, type Capability, type CapabilityCell, type NetworkInfo } from '@omega/domain';
+import { omegaDeployment, privacyPoolKeys, type ReadClient } from '@omega/chain';
+import { BASE_PRIVACY_RELAYER_URL } from '../privacy/config.ts';
 
-/** Production shows only reviewed and live networks; local, dev and e2e builds also show `local` cells (Base). */
+/** Production shows only reviewed and live networks (Robinhood Chain and Base); local, dev and e2e builds also show `local` cells. */
 export const BUILD: 'production' | 'local' = import.meta.env.MODE === 'production' ? 'production' : 'local';
 
-export const NETWORK_VIEWS = ['robinhood', 'base', 'all'] as const;
+/**
+ * A web capability cell as THIS build offers it: Base privacy cells are `local` in the registry and become `live` when
+ * the build has a Base relayer URL (VITE_PRIVACY_RELAYER_URL_8453), so a production build shows Base privacy pools
+ * exactly when the founder has configured the Base relayer (docs/multichain/base-vaults-privacy.md).
+ */
+export function webCell(network: NetworkInfo, op: Capability, baseRelayer: string | null = BASE_PRIVACY_RELAYER_URL): CapabilityCell {
+  return withBuildConditions(capabilityCell('web', network, op), { base_privacy_relayer: !!baseRelayer });
+}
+
+/** Base privacy pools are offered in this build: the cell is usable and the privacy add-on is in the Base deployments file. */
+export function basePrivacyOffered(build: 'production' | 'local' = BUILD, baseRelayer: string | null = BASE_PRIVACY_RELAYER_URL): boolean {
+  return cellUsable(webCell(BASE, 'private_spend', baseRelayer), build) && !!omegaDeployment(BASE.chainId, 'privacyPoolRegistry') && privacyPoolKeys(BASE.chainId).some((k) => !!omegaDeployment(BASE.chainId, k));
+}
+
+export const NETWORK_VIEWS = ['robinhood', 'base', 'arbitrum', 'optimism', 'ethereum', 'all'] as const;
 export type NetworkView = (typeof NETWORK_VIEWS)[number];
+/** A view of exactly one network other than Robinhood Chain. */
+export type RemoteView = Exclude<NetworkView, 'robinhood' | 'all'>;
+
+/** The network behind each single-network view (Robinhood Chain is the environment's chain, not listed here). */
+export const VIEW_NETWORK: Readonly<Record<RemoteView, NetworkInfo>> = { base: BASE, arbitrum: ARBITRUM, optimism: OPTIMISM, ethereum: ETHEREUM };
+
+export function isRemoteView(v: NetworkView): v is RemoteView {
+  return v !== 'robinhood' && v !== 'all';
+}
 
 export function webNetworks(build: 'production' | 'local' = BUILD): readonly NetworkInfo[] {
   return offeredNetworks('web', build);
 }
 
+/** Single-network views this build offers besides Robinhood Chain, in display order (production: Base only). */
+export function remoteViews(build: 'production' | 'local' = BUILD): RemoteView[] {
+  const offered = new Set(webNetworks(build).map((n) => n.id));
+  return (Object.keys(VIEW_NETWORK) as RemoteView[]).filter((v) => offered.has(VIEW_NETWORK[v].id));
+}
+
+/** The view switch of this build: Robinhood Chain, each offered network, then all of them. */
+export function offeredViews(build: 'production' | 'local' = BUILD): NetworkView[] {
+  return ['robinhood', ...remoteViews(build), 'all'];
+}
+
 /** The view to use: a saved choice the build no longer offers falls back to Robinhood Chain. */
 export function effectiveView(saved: NetworkView, build: 'production' | 'local' = BUILD): NetworkView {
   if (saved === 'robinhood') return saved;
-  return webNetworks(build).some((n) => !n.home) ? saved : 'robinhood';
+  const remote = remoteViews(build);
+  if (saved === 'all') return remote.length ? saved : 'robinhood';
+  return remote.includes(saved) ? saved : 'robinhood';
 }
 
 /** Chain ids a view reads. Robinhood is always the environment's chain (mainnet, testnet or local devnet). */
-export function viewChainIds(view: NetworkView, homeChainId: number): number[] {
+export function viewChainIds(view: NetworkView, homeChainId: number, build: 'production' | 'local' = BUILD): number[] {
   if (view === 'robinhood') return [homeChainId];
-  if (view === 'base') return [8453];
-  return [homeChainId, 8453];
+  if (view === 'all') return [homeChainId, ...remoteViews(build).map((v) => VIEW_NETWORK[v].chainId)];
+  return [VIEW_NETWORK[view].chainId];
 }
 
 export interface NativeBalance {

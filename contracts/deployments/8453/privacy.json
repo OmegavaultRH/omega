@@ -1,0 +1,165 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 8453,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "planHash": "0x7e1331131ba613adc5ed9144652d705d1d6993062ee89a99e4c11b98b4d18bf3",
+  "configSha256": "0x07fe50bc7aebcca4c8c6e869d2fb541381512381f24295fce8acede8af0d78c7",
+  "deployedAt": "2026-12-21T02:54:01.160Z",
+  "contracts": {
+    "poseidon1": "0xf6D4c72ad6180372Ba19618fEa56b7a6dd87610A",
+    "poseidon2": "0x5De5C3e88e4F051E6F180090F71cbF3f76d49268",
+    "poseidon3": "0x66Dd3a0598760f1D0f687bc1b17ca4Af9c505A01",
+    "privacyPoolEth": "0xeB7C498f1b1DF34fd7E0d5cefa47442612218F1f",
+    "privacyPoolFactory": "0x101a23c2100045D9620EAc41dfA56275Ed674F71",
+    "privacyPoolRegistry": "0x852e5B7A6B9dabF509FF4cAc065C75aBa6a59a34",
+    "privacyPoolUsdc": "0x1333A775591E4b967c72f056399BaA33850d2b50",
+    "quantumPoolEth": "0x4ca8791EF5CD20e4098b9a5e6CDD0Ba0d575E93B",
+    "quantumPoolFactory": "0x256FaaE314456b217C59bD0087E3434D7B044679",
+    "quantumPoolUsdc": "0x0B03aaF43509f5095880CF64A8488595d395587f",
+    "ragequitVerifier": "0x16cF8e2228a711B666BD7D82070cB2B9C6EA2076",
+    "shieldedBatchSwap": "0x59eCFcab40bC9D49F619A66d876e7e1A67046d33",
+    "shieldedBridgeAdapter": "0x0000000000000000000000000000000000000000",
+    "shieldedSendAdapter": "0xdD17F1512e0613557eC0df630fC0ecFc8C747250",
+    "shieldedSwapAdapter": "0x1084728D6140497806184Bc066724d56FA84f433",
+    "withdrawPQVerifier": "0x7F9886a33174c28678Ada1AAc27CB648c80aa331",
+    "withdrawVerifier": "0x51Fa24fa41d02C2d8E275a6C419953317CCF7a1E"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 35,
+      "hash": "0x5e2eb999d74395f31b29bf64b0b48e248e5a5b9e6ffdb9945b51bc8433297d16",
+      "block": 73155731,
+      "label": "Create the privacy withdrawal proof checker contract (WithdrawVerifier)",
+      "contractAddress": "0x51Fa24fa41d02C2d8E275a6C419953317CCF7a1E"
+    },
+    {
+      "step": 2,
+      "nonce": 36,
+      "hash": "0x6b9de062d2b8201e14807074657e7a1e0689032dbfc97dbdd39a462f59147fcb",
+      "block": 73155762,
+      "label": "Create the quantum-bound withdrawal proof checker contract (WithdrawPQVerifier)",
+      "contractAddress": "0x7F9886a33174c28678Ada1AAc27CB648c80aa331"
+    },
+    {
+      "step": 3,
+      "nonce": 37,
+      "hash": "0xad53bec3bfd5b5d49c909a1fcadfc0a9c3e7b2f8edc1e5082f97b86663fd3977",
+      "block": 73155799,
+      "label": "Create the privacy emergency-exit proof checker contract (RagequitVerifier)",
+      "contractAddress": "0x16cF8e2228a711B666BD7D82070cB2B9C6EA2076"
+    },
+    {
+      "step": 4,
+      "nonce": 38,
+      "hash": "0x57f2de37dc1237e0b7261b32fa6116775a8d4b5e7294d176df67ccb7314472c2",
+      "block": 73155835,
+      "label": "Create a helper contract (raw bytecode)",
+      "contractAddress": "0xf6D4c72ad6180372Ba19618fEa56b7a6dd87610A"
+    },
+    {
+      "step": 5,
+      "nonce": 39,
+      "hash": "0x2a3d3261ef09526662d38601a953c803a6beaba1505b54edcdeab161da48a113",
+      "block": 73155868,
+      "label": "Create a helper contract (raw bytecode)",
+      "contractAddress": "0x5De5C3e88e4F051E6F180090F71cbF3f76d49268"
+    },
+    {
+      "step": 6,
+      "nonce": 40,
+      "hash": "0x026f8371935cb6f005b566d45d40c37572fdb980fd94d57bc61c7607fa7afd83",
+      "block": 73155907,
+      "label": "Create a helper contract (raw bytecode)",
+      "contractAddress": "0x66Dd3a0598760f1D0f687bc1b17ca4Af9c505A01"
+    },
+    {
+      "step": 7,
+      "nonce": 41,
+      "hash": "0x1314337c693c055580fecd088b91a07332faa541a8adf8c5c23384abab6682dd",
+      "block": 73155942,
+      "label": "Create the privacy pool registry contract (PrivacyPoolRegistry)",
+      "contractAddress": "0x852e5B7A6B9dabF509FF4cAc065C75aBa6a59a34"
+    },
+    {
+      "step": 8,
+      "nonce": 42,
+      "hash": "0x1c74912d9f92f8231fd31958e92da609db952b641e519c9da3b0ac79ae1ac0b9",
+      "block": 73155978,
+      "label": "Call setAssetPolicy on the privacy pool registry",
+      "contractAddress": null
+    },
+    {
+      "step": 9,
+      "nonce": 43,
+      "hash": "0x2994042caf3acea2a4247a43c028f57258a299218916f9c5bf69300823f28570",
+      "block": 73156025,
+      "label": "Call setAssetPolicy on the privacy pool registry",
+      "contractAddress": null
+    },
+    {
+      "step": 10,
+      "nonce": 44,
+      "hash": "0xbf05a19058a7c09f915a8ce0c95a2c66751107a69b97c35a191d4cf6fb23fc80",
+      "block": 73156064,
+      "label": "Call createPool on the privacy pool registry",
+      "contractAddress": null
+    },
+    {
+      "step": 11,
+      "nonce": 45,
+      "hash": "0x5ce1022671806b37f65f1088af0f2e6e686d6226b9cc222196abd5bb08515517",
+      "block": 73156099,
+      "label": "Call createPool on the privacy pool registry",
+      "contractAddress": null
+    },
+    {
+      "step": 12,
+      "nonce": 46,
+      "hash": "0x29bebceefa08cfde6450dab3be68e099991e94733ce92f586f90628157077ef8",
+      "block": 73156139,
+      "label": "Call createQuantumAuthPool on the privacy pool registry",
+      "contractAddress": null
+    },
+    {
+      "step": 13,
+      "nonce": 47,
+      "hash": "0xb5fa9a50beb1e8d5e24208bd7a18f6e3ee1f1bacdef930804050ebf3951ea70d",
+      "block": 73156171,
+      "label": "Call createQuantumAuthPool on the privacy pool registry",
+      "contractAddress": null
+    },
+    {
+      "step": 14,
+      "nonce": 48,
+      "hash": "0x208db74d57b91e489c2a651145f8a34704bd1c9e4c4f75dae87795f70afb1ef8",
+      "block": 73156201,
+      "label": "Create the private swap adapter contract (ShieldedSwapAdapter)",
+      "contractAddress": "0x1084728D6140497806184Bc066724d56FA84f433"
+    },
+    {
+      "step": 15,
+      "nonce": 49,
+      "hash": "0xf983e4833eaf0538258c55a42a253dbd99b6bbc185ab3c2ca1415a54ae7d245e",
+      "block": 73156244,
+      "label": "Create the private send adapter contract (ShieldedSendAdapter)",
+      "contractAddress": "0xdD17F1512e0613557eC0df630fC0ecFc8C747250"
+    },
+    {
+      "step": 16,
+      "nonce": 50,
+      "hash": "0x0ca80c644ede17c3a81ba63a95c1fb81b971c95d62b39335ea2d84febc24a200",
+      "block": 73156288,
+      "label": "Create the private batch swap contract (ShieldedBatchSwap)",
+      "contractAddress": "0x59eCFcab40bC9D49F619A66d876e7e1A67046d33"
+    },
+    {
+      "step": 17,
+      "nonce": 51,
+      "hash": "0x4c4c28064cc3c43c0872d5ddccae039710867864cd88214efc48c63992753703",
+      "block": 73156324,
+      "label": "Call transferAdmin on the privacy pool registry",
+      "contractAddress": null
+    }
+  ]
+}

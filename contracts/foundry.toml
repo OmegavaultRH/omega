@@ -21,3 +21,4 @@ fail_on_revert = false
 [rpc_endpoints]
 rh_mainnet = "https://rpc.mainnet.chain.robinhood.com"
 rh_testnet = "https://rpc.testnet.chain.robinhood.com"
+base_mainnet = "https://mainnet.base.org"

@@ -1,10 +1,13 @@
 import { spawn } from 'node:child_process';
 // Multichain Milestone A walkthrough (docs/multichain/milestone-a.md), in real Chromium against the devnet build.
-// Both networks are SYNTHETIC fixtures served by page routes: Robinhood Chain (4663) and Base (8453). Nothing reaches a
+// Every network is a SYNTHETIC fixture served by page routes: Robinhood Chain (4663), Base (8453) and, in this local build, the next networks (42161, 10, 1). Nothing reaches a
 // public RPC, nothing is signed, and any send method is aborted and fails the test.
 
-const RH_RPC = 'https://rpc.mainnet.chain.robinhood.com';
+export const RH_RPC = 'https://rpc.mainnet.chain.robinhood.com';
 const BASE_RPC = 'https://mainnet.base.org';
+/** The next networks (docs/multichain/next-chains.md): offered read-only in local and e2e builds, so the "All networks"
+ * view reads them too. Served as empty fixtures so nothing reaches their public RPCs. */
+const NEXT_RPCS = [['https://arb1.arbitrum.io', 42161], ['https://mainnet.optimism.io', 10], ['https://ethereum-rpc.publicnode.com', 1]];
 const ETH = 10n ** 18n;
 const hex = (n) => `0x${BigInt(n).toString(16)}`;
 const ORACLE = '0x420000000000000000000000000000000000000f';
@@ -52,7 +55,7 @@ function fixtureChain(chainId, state) {
   };
 }
 
-async function serve(c, url, chainId, state) {
+export async function serve(c, url, chainId, state) {
   await c.route(`${url}/**`, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' } });
     if (chainId === 8453 && state.baseDown) return route.abort('internetdisconnected');
@@ -79,6 +82,7 @@ export function multichainTests({ ctx, connect, expect, BASE, USER, SHOTS, noSho
       const { c, page, errors } = await ctx(browser, { wallet: { account: USER, chainId: '0x1237', mode: 'reject' }, reducedMotion: true });
       await serve(c, RH_RPC, 4663, state);
       await serve(c, BASE_RPC, 8453, state);
+      for (const [url, id] of NEXT_RPCS) await serve(c, url, id, state);
 
       // Robinhood regression: the default view reads Robinhood Chain only and makes no request to Base.
       await page.goto(`${BASE}/`);
@@ -146,18 +150,19 @@ export function multichainTests({ ctx, connect, expect, BASE, USER, SHOTS, noSho
       await page.locator('[data-testid="network-total"][data-complete="true"]').waitFor({ timeout: 20_000 });
       expect((await page.getByTestId('network-total').innerText()).includes('2.500000'), 'total reconciled after the RPC is back');
 
-      // E. A protected feature on Base: explained, with where it is available; no public fallback is offered.
+      // E. Vaults on Base: the Base vault page names the staged factory and the two-step activation; nothing from
+      //    Robinhood Chain shows there.
       await page.getByTestId('network-switch').getByRole('button', { name: 'Base' }).click();
       await page.goto(`${BASE}/vaults`);
-      await page.getByTestId('vaults-not-on-base').waitFor();
-      const why = await page.getByTestId('vaults-not-on-base').innerText();
-      expect(/Robinhood Chain only/.test(why), `explains where vaults are: ${why}`);
-      expect((await page.getByRole('button', { name: /deposit|send|create vault/i }).count()) === 0, 'no deposit, send or create button on the Base vault page');
+      await page.locator('[data-vault-factory="0x18ccf3206be1892b6943a1e4ce6cce3f1c37c804"]').waitFor({ state: 'attached' });
+      const why = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+      expect(/Vaults on Base/i.test(why) && /two steps/.test(why), `explains vaults on Base and the two steps: ${why.slice(0, 400)}`);
+      expect((await page.getByTestId('vault-record').count()) === 0, 'no Robinhood Chain vault on the Base vault page');
 
       // F. Reopen: the network choice and the wallet come back; no new recovery material appears.
       const keysBefore = await page.evaluate(() => Object.keys(localStorage).filter((k) => /key|vault|words|seed/i.test(k)).sort().join(','));
       await page.reload();
-      await page.getByTestId('vaults-not-on-base').waitFor();
+      await page.locator('[data-vault-factory]').waitFor({ state: 'attached' });
       const keysAfter = await page.evaluate(() => Object.keys(localStorage).filter((k) => /key|vault|words|seed/i.test(k)).sort().join(','));
       expect(keysBefore === keysAfter, `no new key or recovery storage: ${keysBefore} → ${keysAfter}`);
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('omega.web.v1.settings') || '{}').networkView);

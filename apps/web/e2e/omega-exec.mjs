@@ -274,6 +274,9 @@ async function startLive({ url, port, proc, forkBlock, log, warm, preload }) {
   if (dep.chainId !== 4663 || !dep.contracts) throw new Error('contracts/deployments/4663/omega.json is not a 4663 deployments file');
   const contracts = {};
   for (const [k, v] of Object.entries(dep.contracts)) if (typeof v === 'string' && !ZERO.test(v)) contracts[k] = v.toLowerCase();
+  // Add-on vault factory (contracts/deployments/4663/vaultfactory.json): the factory the web app creates new vaults with.
+  const addon = path.join(path.dirname(LIVE_DEPLOYMENTS), 'vaultfactory.json');
+  if (existsSync(addon)) for (const [k, v] of Object.entries(JSON.parse(readFileSync(addon, 'utf8')).contracts ?? {})) if (typeof v === 'string' && !ZERO.test(v)) contracts[k] = v.toLowerCase();
   for (const [k, a] of Object.entries(contracts)) {
     const code = await rpc(url, 'eth_getCode', [a, 'latest']);
     if (!code || code === '0x') throw new Error(`live ${k} ${a} has no code on the fork`);

@@ -57,11 +57,20 @@ export class NoteVault {
   private session: SealSession | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
+  // Plain fields, no constructor parameter properties: Node's type stripping (the privacy e2e imports this) rejects them.
+  private readonly backend: () => SealedBackend;
+  readonly store: StateStore<VaultState>;
+  private readonly kdf: () => KdfParams | undefined;
+
   constructor(
-    private readonly backend: () => SealedBackend,
-    readonly store: StateStore<VaultState> = createStateStore<VaultState>({ status: 'loading' }),
-    private readonly kdf: () => KdfParams | undefined = () => undefined,
-  ) {}
+    backend: () => SealedBackend,
+    store: StateStore<VaultState> = createStateStore<VaultState>({ status: 'loading' }),
+    kdf: () => KdfParams | undefined = () => undefined,
+  ) {
+    this.backend = backend;
+    this.store = store;
+    this.kdf = kdf;
+  }
 
   /** Forget the open session (the backend changed or the page is going away). */
   reset(): void {

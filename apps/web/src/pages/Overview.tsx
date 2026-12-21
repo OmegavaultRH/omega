@@ -13,7 +13,7 @@ import { HomeHero } from '../glass/HomeHero.tsx';
 import { AssetIcon, TokenChip } from '../components/TokenPicture.tsx';
 import { ConnectWalletPrompt } from '../components/ConnectWalletPrompt.tsx';
 import { ChainTokens, NetworkBalances, NetworkSwitch, NotOnNetwork, useNetworkView } from '../components/Networks.tsx';
-import { BASE } from '@omega/domain';
+import { VIEW_NETWORK, isRemoteView, remoteViews } from '../flows/multichain.ts';
 
 /** assetId is `chainId:address|native`. */
 const tokenOf = (id: string) => {
@@ -24,6 +24,8 @@ const tokenOf = (id: string) => {
 export default function Overview() {
   const v = useView();
   const netView = useNetworkView();
+  /** The one network other than Robinhood Chain this view shows, if any. */
+  const remote = isRemoteView(netView) ? VIEW_NETWORK[netView] : undefined;
   const now = useNow(5000);
   const holdings = useWalletHoldings(v.chainId, v.account);
   const vaults = useVaultRecords(v.chainId).filter((x) => x.address);
@@ -55,17 +57,19 @@ export default function Overview() {
       <HomeHero />
       <NetworkSwitch />
       {v.account && netView !== 'robinhood' ? (
-        <Section title={netView === 'all' ? 'ETH on every network' : 'ETH on Base'} aside={v.accountSource === 'watched' ? <span className="om-micro">Viewing only</span> : undefined}>
+        <Section title={remote ? `ETH on ${remote.name}` : 'ETH on every network'} aside={v.accountSource === 'watched' ? <span className="om-micro">Viewing only</span> : undefined}>
           <NetworkBalances view={netView} homeChainId={v.chainId} account={v.account} />
         </Section>
       ) : null}
-      {v.account && netView !== 'robinhood' ? (
-        <Section title="Your tokens on Base">
-          <ChainTokens chainId={BASE.chainId} account={v.account} />
-        </Section>
-      ) : null}
-      {v.account && netView === 'base' ? <NotOnNetwork network={BASE} op="vault_deposit" testId="base-home-note" /> : null}
-      {netView === 'base' && v.account ? null : !v.account ? (
+      {v.account && netView !== 'robinhood'
+        ? (remote ? [remote] : remoteViews().map((x) => VIEW_NETWORK[x])).map((n) => (
+            <Section key={n.chainId} title={`Your tokens on ${n.name}`}>
+              <ChainTokens chainId={n.chainId} account={v.account!} />
+            </Section>
+          ))
+        : null}
+      {v.account && remote ? <NotOnNetwork network={remote} op="vault_deposit" testId={netView === 'base' ? 'base-home-note' : `${netView}-home-note`} /> : null}
+      {remote && v.account ? null : !v.account ? (
         <div className="w-split w-sec">
           <ConnectWalletPrompt />
           <form
@@ -169,7 +173,7 @@ export default function Overview() {
           </ul>
         </Section>
       ) : null}
-      {netView === 'base' ? null : (
+      {remote ? null : (
         <Section title="$OMEGA" aside={<Link to="/rewards" className="om-link">Rewards</Link>}>
           <OmegaTokenCard compact />
         </Section>

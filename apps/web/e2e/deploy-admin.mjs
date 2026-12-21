@@ -19,7 +19,7 @@ export const DEPLOYER = '0xde91000000000000000000000000000000e2e001'; // synthet
 const OTHER = '0xde91000000000000000000000000000000e2e002'; // synthetic, no key
 const USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
 
-async function freePort() {
+export async function freePort() {
   return new Promise((res, rej) => {
     const s = net.createServer();
     s.on('error', rej);
@@ -30,7 +30,7 @@ async function freePort() {
   });
 }
 
-async function rpc(url, method, params = []) {
+export async function rpc(url, method, params = []) {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
   const j = await r.json();
   if (j.error) throw new Error(`${method}: ${j.error.message}`);
@@ -95,9 +95,14 @@ async function bridge(c, url) {
 }
 
 async function open(browser, ctx, fork, wallet) {
-  const { c, page, errors } = await ctx(browser, { wallet: { mode: 'rpc', rpcChainId: '0x1237', chainId: '0x1237', account: DEPLOYER, ...wallet } });
+  const hex = `0x${(fork.plan?.chainId ?? 4663).toString(16)}`;
+  const { c, page, errors } = await ctx(browser, { wallet: { mode: 'rpc', rpcChainId: hex, chainId: hex, account: fork.deployer ?? DEPLOYER, ...wallet } });
   await bridge(c, fork.url);
   await page.goto(`${process.env.__E2E_BASE}/fees`);
+  // /admin pages are for a connected team wallet (open to any wallet in local builds): connect first.
+  await page.getByRole('button', { name: 'Connect wallet' }).first().click();
+  await page.getByRole('button', { name: /Mock Wallet \(E2E\)/ }).click();
+  await page.getByLabel('Connected wallet').waitFor();
   await page.getByTestId('open-deploy-admin').click();
   await page.getByRole('heading', { level: 1, name: 'Deploy contracts' }).waitFor();
   return { c, page, errors };
@@ -194,7 +199,14 @@ export async function signAllTest(browser, { ctx, connect, fork, tmp, shot }) {
   await load(page, fork.planFile);
   const hash = await page.getByTestId('plan-hash').innerText();
   expect(hash === plan.planHash, 'fingerprint shown');
-  for (const id of ['chain', 'account', 'nonce', 'balance']) await page.locator(`[data-testid=pre-${id}][data-ok=yes]`).waitFor({ timeout: 20_000 });
+  // Connecting asks the wallet for Robinhood Chain; a plan for another network is switched with the page's button.
+  await page.locator('[data-testid=pre-chain]').waitFor({ timeout: 20_000 });
+  if ((await okOf(page, 'chain')) === 'no' && (await page.getByTestId('switch-chain').count())) await page.getByTestId('switch-chain').click();
+  for (const id of ['chain', 'account', 'nonce', 'balance']) {
+    await page.locator(`[data-testid=pre-${id}][data-ok=yes]`).waitFor({ timeout: 20_000 }).catch(async (e) => {
+      throw new Error(`pre-${id}: ${await page.getByTestId(`pre-${id}`).innerText().catch(() => 'missing')} (${e.message.split('\n')[0]})`);
+    });
+  }
   // Signing stays locked until the exact fingerprint plan.mjs printed is pasted (no prefix, no case folding).
   expect(await page.getByTestId('sign-step').isDisabled(), 'sign locked before the fingerprint is pasted');
   for (const bad of [plan.planHash.slice(0, 20), plan.planHash.toUpperCase(), `fingerprint ${plan.planHash}`]) {
@@ -206,7 +218,7 @@ export async function signAllTest(browser, { ctx, connect, fork, tmp, shot }) {
   await page.locator('[data-testid=pre-fingerprint][data-ok=yes]').waitFor({ timeout: 5_000 });
   const now = await page.getByTestId('step-now').innerText();
   expect(/^Step 1 of \d+: Create the .+\. Your wallet will ask you to approve\. Cost about [\d.]+ ETH\./.test(now), `plain step text: ${now}`);
-  if (shot) await shot(page, 'state-admin-deploy-ready-1440.png');
+  if (shot) await shot(page, plan.chainId === 4663 ? 'state-admin-deploy-ready-1440.png' : `state-admin-deploy-${plan.chainId}-ready-1440.png`);
   const half = Math.floor(total / 2);
   const sign = async (i) => {
     await page.locator('[data-testid=sign-step]:not([disabled])').waitFor({ timeout: 30_000 });
@@ -229,7 +241,7 @@ export async function signAllTest(browser, { ctx, connect, fork, tmp, shot }) {
     const s = steps[half + k];
     expect(Number(tx.nonce) === s.nonce && tx.data === s.data && (s.to ? tx.to?.toLowerCase() === s.to.toLowerCase() : tx.to === undefined), `step ${s.index + 1} sent exactly as planned`);
   });
-  const nonce = Number(await rpc(fork.url, 'eth_getTransactionCount', [DEPLOYER, 'latest']));
+  const nonce = Number(await rpc(fork.url, 'eth_getTransactionCount', [plan.deployer, 'latest']));
   expect(nonce === plan.startNonce + total, `on-chain nonce ${nonce}`);
   // Verification per phase
   let reads = 0;
@@ -250,15 +262,15 @@ export async function signAllTest(browser, { ctx, connect, fork, tmp, shot }) {
     const f = `${tmp}/deploy-safe-batch.json`;
     await (await dl).saveAs(f);
     const b = JSON.parse(readFileSync(f, 'utf8'));
-    expect(b.chainId === '4663' && b.transactions.length === safeActions, 'Safe batch file');
+    expect(b.chainId === String(plan.chainId) && b.transactions.length === safeActions, 'Safe batch file');
   }
   const dep = JSON.parse(await page.getByTestId('deployments-json').inputValue());
   expect(dep.format === 'omega-deployments/1' && dep.transactions.length === total && dep.planHash === plan.planHash, 'deployments file');
-  expect(/export const DEPLOYMENTS_4663/.test(await page.getByTestId('deployments-ts').inputValue()), 'generated TS');
+  expect(new RegExp(`export const DEPLOYMENTS_${plan.chainId}`).test(await page.getByTestId('deployments-ts').inputValue()), 'generated TS');
   const fc = dep.contracts.feeConfig;
   expect(fc && (await rpc(fork.url, 'eth_getCode', [fc, 'latest'])).length > 2, 'feeConfig deployed');
   expect(errors.length === 0, `page errors: ${errors}`);
-  if (shot) await shot(page, 'state-admin-deploy-done-1440.png');
+  if (shot) await shot(page, plan.chainId === 4663 ? 'state-admin-deploy-done-1440.png' : `state-admin-deploy-${plan.chainId}-done-1440.png`);
   await c.close();
-  return `${total} steps signed on a local 4663 fork (${plan.phases.map((p) => `${p.id} ${p.steps.length}`).join(', ')}), reload+resume at step ${half}, ${reads} verification reads pass, ${safeActions} multisig action(s), ${plan.totals.gasUsedOnFork} gas`;
+  return `${total} steps signed on a local ${plan.chainId} fork (${plan.phases.map((p) => `${p.id} ${p.steps.length}`).join(', ')}), reload+resume at step ${half}, ${reads} verification reads pass, ${safeActions} multisig action(s), ${plan.totals.gasUsedOnFork} gas`;
 }

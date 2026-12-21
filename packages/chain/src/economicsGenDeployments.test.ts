@@ -48,5 +48,7 @@ describe('economics add-ons merge (gen-deployments)', { timeout: 300_000 }, () =
     expect(deploymentsFileName({ phases: [{ id: 'rewards' }] } as never)).toBe('rewards.json');
     expect(deploymentsFileName({ phases: [{ id: 'swaprouter' }] } as never)).toBe('swaprouter.json');
     expect(deploymentsFileName({ phases: [{ id: 'core' }, { id: 'deferred' }] } as never)).toBe('omega.json');
+    expect(deploymentsFileName({ phases: [{ id: 'remote' }] } as never)).toBe('omega.json');
+    expect(deploymentsFileName({ phases: [{ id: 'remote-core' }] } as never)).toBe('omega-core.json');
   });
 });

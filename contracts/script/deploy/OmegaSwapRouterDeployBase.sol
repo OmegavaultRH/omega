@@ -95,7 +95,8 @@ abstract contract OmegaSwapRouterDeployBase is OmegaDeployBase {
                 revert ExternalCheckFailed(string.concat("venue code differs from its pinned codehash: ", vm.parseJsonString(cfg, string.concat(k, ".name"))));
             }
         }
-        if (c.ponsV2Factory.codehash != vm.parseJsonBytes32(cfg, ".swapRouter.ponsV2FactoryCodehash")) {
+        // No Pons on this chain (e.g. Base): the router is built without a Pons venue.
+        if (c.ponsV2Factory != address(0) && c.ponsV2Factory.codehash != vm.parseJsonBytes32(cfg, ".swapRouter.ponsV2FactoryCodehash")) {
             revert ExternalCheckFailed("Pons v2 factory code differs from its pinned codehash");
         }
         console2.log("external ok: fee table / payments sink / fee assets / venue code");
@@ -140,7 +141,8 @@ abstract contract OmegaSwapRouterDeployBase is OmegaDeployBase {
             _check(r.isVenue(c.venues[i], c.kinds[i]), string.concat("venue enabled at deployment: ", vm.toString(c.venues[i])));
         }
         address pv = r.PONS_V2_VENUE();
-        _check(pv != address(0) && r.isVenue(pv, 2), "OmegaPonsV2Venue created and enabled");
+        if (c.ponsV2Factory == address(0)) _check(pv == address(0), "no Pons on this chain: no OmegaPonsV2Venue");
+        else _check(pv != address(0) && r.isVenue(pv, 2), "OmegaPonsV2Venue created and enabled");
         if (pv != address(0)) {
             _check(OmegaPonsV2Venue(payable(pv)).adapter() == a, "OmegaPonsV2Venue.adapter == the router");
             _check(OmegaPonsV2Venue(payable(pv)).factory() == c.ponsV2Factory, "OmegaPonsV2Venue.factory == Pons v2 factory");

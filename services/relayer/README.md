@@ -63,7 +63,7 @@ signer key, or leaving it unset in live mode, needs `RELAYER_ASP_SHARE_SIGNER=tr
 | `RELAYER_PROCESSOR` / `RELAYER_FEE_RECIPIENT` | — | relay address (= signer address in live mode) / fee address |
 | `RELAYER_MIN_FEES` | — | JSON `{"<pool address or deployment key, e.g. privacyPoolEth>":"<fee>"}`: minimum relay fee per pool, in that pool asset's base units. **Required in live mode with public jobs** (every relayed pool, fee > 0) |
 | `RELAYER_MIN_FEE` | `0` | fallback minimum fee for pools not in `RELAYER_MIN_FEES` (token-only relays) |
-| `RELAYER_POOL_ASSETS` | from deployment keys `privacyPoolEth` (eth) / `privacyPoolUsdg` (usd:6) | JSON `{"<pool>":"eth"\|"usd:<decimals>"}`: fee asset per relayed pool; **required in live mode** for every relayed pool |
+| `RELAYER_POOL_ASSETS` | from deployment keys `privacyPoolEth` (eth) / `privacyPoolUsdg` (usd:6, Robinhood Chain) / `privacyPoolUsdc` (usd:6, Base) | JSON `{"<pool>":"eth"\|"usd:<decimals>"}`: fee asset per relayed pool; **required in live mode** for every relayed pool |
 | `RELAYER_ETH_USD_PRICE` | — | USD per ETH (set at or above the market price) for USD pools' gas-indexed fee; **required in live mode** when a USD pool is relayed |
 | `RELAYER_FEE_MARGIN_PCT` / `RELAYER_QUOTE_GAS_WITHDRAW` / `RELAYER_QUOTE_GAS_ACTION` | 120 / 600000 / 1500000 | live gas-indexed floor: margin, gas assumed by `/v1/quote` |
 | `RELAYER_ACTION_FEE_PCT` | 300 | shielded actions' minimum fee, percent of the pool minimum |

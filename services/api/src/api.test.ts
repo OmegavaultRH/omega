@@ -220,7 +220,7 @@ describe('registry + hoodlock', () => {
   it('Omega contracts: deployed on 4663 from the deployments file, "not deployed" on the testnet; HoodLock is external', async () => {
     const r = await get('/v1/contracts');
     const live = r.body.items.filter((x: any) => x.chainId === 4663 && x.owner === 'Omega');
-    expect(live.length).toBe(49); // 1 rewards key + 19 core + 3 swap router add-on keys + 17 privacy add-on keys + 2 second vault factory keys + 4 Relay fee keys + 3 buyback keys
+    expect(live.length).toBe(50); // agent wallet factory + 1 rewards key + 19 core + 3 swap router add-on keys + 17 privacy add-on keys + 2 second vault factory keys + 4 Relay fee keys + 3 buyback keys
     expect(live.every((x: any) => x.status === 'deployed' && /^0x[0-9a-f]{40}$/.test(x.address))).toBe(true);
     const testnet = r.body.items.filter((x: any) => x.chainId === 46630 && x.owner === 'Omega');
     expect(testnet.length).toBeGreaterThan(0);

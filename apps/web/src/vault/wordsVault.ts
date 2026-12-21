@@ -7,20 +7,42 @@
  *   2. the recovery key made from the 24 words (packages/crypto phraseVault.ts), in an isolated key session;
  *   3. the vault address, asked from the live factory (predictVault);
  *   4. both possession proofs for createVault, signed now and kept with the record (public data), so "Activate vault"
- *      later needs one click and no secret.
+ *      later needs one click and no secret. On a chain with the staged factory (Base) the proofs sign a challenge bound
+ *      to the connected wallet (the creator, who sends both submitProof steps); the app's digest is checked against the
+ *      factory's own possessionDigest (eth_call) before anything is signed.
  * Nothing goes on chain here. The words are not stored by this module.
  */
-import { fingerprint, predictVault, randomHex32, recoveryDelaySeconds, upsertVault, vaultFactoryFor, type VaultRecord } from '../flows/vault.ts';
+import { fingerprint, predictVault, randomHex32, recoveryDelaySeconds, upsertVault, vaultCreationMode, vaultFactoryFor, type VaultRecord } from '../flows/vault.ts';
+import { readStagedPossessionDigest, stagedChallengeHash, stagedPossessionDigest, type StagedVaultParams } from '@omega/chain';
 import { readClient } from '../data/clients.ts';
 import { keyClient } from './keyClient.ts';
 import { replaceContainer, saveDeviceKey, containerBytes, deviceKeysStore, reloadKeys } from './keyStore.ts';
 import { addVaultOwner, vaultsStore } from '../flows/vault.ts';
 import { deviceLogStart, logRanges, readRecoveryState } from '../flows/vaultActions.ts';
 import { isVaultPhrase } from '@omega/crypto';
-import { parseAbiItem } from 'viem';
+import { parseAbi, parseAbiItem } from 'viem';
 
 const ZERO32 = `0x${'0'.repeat(64)}`;
 const VAULT_CREATED = parseAbiItem('event VaultCreated(address indexed vault, bytes32 indexed deviceKeyHash, bytes32 indexed recoveryKeyHash, uint64 recoveryDelay)');
+const FACTORY_LIST = parseAbi(['function vaultCount() view returns (uint256)', 'function vaultAt(uint256) view returns (address)']);
+const VAULT_RECOVERY_KEY = parseAbi(['function recoveryKeyHash() view returns (bytes32)']);
+/** Most vaults read from a factory's own list when log search is refused. */
+const LIST_SCAN_MAX = 400;
+
+/** The newest vault of `factory` whose recovery key is `hash`, read from the factory's list (no log search). */
+async function findInFactoryList(rc: ReturnType<typeof readClient>, factory: `0x${string}`, hash: string): Promise<`0x${string}` | null> {
+  const n = await rc.client.readContract({ address: factory, abi: FACTORY_LIST, functionName: 'vaultCount' });
+  const stop = n > BigInt(LIST_SCAN_MAX) ? n - BigInt(LIST_SCAN_MAX) : 0n;
+  for (let k = n; k > stop; ) {
+    const batch: bigint[] = [];
+    for (let j = 0; j < 20 && k > stop; j++) batch.push(--k);
+    const vaults = await Promise.all(batch.map((x) => rc.client.readContract({ address: factory, abi: FACTORY_LIST, functionName: 'vaultAt', args: [x] })));
+    const keys = await Promise.all(vaults.map((v) => rc.client.readContract({ address: v, abi: VAULT_RECOVERY_KEY, functionName: 'recoveryKeyHash' }).catch(() => null)));
+    const i = keys.findIndex((x) => x?.toLowerCase() === hash);
+    if (i >= 0) return vaults[i]!.toLowerCase() as `0x${string}`;
+  }
+  return null;
+}
 
 const hex = (b: Uint8Array) => `0x${Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')}`;
 export const fromHex = (h: string) => Uint8Array.from(h.slice(2).match(/../g)!.map((x) => parseInt(x, 16)));
@@ -52,12 +74,26 @@ export async function setupWordsVault(i: WordsVaultInput): Promise<VaultRecord> 
   const userSalt = randomHex32();
   const challengeHash = randomHex32();
   i.onStep?.('Working out your vault address…');
-  const predicted = await predictVault(readClient(i.chainId), factory, dk.keyHash, recoveryKeyHash, recoveryDelay, userSalt);
+  const rc = readClient(i.chainId);
+  const predicted = await predictVault(rc, factory, dk.keyHash, recoveryKeyHash, recoveryDelay, userSalt);
   const domain = { chainId: i.chainId, vault: predicted };
+  // Staged creation (Base): both keys sign a challenge bound to the wallet that will send the two steps.
+  const staged = vaultCreationMode(i.chainId) === 'staged';
+  const creator = i.owner.toLowerCase() as `0x${string}`;
+  let signed = challengeHash;
+  if (staged) {
+    signed = stagedChallengeHash(creator, challengeHash);
+    const params: StagedVaultParams = { deviceKeyHash: dk.keyHash, recoveryKeyHash, challenge: challengeHash, recoveryDelay, userSalt };
+    for (const role of [1, 2] as const) {
+      const mine = stagedPossessionDigest({ chainId: i.chainId, vault: predicted, creator, params, role });
+      const theirs = await readStagedPossessionDigest(rc, factory, creator, params, role);
+      if (mine.toLowerCase() !== theirs.toLowerCase()) throw new Error('The vault factory expects a different message than this app would sign. Nothing was signed or saved.');
+    }
+  }
   i.onStep?.('Signing the vault set-up on this device…');
   await saveDeviceKey({ keyHash: dk.keyHash, label: `${i.label} · this browser`, chainId: i.chainId, publicKey: dk.publicKey, container: dk.container });
-  const d = await keyClient.signPossession(dk.container, i.password, domain, 1, challengeHash);
-  const r = await keyClient.signPossessionPhrase(i.mnemonic, domain, challengeHash);
+  const d = await keyClient.signPossession(dk.container, i.password, domain, 1, signed);
+  const r = await keyClient.signPossessionPhrase(i.mnemonic, domain, signed);
   if (r.keyHash.toLowerCase() !== recoveryKeyHash.toLowerCase()) throw new Error('The backup key changed while signing. Nothing was saved.');
   const now = Date.now();
   const rec: VaultRecord = {
@@ -79,6 +115,7 @@ export async function setupWordsVault(i: WordsVaultInput): Promise<VaultRecord> 
     origin: 'created',
     backup: i.backup,
     owners: [i.owner.toLowerCase()],
+    ...(staged ? { creator } : {}),
     proofs: { device: { publicKey: hex(d.publicKey), signature: hex(d.signature) }, recovery: { publicKey: hex(r.publicKey), signature: hex(r.signature) } },
   };
   upsertVault(rec);
@@ -134,11 +171,22 @@ export async function importWordsVault(i: { mnemonic: string; chainId: number; a
   const head = await rc.client.getBlockNumber();
   for (const factory of factories) {
     const ranges = logRanges(deviceLogStart(i.chainId, factory, head), head).reverse();
-    for (const [fromBlock, toBlock] of ranges) {
-      const logs = await rc.client.getLogs({ address: factory, event: VAULT_CREATED, args: { recoveryKeyHash: hash as `0x${string}` }, fromBlock, toBlock });
-      const hit = logs.find((l) => l.args.recoveryKeyHash?.toLowerCase() === hash && l.args.vault);
-      if (!hit) continue;
-      const vault = hit.args.vault!.toLowerCase() as `0x${string}`;
+    const hits: { vault: `0x${string}`; deviceKeyHash: string }[] = [];
+    try {
+      for (const [fromBlock, toBlock] of ranges) {
+        const logs = await rc.client.getLogs({ address: factory, event: VAULT_CREATED, args: { recoveryKeyHash: hash as `0x${string}` }, fromBlock, toBlock });
+        for (const l of logs) if (l.args.recoveryKeyHash?.toLowerCase() === hash && l.args.vault) hits.push({ vault: l.args.vault.toLowerCase() as `0x${string}`, deviceKeyHash: (l.args.deviceKeyHash ?? ZERO32).toLowerCase() });
+        if (hits.length) break;
+      }
+    } catch (e) {
+      // An RPC that refuses log searches (Base's public endpoint limits them): the staged factory also lists its
+      // vaults (vaultCount / vaultAt), newest first, and each vault says its own recovery key.
+      const found = await findInFactoryList(rc, factory, hash).catch(() => null);
+      if (!found) throw e;
+      hits.push({ vault: found, deviceKeyHash: ZERO32 });
+    }
+    for (const hit of hits) {
+      const vault = hit.vault;
       const st = await readRecoveryState(rc, vault, factory);
       if (!st) continue;
       if (st.recoveryKeyHash.toLowerCase() !== hash) throw new Error('These words were replaced on this vault. Use the newest backup words.');
@@ -147,7 +195,7 @@ export async function importWordsVault(i: { mnemonic: string; chainId: number; a
         id: `vault_import_${vault.slice(2, 12)}`,
         label: `Vault ${vault.slice(0, 6)}…${vault.slice(-4)}`,
         chainId: i.chainId,
-        deviceKeyHash: (hit.args.deviceKeyHash ?? ZERO32).toLowerCase(),
+        deviceKeyHash: hit.deviceKeyHash,
         recoveryKeyHash: hash,
         recoveryDelay: st.recoveryDelay.toString(),
         userSalt: ZERO32,

@@ -84,7 +84,8 @@ export function parseMinFees(raw: string | undefined, relayPools: readonly strin
 
 /**
  * RELAYER_POOL_ASSETS: JSON { "<relayed pool>": "eth" | "usd:<decimals>" } — the asset each pool's relay fee is paid in,
- * for the gas-indexed minimum fee. Deployment keys `privacyPoolEth` (eth) and `privacyPoolUsdg` (usd:6) are known.
+ * for the gas-indexed minimum fee. Deployment keys `privacyPoolEth` (eth), `privacyPoolUsdg` (usd:6, Robinhood Chain) and
+ * `privacyPoolUsdc` (usd:6, Base) are known.
  */
 export function parsePoolAssets(raw: string | undefined, relayPools: readonly string[]): Record<string, PoolAsset> {
   if (raw === undefined || raw.trim() === '') return {};
@@ -116,7 +117,13 @@ export function parseUsdPrice(raw: string | undefined): bigint | undefined {
   return v;
 }
 
-const KNOWN_POOL_ASSETS: Record<string, PoolAsset> = { privacyPoolEth: { kind: 'eth' }, privacyPoolUsdg: { kind: 'usd', decimals: 6 } };
+const KNOWN_POOL_ASSETS: Record<string, PoolAsset> = { privacyPoolEth: { kind: 'eth' }, privacyPoolUsdg: { kind: 'usd', decimals: 6 }, privacyPoolUsdc: { kind: 'usd', decimals: 6 } };
+
+/**
+ * Per-transaction gas limits of live chains. Base refuses any transaction above 2^24 gas (EIP-7825, checked with
+ * eth_estimateGas on 2026-12-21); a relayer cap above it would let a job be signed that the chain cannot include.
+ */
+export const CHAIN_TX_GAS_CAP: Readonly<Record<number, number>> = { 8453: 16_777_216 };
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 /** Defaults (documented in README / env example). */
@@ -241,6 +248,10 @@ export async function boot(env: Env, deps: BootDeps = {}): Promise<Booted> {
     chainId = int(env, 'RELAYER_CHAIN_ID', 0, 1);
     if (chainId === 0) throw new StartRefused('bad_env', 'RELAYER_CHAIN_ID is required in live mode');
     if (chainId === LOCAL_CHAIN_ID) throw new StartRefused('bad_env', 'live mode refuses 31337; use RELAYER_MODE=anvil');
+    const cap = CHAIN_TX_GAS_CAP[chainId];
+    if (cap !== undefined && walletOpts().maxGasPerTx > BigInt(cap)) {
+      throw new StartRefused('gas_cap_above_chain_limit', `RELAYER_MAX_GAS_PER_TX is above chain ${chainId}'s per-transaction limit of ${cap} gas`, { chainId: String(chainId), limit: String(cap) });
+    }
     const key = loadSignerKey(env, 'RELAYER_SIGNER_KEY');
     const account = privateKeyToAccount(key);
     refuseDevKey(env, rpcUrl, account.address, 'RELAYER_SIGNER_KEY');

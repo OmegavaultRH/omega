@@ -33,7 +33,7 @@ import { useQuery } from '../data/queryCache.ts';
 import { keyClient } from '../vault/keyClient.ts';
 import { WEB_PAIRING_CHAINS } from '../vault/keyOps.ts';
 import { containerBytes, publicKeyBytes, saveDeviceKey, type DeviceKeyRecord } from '../vault/keyStore.ts';
-import { fingerprint, upsertVault, vaultFactoriesFor, vaultFactoryFor, vaultsStore, type VaultRecord } from '../flows/vault.ts';
+import { fingerprint, vaultNetworkName, upsertVault, vaultFactoriesFor, vaultFactoryFor, vaultsStore, type VaultRecord } from '../flows/vault.ts';
 import {
   buildCancelRecoveryTx,
   buildEnrollDeviceTx,
@@ -192,7 +192,7 @@ export function LinkDevice({ rec, device, onDone }: { rec: VaultRecord; device: 
         </Button>
       ) : !verified ? (
         <Receipt title="Link a device" stamp={<Stamp kind="pending" size="sm" detail={`${left} s`} />} pending>
-          <QR value={offer.uri} caption={`${rec.chainId === 31337 ? 'Local devnet' : 'Robinhood Chain'} ${rec.chainId} · expires in ${left} s · works once`} size={200} />
+          <QR value={offer.uri} caption={`${vaultNetworkName(rec.chainId)} ${rec.chainId} · expires in ${left} s · works once`} size={200} />
           <p className="w-fresh">Open Omega on the new device and choose “Link this device”. Scan this code, or copy the text below to it. The code holds no secrets.</p>
           <div className="w-row">
             <input className="om-input" readOnly value={offer.uri} aria-label="Linking code as text" data-testid="pair-offer-text" onFocus={(e) => e.currentTarget.select()} />
@@ -335,8 +335,9 @@ interface JoinState {
 }
 
 /** `onStarted`: called once this browser answered a linking code (the parent keeps the section open until done). */
-export function JoinVault({ onStarted }: { onStarted?: () => void } = {}) {
+export function JoinVault({ onStarted, chainId: viewChain }: { onStarted?: () => void; chainId?: number } = {}) {
   const v = useView();
+  const chainId = viewChain ?? v.chainId;
   const now = useNow(650);
   const [text, setText] = useState('');
   const [ctx, setCtx] = useState<null | { uri: string; chainId: number; vault: `0x${string}`; expiry: number; approver: string; isVault: boolean }>(null);
@@ -438,7 +439,7 @@ export function JoinVault({ onStarted }: { onStarted?: () => void } = {}) {
         if (!ctx) {
           try {
             const o = parsePairingOffer(text, { supportedChainIds: WEB_PAIRING_CHAINS, nowSeconds: nowS() });
-            if (o.chainId !== v.chainId) return setErr(`This code is for chain ${o.chainId}. Switch the network to it first.`);
+            if (o.chainId !== chainId) return setErr(`This code is for chain ${o.chainId}. Switch the network to it first.`);
             const factories = vaultFactoriesFor(o.chainId, null);
             let isVault = false;
             if (factories.length) {
@@ -519,6 +520,8 @@ export function JoinVault({ onStarted }: { onStarted?: () => void } = {}) {
  */
 export function RecoverVault({ into, onCancel, preset, onDone }: { into?: VaultRecord; onCancel?: () => void; preset?: { words: string; pass: string }; onDone?: () => void } = {}) {
   const v = useView();
+  // The vault's own network (a Base vault on the Base view), else the environment's chain.
+  const chainId = into?.chainId ?? v.chainId;
   const { toast } = useFeedback();
   const [vaultText, setVaultText] = useState(into?.address ?? '');
   const [kit, setKit] = useState<File | null>(null);
@@ -554,29 +557,29 @@ export function RecoverVault({ into, onCancel, preset, onDone }: { into?: VaultR
     setKitPass('');
     try {
       setBusy('Reading the vault…');
-      const rc = readClient(v.chainId);
-      const factories = vaultFactoriesFor(v.chainId, null);
+      const rc = readClient(chainId);
+      const factories = vaultFactoriesFor(chainId, null);
       const st = await readRecoveryState(rc, vault, factories);
       if (!st) throw new Error('There is no contract at this address on this network.');
       if (factories.length && !st.isOmegaVault) throw new Error('This address is not an Omega vault.');
       if (st.pending.executeAfter !== 0n) throw new Error('A recovery for this vault is already waiting. It shows on the vault below once this browser holds its key; otherwise wait or ask your other device to cancel it.');
-      const domain = { chainId: v.chainId, vault };
+      const domain = { chainId: chainId, vault };
       setBusy('Making a new key for this browser…');
-      const dk = await keyClient.createDeviceKey(pw, v.chainId);
+      const dk = await keyClient.createDeviceKey(pw, chainId);
       if (!dk.selfTest) throw new Error('Device key self-test failed.');
-      await saveDeviceKey({ keyHash: dk.keyHash, label: `${label.trim() || 'Recovered browser'} · recovery`, chainId: v.chainId, publicKey: dk.publicKey, container: dk.container, vault });
+      await saveDeviceKey({ keyHash: dk.keyHash, label: `${label.trim() || 'Recovered browser'} · recovery`, chainId: chainId, publicKey: dk.publicKey, container: dk.container, vault });
       const request = buildRecoveryRequest({ newDeviceKeyHash: dk.keyHash, recoveryNonce: st.recoveryNonce, nowSeconds: st.chainNow });
       setBusy('Proving this browser holds its new key…');
       const pop = await keyClient.signPossession(dk.container, pw, domain, 1, request.challengeHash);
       setBusy(use === 'words' ? 'Signing with your 24 words (separate session)…' : 'Opening the recovery kit (separate session)…');
       const rs = use === 'words' ? await keyClient.signRecoveryPhrase(words, domain, st.recoveryKeyHash, request) : await keyClient.signRecovery(new Uint8Array(await kit!.arrayBuffer()), kpw, domain, st.recoveryKeyHash, request);
-      const tx = buildInitiateRecoveryTx(v.chainId, vault, request, rs, pop);
+      const tx = buildInitiateRecoveryTx(chainId, vault, request, rs, pop);
       const checks = checkInitiateRecoveryTx(tx, vault, { recoveryKeyHash: st.recoveryKeyHash, newKeyHash: dk.keyHash, recoveryNonce: st.recoveryNonce, chainNow: st.chainNow });
       const days = Number(st.recoveryDelay) / 86_400;
       const record: VaultRecord = {
         id: into?.id ?? `vault_recover_${vault.slice(2, 12)}`,
         label: into?.label ?? `Recovered vault ${vault.slice(0, 8)}…`,
-        chainId: v.chainId,
+        chainId: chainId,
         deviceKeyHash: dk.keyHash.toLowerCase(),
         recoveryKeyHash: st.recoveryKeyHash,
         recoveryDelay: st.recoveryDelay.toString(),

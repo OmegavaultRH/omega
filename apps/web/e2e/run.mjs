@@ -15,6 +15,7 @@ import { mockWalletScript, mockExtensionScript } from './mocks.mjs';
 import { startAnvil, deploy } from './devnet.mjs';
 import { syntheticChain, TOKENS as SYN_TOKENS, SWAP_ROUTER, SWAP_FEE_BPS } from './anytoken-chain.mjs';
 import { prepareDeployFork, tamperTest, signAllTest } from './deploy-admin.mjs';
+import { prepareBaseDeployFork } from './deploy-base.mjs';
 import { ceremonyTest, freePort } from './ceremony.mjs';
 import { ceremonyHostedTest } from './ceremony-hosted.mjs';
 import { startExecFork } from './omega-exec.mjs';
@@ -25,6 +26,8 @@ import { LIFECYCLE_E2E_ACCOUNTS } from './exec-vault-lifecycle.mjs';
 import { TWAP_E2E_ACCOUNTS, preloadPricePush } from './exec-swap-twap.mjs';
 import { startPrivacyFork, privacyForkTests, PRIVACY_FORK_ACCOUNTS } from './privacy-fork.mjs';
 import { multichainTests, baseForkTests } from './multichain.mjs';
+import { baseSwapForkTests } from './base-swap-fork.mjs';
+import { baseVaultForkTests } from './base-vault-fork.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // OMEGA_WEB_E2E_PORT / OMEGA_WEB_E2E_OUTDIR let the suite run next to a running `vite preview` of apps/web/dist on 3200
@@ -171,6 +174,7 @@ function expectOmegaSwap(tx, { user, tokenIn, tokenOut, amountIn, venues, feeBps
 }
 
 async function connect(page) {
+  if (await page.getByLabel('Connected wallet').count()) return;
   await page.getByRole('button', { name: 'Connect wallet' }).first().click();
   await page.getByRole('button', { name: /Mock Wallet \(E2E\)/ }).click();
   await page.getByLabel('Connected wallet').waitFor();
@@ -233,6 +237,13 @@ const tests = {
     const fork = await getDeployFork();
     const note = await signAllTest(browser, { ctx, connect, fork, tmp: TMP, shot: noShots ? null : (page, f) => tallShot(page, `${SHOTS}/${f}`) });
     results.push({ name: 'admin_deploy_sign_all:detail', ok: true, note });
+  },
+
+  // The Base plan (plan.mjs --base) signed on /admin/deploy against a local Base fork.
+  async admin_deploy_base_sign_all(browser) {
+    const fork = await prepareBaseDeployFork(TMP, procs);
+    const note = await signAllTest(browser, { ctx, connect, fork, tmp: TMP, shot: noShots ? null : (page, f) => tallShot(page, `${SHOTS}/${f}`) });
+    results.push({ name: 'admin_deploy_base_sign_all:detail', ok: true, note });
   },
 
   async connect_overview(browser) {
@@ -1365,6 +1376,10 @@ const tests = {
   },
 };
 Object.assign(tests, multichainTests({ ctx, connect, expect, BASE, USER, SHOTS, noShots }), baseForkTests({ ctx, expect, BASE, SHOTS, noShots }));
+// Swaps on Base on a LOCAL fork of Base with the Base contracts deployed (e2e/base-swap-fork.mjs): its own fork, build and preview.
+Object.assign(tests, baseSwapForkTests({ ctx, expect, SHOTS, noShots, procs, tmp: TMP, port: Number(process.env.OMEGA_WEB_E2E_BASESWAP_PORT ?? PORT + 3) }));
+// Vaults on Base on a LOCAL fork of Base against the real deployed staged factory (e2e/base-vault-fork.mjs): own fork, build and preview.
+Object.assign(tests, baseVaultForkTests({ ctx, expect, SHOTS, noShots, procs, tmp: TMP, port: Number(process.env.OMEGA_WEB_E2E_BASEVAULT_PORT ?? PORT + 4), results }));
 // Deployed-contract tests (e2e/exec-tests.mjs) run against the fork build; they get the helpers they need.
 for (const [name, fn] of Object.entries(execTests)) tests[name] = (browser) => fn(browser, { ctx, connect, fork: execFork, base: EXEC_BASE, results, noShots, shots: SHOTS, tallShot, tmp: TMP });
 
@@ -1438,7 +1453,8 @@ execSync(`npx vite build --outDir ${TMP}/prod-dist-${PORT} --emptyOutDir`, { cwd
 {
   const html = readFileSync(`${TMP}/prod-dist-${PORT}/index.html`, 'utf8');
   const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)?.[1] ?? '';
-  const ok = csp.length > 0 && !/127\.0\.0\.1|localhost/.test(csp) && !csp.includes('frame-ancestors');
+  // Base is live in production (docs/multichain): its RPC must be allowed, or every Base read is blocked.
+  const ok = csp.length > 0 && !/127\.0\.0\.1|localhost/.test(csp) && !csp.includes('frame-ancestors') && / https:\/\/mainnet\.base\.org[ ;]/.test(csp);
   results.push({ name: 'prod_build_csp', ok, note: `production connect-src: ${csp.split('; ').find((d) => d.startsWith('connect-src'))}` });
   console.log(ok ? 'PASS' : 'FAIL', 'prod_build_csp');
 }
@@ -1482,7 +1498,7 @@ if (only && only.some((n) => PFORK_TESTS.includes(n)) || (!only && process.env.O
   try {
     privacyFork = await startPrivacyFork({ procs, tmp: TMP, log: (m) => console.log('privacy fork:', m), touch: PRIVACY_FORK_ACCOUNTS });
     const out = `${TMP}/privacy-fork-dist-${PF_PORT}`;
-    execSync(`npx vite build --mode forkdeployed --outDir ${out} --emptyOutDir`, { cwd: ROOT, stdio: 'ignore', env: { ...process.env, OMEGA_E2E_DEPLOYMENTS_4663: privacyFork.deploymentsTs, VITE_PRIVACY_KEYS_SHA256: privacyFork.keys.manifestSha256 } });
+    execSync(`npx vite build --mode forkdeployed --outDir ${out} --emptyOutDir`, { cwd: ROOT, stdio: 'ignore', env: { ...process.env, VITE_PRIVACY_TOOLS: 'on', OMEGA_E2E_DEPLOYMENTS_4663: privacyFork.deploymentsTs, VITE_PRIVACY_KEYS_SHA256: privacyFork.keys.manifestSha256 } });
     cpSync(privacyFork.keys.dir, `${out}/privacy/keys`, { recursive: true });
     procs.push(spawn('npx', ['vite', 'preview', '--port', String(PF_PORT), '--strictPort', '--host', '127.0.0.1', '--outDir', out, '--bypass-lock'], { cwd: ROOT, stdio: 'ignore' }));
     await waitHttp(`${PF_BASE}/`);

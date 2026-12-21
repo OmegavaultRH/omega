@@ -18,5 +18,6 @@ What the user should know (shown in the docs, not hidden in the UI):
 
 Open items:
 
-- A production RPC provider for Base needs a written retention and logging answer before the Base cells go live.
+- Base went live on the public endpoint `https://mainnet.base.org` (2026-12-21). A dedicated production RPC provider
+  for Base still needs a written retention and logging answer before it replaces it.
 - Cross-network discovery stays user-controlled: Omega does not scan other networks for an address on its own.

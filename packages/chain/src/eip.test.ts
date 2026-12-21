@@ -145,9 +145,12 @@ describe('EIP-1193 session', () => {
   });
   it('switch to unknown chain is refused; 4902 surfaces as chain_not_added', async () => {
     const s = createWalletSession(new FakeWallet());
-    await expect(s.switchNetwork(10)).rejects.toMatchObject({ code: 'unknown_chain' });
-    // Base is a wallet chain: switching is allowed (the wallet here does not know it, so 4902 → chain_not_added).
+    await expect(s.switchNetwork(56)).rejects.toMatchObject({ code: 'unknown_chain' });
+    // Base, Arbitrum One and OP Mainnet are wallet chains: switching is allowed (the wallet here does not know them, so
+    // 4902 → chain_not_added). Which screens may ask for a switch is decided by the capability matrix.
     await expect(s.switchNetwork(8453)).rejects.toMatchObject({ code: 'chain_not_added' });
+    await expect(s.switchNetwork(42161)).rejects.toMatchObject({ code: 'chain_not_added' });
+    await expect(s.switchNetwork(10)).rejects.toMatchObject({ code: 'chain_not_added' });
     // Ethereum is not in the support matrix but is a canonical-bridge parent chain: switching is allowed (wallet knows it).
     await expect(s.addNetwork(1)).rejects.toMatchObject({ code: 'unknown_chain' });
     await expect(s.switchNetwork(46630)).rejects.toMatchObject({ code: 'chain_not_added' });

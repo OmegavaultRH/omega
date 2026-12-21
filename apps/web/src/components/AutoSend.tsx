@@ -6,7 +6,7 @@ import { useJobs, useSettings, useWallet } from '../app/hooks.ts';
 import { walletController } from '../state/app.ts';
 import { jobs } from '../jobs/jobStore.ts';
 import { authorizeAndSubmit } from '../flows/execute.ts';
-import { evaluateWrite, type WriteKind } from '../flows/writeGate.ts';
+import { evaluateWrite, withVaultGas, type WriteKind } from '../flows/writeGate.ts';
 import { walletPort } from './TxFlow.tsx';
 
 /** What AutoSend needs from a prepared step (swap steps, sends). */
@@ -45,7 +45,9 @@ export function AutoSend({ jobId, kind, step, waiting = false, quiet = false, la
   const [switching, setSwitching] = useState<string | null>(null);
   const rec = all.find((j) => j.job.id === jobId);
   const st = rec?.job.state;
-  const gate = evaluateWrite({ kind, environment: s.environment, txChainId: step.tx.chainId, wallet: { connected: w.status === 'connected', chainId: w.chainId }, liveAck: true });
+  // Vault transactions on Base carry an explicit gas limit below the network cap (the write gate checks it).
+  const tx = withVaultGas(kind, step.tx);
+  const gate = evaluateWrite({ kind, environment: s.environment, txChainId: step.tx.chainId, wallet: { connected: w.status === 'connected', chainId: w.chainId }, liveAck: true, tx });
   const checksOk = step.checks.every((c) => c.ok);
   const block = gate.allowed ? null : gate.block;
   // Wrong network (e.g. a bridge from Ethereum while the wallet is on Robinhood Chain): ask the wallet to switch by
@@ -69,7 +71,7 @@ export function AutoSend({ jobId, kind, step, waiting = false, quiet = false, la
     if (fired.current || waiting || st !== 'review' || !gate.allowed || !checksOk) return;
     fired.current = true;
     void (async () => {
-      const r = await authorizeAndSubmit(jobs(), jobId, step.material, step.tx, walletPort());
+      const r = await authorizeAndSubmit(jobs(), jobId, step.material, tx, walletPort());
       if (r.status !== 'submitted' || last) switchBackHome();
       if (r.status === 'rejected') onStopped('You said no in your wallet. Nothing was sent.');
       else if (r.status === 'blocked' || r.status === 'failed') onStopped(r.message);

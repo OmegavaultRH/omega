@@ -2,11 +2,14 @@
 import { createReadClient, getReadableChain, type ReadClient } from '@omega/chain';
 import { settingsStore, ENV_INFO, type Environment } from '../state/settings.ts';
 import { createRevenueApiClient, type RevenueApiClient } from '@omega/sdk';
+import { rpcOverride } from './rpcOverride.ts';
 
 const clients = new Map<string, ReadClient>();
 
 export function rpcUrlFor(chainId: number): string {
   if (chainId === 31337) return settingsStore.get().localRpcUrl;
+  const o = rpcOverride(chainId);
+  if (o) return o;
   const c = getReadableChain(chainId); // support matrix + Ethereum/Sepolia (canonical bridge reads)
   if (!c?.rpcUrls[0]) throw new Error(`no RPC for chain ${chainId}`);
   return c.rpcUrls[0];

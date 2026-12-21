@@ -13,6 +13,23 @@ Privacy in OMEGA means **showing less**. It does not hide who you are, and OMEGA
 > Status: Live. OMEGA privacy pools for ETH and USDG are live on Robinhood Chain since 17 December 2026, together with
 > private sends, private bridge-out and the OMEGA relayer. Shielded swaps are live too. Amounts are public in every privacy action.
 
+## Privacy pools on Base
+
+OMEGA has the same privacy pools on **Base**, for **ETH and USDC** (Circle's USDC, 6 decimals), both as ordinary and as
+Quantum pools. The contracts are deployed and checked on Base. They open in the app once OMEGA's Base relayer
+(`relay-base.omegavault.tech`) is running.
+
+- **Separate from Robinhood Chain.** A Base pool only hides you among Base deposits. Notes, receive codes and the
+  relayer are per network; nothing moves between the two networks.
+- **The same fee.** 0.25% of each deposit, read from the pool; the relayer's fee and the small OMEGA fee on a private
+  send are shown before you sign.
+- **What you can do on Base:** deposit, private withdrawal (through the Base relayer or from your own wallet), private
+  send to a receive code, emergency exit, and Quantum pool withdrawals.
+- **Not on Base:** private bridge-out (it uses Arbitrum's bridge, which Base does not have) and private addresses
+  (stealth addresses stay on Robinhood Chain).
+- **Shielded swaps on Base** open when OMEGA's swap contract on Base switches on its Uniswap router, after a public
+  two-day wait. The app shows the date until then.
+
 ## The short version
 
 - A blockchain is public. Ordinary transactions show sender, recipient, token, amount and time to everyone.
