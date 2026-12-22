@@ -1,6 +1,6 @@
 {
   "name": "@omega/chain",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Robinhood Chain access for OMEGA: chain registry, typed read client, the deployed Omega contract addresses, Omega swap routing and fees, Uniswap, HoodLock, canonical bridge, Across and Relay adapters.",
   "keywords": [

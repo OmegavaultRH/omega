@@ -7,7 +7,7 @@ const connect = (csp: string) => csp.split('; ').find((d) => d.startsWith('conne
 describe('CSP (threat model G-W1, G-W2)', () => {
   it('production connect-src has no local endpoints', () => {
     const c = connect(buildCsp('production'));
-    expect(c).toEqual(["'self'", 'https://rpc.mainnet.chain.robinhood.com', 'https://rpc.testnet.chain.robinhood.com', 'https://ethereum-rpc.publicnode.com', 'https://ethereum-sepolia-rpc.publicnode.com', 'https://mainnet.base.org', 'https://base-mainnet.g.alchemy.com', 'https://app.across.to', 'https://api.relay.link', 'https://aggregator-api.kyberswap.com', 'https://api.paraswap.io', 'https://hoodlock.tech', 'https://robinhoodchain.blockscout.com']);
+    expect(c).toEqual(["'self'", 'https://rpc.mainnet.chain.robinhood.com', 'https://rpc.testnet.chain.robinhood.com', 'https://ethereum-rpc.publicnode.com', 'https://ethereum-sepolia-rpc.publicnode.com', 'https://mainnet.base.org', 'https://base-mainnet.g.alchemy.com', 'https://app.across.to', 'https://api.relay.link', 'https://aggregator-api.kyberswap.com', 'https://api.paraswap.io', 'https://hoodlock.tech', 'https://robinhoodchain.blockscout.com', 'https://arb1.arbitrum.io']);
     expect(buildCsp('production')).not.toMatch(/127\.0\.0\.1|localhost|:8545|:3500/);
   });
   it('dev and devnet builds add anvil :8545 and the API :3500', () => {

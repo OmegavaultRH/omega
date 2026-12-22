@@ -28,7 +28,7 @@
  *    made, only where the Base vault capability cell for the operation is usable in this build, the staged factory is
  *    in the Base deployments file, the Mainnet environment is chosen and the transaction passes baseVaultTxRule: the
  *    exact contract and function, no ETH, and an explicit gas limit below Base's 2^24 per-transaction cap.
- *  - Agent wallets (/agents) on Robinhood Chain (4663) and Base (8453): the owner's own wallet, in the Mainnet environment,
+ *  - Agent wallets (/agents) on Robinhood Chain (4663), Base (8453) and Arbitrum One (42161): the owner's own wallet, in the Mainnet environment,
  *    where OmegaAgentWalletFactory (v1) or OmegaAgentWalletFactoryV2 is in the deployments file of that chain, after
  *    review and the live acknowledgement. Every transaction must pass agentWalletTxRule: createWallet on a deployed
  *    factory (each factory only its own encoding); an owner function (setCap, removeCap, setAgent, revokeAgent, setPaused,
@@ -474,7 +474,7 @@ export function agentWalletTxRule(tx: GateTx | undefined, chainId: number, agent
 }
 
 function agentWalletPolicy(c: WriteContext): WriteDecision {
-  if (!AGENT_WALLET_CHAINS.includes(c.txChainId)) return { allowed: false, block: 'not_deployed', label: 'Not on this network', reason: 'Agent wallets run on Robinhood Chain and Base.' };
+  if (!AGENT_WALLET_CHAINS.includes(c.txChainId)) return { allowed: false, block: 'not_deployed', label: 'Not on this network', reason: 'Agent wallets run on Robinhood Chain, Base and Arbitrum One.' };
   const next = nextNetwork(c.txChainId);
   if (next && !remoteFeatureDeployed(next.chainId, 'fees')) return notYet(next, `Agent wallets open on ${next.name} once Omega’s contracts are deployed there.`);
   if (!agentWalletFactory(c.txChainId) && !agentWalletFactoryV2(c.txChainId)) return { allowed: false, block: 'not_deployed', label: 'Launching soon', reason: 'Agent wallets open on this network once Omega’s agent wallet factory is deployed there.' };
@@ -482,5 +482,5 @@ function agentWalletPolicy(c: WriteContext): WriteDecision {
   if (!rule.ok) return { allowed: false, block: 'not_deployed', label: 'Not allowed', reason: rule.reason };
   if (c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
   if (next) return mainnetOnly(next, 'use agent wallets');
-  return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Agent wallets live on Robinhood Chain and Base mainnet. Switch to Mainnet in Settings to use them.' };
+  return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Agent wallets live on Robinhood Chain, Base and Arbitrum One mainnet. Switch to Mainnet in Settings to use them.' };
 }

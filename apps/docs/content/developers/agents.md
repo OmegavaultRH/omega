@@ -127,10 +127,11 @@ Every tool that reads or builds on a chain takes `chainId`; without it the tool 
 | --- | --- |
 | Robinhood Chain (4663) | all of them |
 | Base (8453) | swap quote and build through the Omega swap router, send, token info and risk, balances, approvals scan, revoke, stealth send, analyze, bridge, agent wallets, strategies and paid requests, privacy notes and ragequit |
+| Arbitrum One (42161) | swap quote and build through the Omega swap router, send, token info and risk, balances, approvals scan, revoke, stealth send, analyze, bridge, paid requests, agent wallets (v2 factory `0x245A…BA14`, the same as on Base), privacy notes, ragequit and withdrawal builds (since 2026-12-22) |
 | Ethereum (1) | bridge (as the origin, through the Omega Across contract) and analyze |
 
-Arbitrum One, OP Mainnet and Unichain open on their own once Omega's contracts for a feature are deployed there; until
-then a tool answers which chains it works on. On Base the symbols are ETH, WETH and USDC.
+OP Mainnet and Unichain open on their own once Omega's contracts for a feature are deployed there; until then a tool
+answers which chains it works on. On Base and Arbitrum One the symbols are ETH, WETH and USDC.
 
 Address history (the look-alike check of a send, the approvals scan) comes from the chain's explorer API, by default
 Blockscout's keyless API. Blockscout currently refuses scripts on both Robinhood Chain and Base, so a send says the
@@ -237,20 +238,22 @@ and sends with `omega_agent_execute`. The agent's key also needs a little ETH of
 | --- | --- |
 | Robinhood Chain (4663) | `0xB388A3E05E052eaa1341B77E15a5cE6c83981515` |
 | Base (8453) | `0x9B45cD136775A84525Dc3b8657cdfbFcE62e779f` |
+| Arbitrum One (42161) | `0x71F38C389782BC5eFf04345e5342A9198b8cB841` (since 2026-12-22) |
 
-Arbitrum One (42161), OP Mainnet (10), Ethereum (1) and Unichain (130): the same factories are prepared and tested on copies of those
-chains with their real USDC, but not deployed yet. The tools accept these chain ids and answer "not deployed on <name>
-yet" until the factory is live there. RPCs for the MCP server: `OMEGA_ARBITRUM_RPC_URL`, `OMEGA_OPTIMISM_RPC_URL`,
+OP Mainnet (10), Ethereum (1) and Unichain (130): the same factories are prepared and tested on copies of those chains
+with their real USDC, but not deployed yet. The tools accept these chain ids and answer "not deployed on <name> yet"
+until the factory is live there. RPCs for the MCP server: `OMEGA_ARBITRUM_RPC_URL`, `OMEGA_OPTIMISM_RPC_URL`,
 `OMEGA_ETHEREUM_RPC_URL`, `OMEGA_UNICHAIN_RPC_URL`.
 
 ### Version 2 agent wallets
 
-> **Status: Live** on Robinhood Chain and Base since 2026-12-22.
+> **Status: Live** on Robinhood Chain, Base and Arbitrum One since 2026-12-22.
 
 | Network | OmegaAgentWalletFactoryV2 |
 | --- | --- |
 | Robinhood Chain (4663) | `0x396d40bFE294d2be2002d31DC8C7bC285E4480E6` |
 | Base (8453) | `0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14` |
+| Arbitrum One (42161) | `0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14` (the same address, since 2026-12-22) |
 
 New wallets created on these networks (in the app or with `omega_agent_wallet_build`, action `create`) are version 2.
 Pass `version: 1` to create a version 1 wallet instead. On a network where only the version 1 factory is deployed, new
@@ -429,7 +432,7 @@ the wallet can pay, the standard signed payment first.
 :::
 
 To charge for your own API, put the `@omegavaultrh/x402-seller` middleware in front of it. It
-answers 402 with your price in USDC on Base and/or USDG on Robinhood Chain, checks the payment with a facilitator
+answers 402 with your price in USDC on Base or Arbitrum One and/or USDG on Robinhood Chain, checks the payment with a facilitator
 before your handler runs, settles it after your handler succeeds, and adds the `PAYMENT-RESPONSE` header. If the
 settlement fails, the paid response is not sent.
 
@@ -448,10 +451,12 @@ export default paywallFetch(
 
 `paywallNode` does the same for a plain Node `(req, res)` server. `usdcOnBase`, `usdgOnRobinhood` and `directTransfer`
 build single options; `usdcOnArbitrum`, `usdcOnOptimism` and `usdcOnUnichain` build USDC options on Arbitrum One, OP Mainnet and Unichain, for a
-facilitator that serves those chains (the Omega facilitator does when its operator turns them on).
+facilitator that serves those chains. The Omega facilitator serves Arbitrum One since 2026-12-22; OP Mainnet and
+Unichain when its operator turns them on.
 
-Public facilitators do not serve Robinhood Chain, so Omega runs its own (`services/x402-facilitator`). It has the
-standard `POST /verify`, `POST /settle` and `GET /supported` endpoints for Base (8453) and Robinhood Chain (4663):
+Public facilitators do not serve Robinhood Chain, so Omega runs its own (`services/x402-facilitator`, at
+`https://x402.omegavault.tech`). It has the standard `POST /verify`, `POST /settle` and `GET /supported` endpoints for
+Base (8453), Robinhood Chain (4663) and Arbitrum One (42161):
 
 - **Signed payments.** It checks the signature (a plain key, or ERC-1271 for contract wallets such as agent wallets),
   the payee, the exact amount, the time window, that the authorization was not used, and the balance. It then

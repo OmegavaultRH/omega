@@ -156,8 +156,11 @@ describe('the v2 factory', () => {
     expect(agentWalletFactoryV2For(4663, {})).toBe(LIVE_V2_4663);
     expect(agentWalletFactoryV2For(8453, {})).toBe(LIVE_V2_8453);
     expect(agentWalletFactoryV2For(8453, { OMEGA_AGENT_WALLET_FACTORY_V2_8453: F2 })).toBe(F2);
-    expect(agentWalletFactoryV2For(42161, {})).toBeUndefined();
+    // Arbitrum One: v2 at Base's address (2026-12-22); OP Mainnet: not deployed.
+    expect(agentWalletFactoryV2For(42161, {})).toBe('0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14');
     expect(agentWalletFactoryV2For(42161, { OMEGA_AGENT_WALLET_FACTORY_V2_42161: F2 })).toBe(F2);
+    expect(agentWalletFactoryV2For(10, {})).toBeUndefined();
+    expect(agentWalletFactoryV2For(10, { OMEGA_AGENT_WALLET_FACTORY_V2_10: F2 })).toBe(F2);
   });
 });
 
@@ -176,10 +179,10 @@ describe('MCP on a v2 agent wallet (fake RPC)', () => {
     const live = createAgentTools({ clientFor: () => fakeV2().client, env: { OMEGA_AGENT_WALLET_FACTORY_4663: F1 } });
     const lv = (await live.agentWalletBuild({ action: 'create', owner: OWNER, agent: AGENT, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }] })) as { version: number; factory: string; transactions: { to: string }[] };
     expect([lv.version, lv.factory, lv.transactions[0]!.to]).toEqual([2, LIVE_V2_4663, LIVE_V2_4663]);
-    // A chain with a v1 factory and no v2 factory (Arbitrum One, v1 by override): v1, and v2 on request is refused.
-    const noV2 = createAgentTools({ clientFor: () => fakeV2().client, env: { OMEGA_AGENT_WALLET_FACTORY_42161: F1 } });
-    expect(((await noV2.agentWalletBuild({ action: 'create', chainId: 42161, owner: OWNER, agent: AGENT, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }] })) as { version: number }).version).toBe(1);
-    await expect(noV2.agentWalletBuild({ action: 'create', chainId: 42161, owner: OWNER, agent: AGENT, version: 2, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }] })).rejects.toThrow(/v2 is not deployed/);
+    // A chain with a v1 factory and no v2 factory (OP Mainnet, v1 by override): v1, and v2 on request is refused.
+    const noV2 = createAgentTools({ clientFor: () => fakeV2().client, env: { OMEGA_AGENT_WALLET_FACTORY_10: F1 } });
+    expect(((await noV2.agentWalletBuild({ action: 'create', chainId: 10, owner: OWNER, agent: AGENT, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }] })) as { version: number }).version).toBe(1);
+    await expect(noV2.agentWalletBuild({ action: 'create', chainId: 10, owner: OWNER, agent: AGENT, version: 2, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }] })).rejects.toThrow(/v2 is not deployed/);
   });
 
   it('read: version 2, rolling window, what is counted and when more frees up, rules with several checks', async () => {

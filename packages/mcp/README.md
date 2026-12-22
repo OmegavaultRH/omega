@@ -1,6 +1,6 @@
 # @omegavaultrh/mcp
 
-An [MCP](https://modelcontextprotocol.io) server that lets AI agents use OMEGA on Robinhood Chain and Base: swap any
+An [MCP](https://modelcontextprotocol.io) server that lets AI agents use OMEGA on Robinhood Chain, Base and Arbitrum One: swap any
 token through the Omega swap contract, bridge with Across, send (publicly or to a stealth address), clean up approvals,
 lock tokens on HoodLock, read Omega vaults, check tokens before buying them, check any transaction before signing it,
 and exit privacy-pool notes.
@@ -10,7 +10,7 @@ wallet signs and sends them. OMEGA never holds keys.
 
 **Spend caps for agents.** An Omega agent wallet is an on-chain account the agent operates within limits its owner set:
 per-asset caps per transaction and per period, an allowlist of contracts and recipients, an expiry on the agent key and
-an owner kill switch, all enforced by the contract (Robinhood Chain and Base). Version 2 wallets add rolling limits,
+an owner kill switch, all enforced by the contract (Robinhood Chain, Base and Arbitrum One). Version 2 wallets add rolling limits,
 requests above the caps that the owner approves, and x402 payments. See
 [docs.omegavault.tech/developers/agents](https://docs.omegavault.tech/developers/agents#agent-wallets-with-spend-caps).
 
@@ -112,7 +112,7 @@ With the signer on, five more tools let the agent run strategies and pay for API
 | --- | --- |
 | `omega_strategy_create` | DCA, limit order or rebalance (ETH / USDC on Base, ETH / USDG / OMEGA on 4663) run by this server while it runs; every run is checked against the caps and simulated before it is signed, and recorded before it is sent so a restart never sends it twice |
 | `omega_strategy_list` / `omega_strategy_status` / `omega_strategy_cancel` | Progress, the last runs with hashes and refusals; stop one |
-| `omega_pay_request` | Fetches an https URL; on a 402 with x402 requirements (scheme `exact`, USDC on Base or USDG on Robinhood Chain) pays an owner-allowlisted payee from the agent wallet, within `maxAmount` and the caps, and asks again with the payment. Version 2 wallets send the standard signed payment (EIP-3009, registered on chain first and confirmed by the wallet with ERC-1271); version 1 wallets, or servers that ask for it, get a direct transfer with the transaction hash as proof |
+| `omega_pay_request` | Fetches an https URL; on a 402 with x402 requirements (scheme `exact`, USDC on Base or Arbitrum One, USDG on Robinhood Chain) pays an owner-allowlisted payee from the agent wallet, within `maxAmount` and the caps, and asks again with the payment. Version 2 wallets send the standard signed payment (EIP-3009, registered on chain first and confirmed by the wallet with ERC-1271); version 1 wallets, or servers that ask for it, get a direct transfer with the transaction hash as proof |
 
 State: `~/.omega-agent/strategies.json` (or `OMEGA_AGENT_STRATEGY_FILE`), mode 600, no keys.
 

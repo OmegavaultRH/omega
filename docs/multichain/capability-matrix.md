@@ -101,43 +101,43 @@ before its contracts are deployed. Remote configuration never changes a cell.
 
 | Operation | web | extension | mobile | sdk |
 | --- | --- | --- | --- | --- |
-| discover | local (read_only) | planned | unsupported | unsupported |
-| watch | local (read_only) | planned | unsupported | unsupported |
-| receive | local (read_only) | planned | unsupported | unsupported |
-| send | local | planned | unsupported | unsupported |
+| discover | live (read_only) | local (read_only) | unsupported | unsupported |
+| watch | live (read_only) | local (read_only) | unsupported | unsupported |
+| receive | live (read_only) | local (read_only) | unsupported | unsupported |
+| send | live | local | unsupported | unsupported |
 | dapp_sessions | unsupported | unsupported | unsupported | unsupported |
-| simulation | local (read_only) | planned | unsupported | unsupported |
+| simulation | live (read_only) | local (read_only) | unsupported | unsupported |
 | approval_management | planned | planned | unsupported | unsupported |
-| swap | planned | planned | unsupported | unsupported |
+| swap | live | local | unsupported | unsupported |
 | bridge | unsupported | unsupported | unsupported | unsupported |
 | buy_omega | unsupported | unsupported | unsupported | unsupported |
-| vault_deposit | planned | planned | unsupported | unsupported |
-| protected_withdrawal | planned | planned | unsupported | unsupported |
-| recovery | planned | planned | unsupported | unsupported |
-| private_receive | planned | planned | unsupported | unsupported |
-| private_spend | planned | planned | unsupported | unsupported |
-| private_swap | planned | planned | unsupported | unsupported |
+| vault_deposit | live | planned | unsupported | unsupported |
+| protected_withdrawal | live | planned | unsupported | unsupported |
+| recovery | live | planned | unsupported | unsupported |
+| private_receive | local | planned | unsupported | unsupported |
+| private_spend | local | planned | unsupported | unsupported |
+| private_swap | local | planned | unsupported | unsupported |
 
 <details><summary>Reasons and evidence (web)</summary>
 
 | Operation | Reason | Evidence |
 | --- | --- | --- |
-| discover | Arbitrum One ETH, USDC and WETH balances, read from the Arbitrum One RPC. Local builds only. | `apps/web/src/flows/multichain.ts`, `apps/web/src/flows/tokens.ts`, `docs/multichain/next-chains.md` |
-| watch | Viewing an address on Arbitrum One, read-only. Local builds only. | `apps/web/src/flows/multichain.ts`, `docs/multichain/next-chains.md` |
-| receive | Receiving on Arbitrum One: the same address as on Robinhood Chain, shown with the network named. Local builds only. | `apps/web/src/pages/Receive.tsx`, `docs/multichain/next-chains.md` |
-| send | Sending ETH and tokens on Arbitrum One, signed in your own wallet after the same checks as on Robinhood Chain (simulation, gas). Local builds only. | `apps/web/src/pages/Send.tsx`, `apps/web/src/flows/send.ts`, `docs/multichain/next-chains.md` |
+| discover | Arbitrum One ETH, USDC and WETH balances, read from the Arbitrum One RPC. | `apps/web/src/flows/multichain.ts`, `apps/web/src/flows/tokens.ts`, `docs/multichain/next-chains.md` |
+| watch | Viewing an address on Arbitrum One, read-only. | `apps/web/src/flows/multichain.ts`, `docs/multichain/next-chains.md` |
+| receive | Receiving on Arbitrum One: the same address as on Robinhood Chain, shown with the network named. | `apps/web/src/pages/Receive.tsx`, `docs/multichain/next-chains.md` |
+| send | Sending ETH and tokens on Arbitrum One, signed in your own wallet after the same checks as on Robinhood Chain (simulation, gas). | `apps/web/src/pages/Send.tsx`, `apps/web/src/flows/send.ts`, `docs/multichain/next-chains.md` |
 | dapp_sessions | Connecting apps on Arbitrum One is not offered. | — |
-| simulation | Arbitrum One transactions are checked against the Arbitrum One RPC before you sign (eth_call and gas estimate). Local builds only. | `apps/web/src/flows/send.ts`, `packages/chain/src/opStack.ts`, `docs/multichain/next-chains.md` |
+| simulation | Arbitrum One transactions are checked against the Arbitrum One RPC before you sign (eth_call and gas estimate). | `apps/web/src/flows/send.ts`, `packages/chain/src/opStack.ts`, `docs/multichain/next-chains.md` |
 | approval_management | Checking token permissions on Arbitrum One is planned. | — |
-| swap | Swaps through Omega’s swap contract on Arbitrum One comes after Omega’s contracts are deployed there. Omega’s contracts for Arbitrum One are prepared (contracts/deploy/arbitrum.config.json) but not deployed yet. | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| swap | Swaps on Arbitrum One run only through Omega’s swap contract on Arbitrum One (Omega fee 0.30%, 0.10% between stablecoins), signed in your own wallet after the same checks as on Robinhood Chain. Omega fees on Arbitrum One are bridged to Robinhood Chain and split there like every other Omega fee. | `apps/web/src/pages/Swap.tsx`, `apps/web/src/flows/anyToken.ts`, `contracts/deployments/42161/omega.json` |
 | bridge | Bridging from Arbitrum One is not offered yet. | — |
 | buy_omega | $OMEGA exists on Robinhood Chain only. There is no $OMEGA on Arbitrum One, and Omega will not create one. | — |
-| vault_deposit | Quantum-resistant vaults on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
-| protected_withdrawal | Protected withdrawals on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
-| recovery | Vault recovery on Arbitrum One: planned. Today it is available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
-| private_receive | Private receive codes on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
-| private_spend | Private sends on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
-| private_swap | Private swaps on Arbitrum One: planned. Today they are available on Robinhood Chain (and its contracts are prepared for Arbitrum One, not deployed). | `docs/multichain/next-chains.md`, `contracts/deploy/arbitrum.config.json` |
+| vault_deposit | Quantum-resistant vaults on Arbitrum One: the same vault as on Robinhood Chain, created in one transaction from your wallet through Omega’s vault factory, as on Robinhood Chain. Deposits are plain sends to the vault address. | `apps/web/src/flows/writeGate.ts`, `apps/web/src/pages/Vaults.tsx`, `contracts/deployments/42161/omega.json` |
+| protected_withdrawal | Protected withdrawals on Arbitrum One: signed with your vault’s quantum-safe device key on this device, sent by your wallet. Omega fee 0.10%, paid to Omega’s Arbitrum One fee address in the same review. | `apps/web/src/flows/writeGate.ts`, `apps/web/src/pages/Vaults.tsx`, `contracts/deployments/42161/omega.json` |
+| recovery | Vault recovery on Arbitrum One: your 24 words and the waiting time you chose, as on Robinhood Chain. | `apps/web/src/flows/writeGate.ts`, `apps/web/src/pages/Vaults.tsx`, `contracts/deployments/42161/omega.json` |
+| private_receive | Private receive codes for the Arbitrum One ETH and USDC privacy pools. Private addresses (ERC-5564) stay on Robinhood Chain. Opens on Arbitrum One once Omega’s Arbitrum One relayer is running. | `apps/web/src/pages/PrivacyShielded.tsx`, `apps/web/src/privacy/config.ts`, `contracts/deployments/42161/omega.json` |
+| private_spend | Arbitrum One privacy pools (ETH and USDC, classical and quantum): deposit (0.25% pool fee), private withdrawal and private send through the relayer or your own wallet, emergency exit. Opens on Arbitrum One once Omega’s Arbitrum One relayer is running. | `apps/web/src/pages/PrivacyShielded.tsx`, `apps/web/src/privacy/config.ts`, `contracts/deployments/42161/omega.json` |
+| private_swap | Shielded swaps between the Arbitrum One ETH and USDC pools, through Omega’s swap contract on Arbitrum One, once its Uniswap router is switched on. Opens on Arbitrum One once Omega’s Arbitrum One relayer is running. | `apps/web/src/pages/PrivacyShielded.tsx`, `apps/web/src/privacy/config.ts`, `contracts/deployments/42161/omega.json` |
 
 </details>
 

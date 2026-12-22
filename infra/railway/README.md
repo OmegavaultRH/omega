@@ -13,7 +13,7 @@ the Railway project `omega`, from `railway list` or the dashboard).
 | `monitoring` | always on, **internal** (private network only) | `monitoring/` | `/data` (its own index + incidents) | **none, never** |
 | `relayer` | web, always on | `relayer/` | `/data` (replay store) | `relay.omegavault.tech` |
 | `relayer-base` | web, always on: the Base (8453) relay + ASP, not created yet | `relayer/` (same build) | `/data` | `relay-base.omegavault.tech` |
-| `mcp-http` | web, always on: the hosted MCP server (read and unsigned-build tools only), not created yet | `mcp-http/` | none | `mcp.omegavault.tech` |
+| `mcp-http` | web, always on: the hosted MCP server (read and unsigned-build tools only), live since 2026-12-22 | `mcp-http/` | none | `mcp.omegavault.tech` |
 | `x402-facilitator` | web, always on: x402 verify/settle (USDC on Base, USDG on Robinhood Chain), not created yet | `x402-facilitator/` | `/data` (used direct-transfer hashes) | `x402.omegavault.tech` |
 
 Railway volumes belong to one service, so `settlement` and `monitoring` each keep their own index of the chain on
@@ -302,7 +302,7 @@ first, as for `relay`. Extra refusal on Base: `gas_cap_above_chain_limit` (`RELA
 
 ## Hosted MCP server (`mcp-http`, mcp.omegavault.tech)
 
-**Status: not created yet (founder action).** `services/mcp-http` serves the same tools as `@omegavaultrh/mcp` over
+**Status: live since 2026-12-22** (`/health` answers version 0.3.0, 21 tools). `services/mcp-http` serves the same tools as `@omegavaultrh/mcp` over
 MCP Streamable HTTP at `https://mcp.omegavault.tech/mcp`, for MCP clients that connect to remote servers. It offers
 **only the read and unsigned-build tools**: the two signing tools of the local server (`omega_agent_key_create`,
 `omega_agent_execute`) are never registered, the tools it calls refuse them, and the service refuses to start if any
@@ -351,13 +351,17 @@ and listed under `signers` in `/supported`. The used-hash file must be on the vo
 `X402_CONSUMED_STORE_PATH` the service warns at start and keeps them in memory, so a redeploy would let a recent
 direct transfer pay a second time.
 
+Live at `https://x402.omegavault.tech` since 2026-12-22 with `X402_CHAINS=8453,4663,42161` and `X402_SETTLE_TOKEN`
+(only Omega's own sellers hold the token for now). Its settlement account holds ETH on Base, Robinhood Chain and Arbitrum
+One for gas; a real payment settled on each of the three chains on 2026-12-22.
+
 ```sh
 P="-p $RAILWAY_PROJECT_ID -e production"
 railway add --service x402-facilitator $P
 railway service link x402-facilitator $P
 railway volume add --mount-path /data $P
 railway variable set --service x402-facilitator --skip-deploys $P \
-  X402_CHAINS=8453,4663 X402_CONSUMED_STORE_PATH=/data/x402-consumed.jsonl X402_ALLOWED_HOSTS=x402.omegavault.tech \
+  X402_CHAINS=8453,4663,42161 X402_CONSUMED_STORE_PATH=/data/x402-consumed.jsonl X402_ALLOWED_HOSTS=x402.omegavault.tech \
   X402_MIN_CONFIRMATIONS=1 X402_MAX_TRANSFER_AGE_SECONDS=3600 X402_SETTLE_RECEIPT_TIMEOUT_MS=30000 \
   X402_RATE_LIMIT_RPS=5 X402_RATE_LIMIT_BURST=100 X402_SETTLE_COST=4 X402_MAX_BODY_BYTES=65536
 # the founder, from their own machine (secrets: typed without echo, piped on stdin, never in argv or shell history):

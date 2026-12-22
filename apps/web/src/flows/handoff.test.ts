@@ -80,7 +80,7 @@ describe('handoff', () => {
     expect(wrongParent.ok && wrongParent.v.problems).toEqual(['unsupported_chain']);
   });
 
-  it('accepts Base (8453) only where this build offers Base, and still refuses every other chain', () => {
+  it('accepts Base (8453) only where this build offers Base, Arbitrum One (42161) once its core is deployed, and refuses every other chain', () => {
     const baseTx = { to: '0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc', data: '0x', value: '1', chainId: 8453 };
     const on = validateHandoff(data({ tx: baseTx }), P, 1_000, { base: true });
     if (!on.ok) throw new Error(on.error);
@@ -90,10 +90,16 @@ describe('handoff', () => {
     expect(on.v.commitment).toBe(payloadCommitment({ chainId: 8453, to: baseTx.to.toLowerCase() as `0x${string}`, data: '0x', value: 1n }));
     const off = validateHandoff(data({ tx: baseTx }), P, 1_000, { base: false });
     expect(off.ok && off.v.problems).toEqual(['unsupported_chain']);
-    for (const chainId of [10, 42161, 137, 84532]) {
+    for (const chainId of [10, 130, 137, 84532]) {
       const r = validateHandoff(data({ tx: { ...baseTx, chainId } }), P, 1_000, { base: true });
       expect(r.ok && r.v.problems, String(chainId)).toEqual(['unsupported_chain']);
     }
+    // Arbitrum One: its core is in contracts/deployments/42161, so the build offers it (remoteHandoffOffered)…
+    const arb = validateHandoff(data({ tx: { ...baseTx, chainId: 42161 } }), P, 1_000, { base: true });
+    expect(arb.ok && arb.v.problems).toEqual([]);
+    // …and refuses it where the build does not.
+    const arbOff = validateHandoff(data({ tx: { ...baseTx, chainId: 42161 } }), P, 1_000, { base: true, next: () => false });
+    expect(arbOff.ok && arbOff.v.problems).toEqual(['unsupported_chain']);
     // Every other check still applies to a Base payload.
     const bad = validateHandoff(data({ jobId: 'job_other123', expiresAt: 500, reviewedDigest: '', tx: baseTx }), P, 1_000, { base: true });
     expect(bad.ok && bad.v.problems.sort()).toEqual(['expired', 'job_mismatch', 'not_reviewed']);

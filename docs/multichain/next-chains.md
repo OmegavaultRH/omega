@@ -8,7 +8,7 @@ transaction was signed or sent; nothing is live. The founder deploys each chain 
 
 | Chain | Readiness | Vault factory | Shielded bridge | Core plan | Privacy plan | Agent wallets v1 + v2 | Fork tests |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Arbitrum One (42161) | Ready to sign | `single` (one transaction, as on Robinhood Chain) | Yes (ArbSys + canonical gateway) | 35 steps, 24.02M gas, 72/72 checks | 18 steps, 45.46M gas, 76/76 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
+| Arbitrum One (42161) | **Live 2026-12-22**: core, privacy pools, agent wallets | `single` (one transaction, as on Robinhood Chain) | Yes (ArbSys + canonical gateway) | 35 steps, 24.02M gas, 72/72 checks | 18 steps, 45.46M gas, 76/76 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
 | OP Mainnet (10) | Ready to sign | `staged` (two transactions, as on Base) | No | 35 steps, 24.46M gas, 71/71 | 17 steps, 43.92M gas, 71/71 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
 | Unichain (130) | Ready to sign (new 2026-12-22) | `staged` | No | 35 steps, 24.46M gas, 71/71 | 17 steps, 43.92M gas, 71/71 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
 | Ethereum (1) | Ready to sign (lean phase first, see below) | `staged` | No | 35 steps, 24.46M gas, 71/71 | 17 steps, 43.92M gas, 71/71 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
@@ -24,6 +24,78 @@ privacy deposits, a relayed withdrawal, a QuantumAuth spend, a ragequit and a sh
 Base still passes 11/11. Agent wallets have their own fork test (`contracts/test/multichain/OmegaAgentWalletsRemoteFork.t.sol`,
 [agent-wallets.md](../agents/agent-wallets.md)): creating a v1 wallet takes about 3.67M gas and a v2 wallet 5.29M on every
 chain, under every cap.
+
+## Arbitrum One: core, privacy pools and agent wallets live (2026-12-22)
+
+The core is deployed and checked on chain (`contracts/deployments/42161/omega.json`, 72/73 checks pass after the last
+step; the one warning is external token supply, which moves). The web app, the extension (dev builds until its next
+release) and the MCP server offer Arbitrum One from its deployments file: balances, receive, sends, swaps through the
+Omega swap router, vaults (one transaction), stealth sends (ERC-5564 / ERC-6538 singletons verified on chain) and Across
+bridges from Arbitrum One. The Omega x402 facilitator settles USDC on Arbitrum One. The privacy add-on and both agent
+wallet factories followed the same evening (records below); the app and the MCP server offer them from the same file.
+
+| Contract | Address |
+| --- | --- |
+| AssetRegistry (fee asset list) | `0xb1e0523d4Df8d48D58F9a3D6AA8D94ab9F135294` |
+| FeeCollector | `0x94A4c869f80da278305D91D6D46985E10A89CD82` |
+| FeeConfig | `0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2` |
+| Fee forwarder | `0xa18CD8eb2505fa957Fd4B32a5fB21ca21E0293e2` |
+| OmegaSwapFeeAdapter | `0xC73d301dc36F443Ab58789F0BdA1fD91c155CDf9` |
+| OmegaSwapRouter | `0x9875eB96892b579C0965026B3669DCa0e7312716` |
+| MLDSA65Verifier | `0x18cCF3206be1892B6943A1e4cE6ccE3f1C37c804` |
+| OmegaVaultFactory | `0xb5f35AA91708c4F545b3510ADAeb8b334f443A69` |
+| Payments fee sink | `0x4B0DDB35Fd1C1b4c9Aca3F2892bDbFCa886078EB` |
+| Privacy fee sink | `0x34205fC63e418e7a1C1E0561a3b048678e07bCBB` |
+
+**One extra transaction.** The deployer's transaction 23 repeated step 23 (the same `grantRole` of the router guardian
+role, which had no further effect). Steps 24 to 35 were sent from a resume plan at transactions 24 to 35, so every
+contract created after step 23 sits one transaction later than in the original plan: the swap router at
+`0x9875…2716` (Base's ML-DSA verifier address), the ML-DSA verifier at `0x18cC…c804` (Base's vault factory address) and
+the vault factory at `0xb5f3…3A69`. All three were replayed on a fork before signing, and the vault factory reads the
+new verifier (`verifier()`). Consequences:
+
+- A Base vault address is **not** the same vault on Arbitrum One: Arbitrum's vault factory has its own address, so a
+  vault cannot be recreated there. Funds sent on Arbitrum One to a Base vault address stay where they are.
+- **Agent wallet factories on Arbitrum One: v2 first.** After the privacy add-on the deployer is at transaction 54,
+  which creates at `0x245A…BA14`, Base's **v2** factory address. Signing the v2 factory plan first puts a v2 factory
+  (Arbitrum's configuration) at that address, the same kind of contract as on Base. The v1 factory then lands at transaction 55
+  (`0x71F3…B841`), an address of its own. Signing v1 first would put a v1 factory at Base's v2 address: the same
+  address, a different contract. Check the plan's expected address before signing.
+
+### Privacy pools (`contracts/deployments/42161/privacy.json`)
+
+18 steps from transaction 36, 77/77 checks pass after the last step. The registry admin role was accepted by the
+founder wallet (`acceptAdmin`). Pools: ETH and USDC, classical and quantum-bound, 0.25% pool fee.
+
+| Contract | Address |
+| --- | --- |
+| PrivacyPoolRegistry | `0xD120FD46D3E2FfD218f78836b59951cCd2fb39a1` |
+| ETH pool | `0x9019C091cC20C63292Bbc1459A6e8d86100ef60C` |
+| USDC pool | `0x1a473FDAB4fc715CC6CA31E0dc40D91235b73b90` |
+| Quantum ETH pool | `0x47d4A97b3013F6A30e0A862Fe0e1C4FD9EE22621` |
+| Quantum USDC pool | `0xCc00F37Da2cce6fe576F65A3E59f3a8654A1B37E` |
+| ShieldedSwapAdapter | `0xdD17F1512e0613557eC0df630fC0ecFc8C747250` |
+| ShieldedSendAdapter | `0x59eCFcab40bC9D49F619A66d876e7e1A67046d33` |
+| ShieldedBridgeAdapter | `0xd1c476E932206300fc47b896f41645B117DebF20` |
+| ShieldedBatchSwap | `0x63BDce26C0b5c8B1f1A2A1b4E944A89D69fA1f68` |
+| WithdrawVerifier / WithdrawPQVerifier / RagequitVerifier | `0x7F98…a331` / `0x16cF…2076` / `0xf6D4…610A` |
+
+As on Base: deposits and emergency exits (ragequit) work from your own wallet; the web app offers Arbitrum One's
+pools in production once the build has an Arbitrum relayer (`VITE_PRIVACY_RELAYER_URL_42161`, liveWhen
+`privacy_relayer_42161`), the same rule as Base. The proving keys are pinned (`manifest.42161.json`,
+`VITE_PRIVACY_KEYS_SHA256_42161`). ShieldedBatchSwap's batch mode stays off. Shielded swaps need the Uniswap router
+switched on: anyone may call `enableRouter` on Arbitrum's OmegaSwapFeeAdapter (`0xC73d…CDf9`) two days after it was
+proposed (core step 20, 22 Dec 2026 19:09 UTC), so from 24 Dec 2026 19:09 UTC.
+
+### Agent wallets (`contracts/deployments/42161/agentwalletv2.json`, `agentwallet.json`)
+
+| Contract | Address | Transaction |
+| --- | --- | --- |
+| OmegaAgentWalletFactoryV2 | `0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14` (the same address as on Base) | 54, 6/6 checks |
+| OmegaAgentWalletFactory (v1) | `0x71F38C389782BC5eFf04345e5342A9198b8cB841` | 55, 4/4 checks |
+
+The web app (`/agents`, Mainnet environment), the MCP agent wallet tools and x402 payments from agent wallets (USDC on
+Arbitrum One, EIP-3009 domain `USD Coin` v2) accept chain 42161. New wallets are v2 by default.
 
 ## Ranking of the next chains (2026-12-22)
 
@@ -224,16 +296,18 @@ What the rehearsals show for the new chains (expected addresses in the plans, `s
 
 | Contract | Base | Arbitrum One | OP Mainnet | Unichain | Ethereum |
 | --- | --- | --- | --- | --- | --- |
-| Vault factory (nonce 27) | `0x18cC…c804` (staged) | `0x18cC…c804` (single, the same salt and init code) | `0x18cC…c804` | `0x18cC…c804` | `0x6338…7aD2` |
-| ML-DSA verifier | `0x9875…2716` | `0x9875…2716` | `0x9875…2716` | `0x9875…2716` | `0xC5Ab…6a5D` |
-| Agent wallet factory v1 (nonce 53) | `0x9B45…779f` | `0x9B45…779f` | `0x9B45…779f` | `0x9B45…779f` | `0xfaB1…b0ae` |
-| Agent wallet factory v2 (nonce 54) | `0x245A…BA14` (planned) | `0x245A…BA14` | `0x245A…BA14` | `0x245A…BA14` | `0xe712…037E` |
+| Vault factory (nonce 27) | `0x18cC…c804` (staged) | `0xb5f3…3A69` (deployed at 28, see above) | `0x18cC…c804` | `0x18cC…c804` | `0x6338…7aD2` |
+| ML-DSA verifier | `0x9875…2716` | `0x18cC…c804` (deployed at 27) | `0x9875…2716` | `0x9875…2716` | `0xC5Ab…6a5D` |
+| Agent wallet factory v1 (nonce 53) | `0x9B45…779f` | `0x71F3…B841` (at 55, after v2) | `0x9B45…779f` | `0x9B45…779f` | `0xfaB1…b0ae` |
+| Agent wallet factory v2 (nonce 54) | `0x245A…BA14` | `0x245A…BA14` (sign v2 first) | `0x245A…BA14` | `0x245A…BA14` | `0xe712…037E` |
+
+The table shows the rehearsal plans; Arbitrum One's column shows what was deployed (the extra transaction above).
 
 - Because the core starts at nonce 0 everywhere but Ethereum, a Base vault's address is the same vault address on
-  Arbitrum One, OP Mainnet and Unichain. `OmegaVaultFactory` derives the address byte for byte like the staged
+  OP Mainnet and Unichain (not on Arbitrum One, whose core used one extra transaction). `OmegaVaultFactory` derives the address byte for byte like the staged
   factory.
 - Agent wallet factories: on Base, v1 was created at nonce 53. Arbitrum's privacy add-on has one more step (18), so its
-  factories land on 53 and 54 by themselves. On OP Mainnet and Unichain (17 steps) they would land on 52 and 53. Then
+  factories would have landed on 53 and 54 by themselves; after its extra transaction, sign v2 first (above). On OP Mainnet and Unichain (17 steps) they would land on 52 and 53. Then
   the address of Base's v1 factory would hold a **v2** factory: the same address, a different contract. One 0-ETH
   self-transfer at nonce 52 moves them to 53 and 54. Rehearsed on both forks.
 - Ethereum starts at nonce 4, so every Ethereum address differs from the other chains. Nothing there can collide with a
@@ -306,13 +380,19 @@ answered `401 API key disabled` on 2026-12-21; `https://polygon-bor-rpc.publicno
    `node script/deploy/plan.mjs --remote --config deploy/<arbitrum|optimism|unichain|ethereum-core>.config.json --deployer 0x9E698A48C9A6009559E235271683990D40F4aB75 --core-deployment deployments/4663/omega.json --rpc <chain rpc>`
 3. On `/admin/deploy`, load the plan, check the fingerprint, and sign the 35 steps in order. The page writes
    `contracts/deployments/<chainId>/omega.json` (Ethereum: `contracts/deployments/1/omega-core.json`).
+   If the page stops because a transaction number was used by something else (a step sent twice, a stray transfer),
+   nothing later is lost: `node script/deploy/plan.mjs --resume <plan.json> --done <steps done> --config deploy/<chain>.config.json --rpc <chain rpc>`
+   makes a plan with only the remaining steps at the live count (the moved contract addresses recomputed, replayed and
+   verified on a local fork); load it on the page and continue. Arbitrum One used it on 2026-12-22
+   (`plan-remote-42161-0x9E698A48-resume-24.json`, steps 24 to 35 of the core plan). The page now refuses to send a
+   step whose transaction number the account has already used.
 4. Privacy (Ethereum: later, when gas is low): make the plan on the live chain and sign it (18 steps on Arbitrum One, 17
    elsewhere), then from the founder wallet call `acceptAdmin` on the new PrivacyPoolRegistry.
    `node script/deploy/plan.mjs --privacy --config deploy/privacy.<chain>.config.json --deployer 0x9E69… --core-deployment <the record of step 3> --rpc <chain rpc>`
 5. Agent wallet factories. On OP Mainnet and Unichain, first send one 0-ETH transaction from the deployer to itself
    (it uses nonce 52). The factories then land on Base's addresses (v1 `0x9B45…779f` at 53, v2 `0x245A…BA14` at 54);
-   check the plan's expected address before signing. Arbitrum needs no extra transaction. Ethereum's addresses differ
-   anyway. Then run `node script/deploy/plan.mjs --agentwallet --config deploy/agentwallet.<chainId>.config.json --deployer 0x9E69… --rpc <chain rpc>`,
+   check the plan's expected address before signing. Arbitrum One: sign the **v2** plan first (transaction 54, Base's v2
+   address), then v1 (transaction 55); see "Arbitrum One: core live". Ethereum's addresses differ anyway. Then run `node script/deploy/plan.mjs --agentwallet --config deploy/agentwallet.<chainId>.config.json --deployer 0x9E69… --rpc <chain rpc>`,
    sign the one step; then the same with `deploy/agentwalletv2.<chainId>.config.json`. Each writes its record under
    `contracts/deployments/<chainId>/`.
 6. Two days after step 3, anyone calls `enableRouter(SwapRouter02)` on the chain's OmegaSwapFeeAdapter, for shielded

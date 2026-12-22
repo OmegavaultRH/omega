@@ -1,7 +1,8 @@
 /**
  * Agent wallets, x402 and strategies on the next remote chains (Arbitrum One 42161, OP Mainnet 10, Ethereum 1): known
- * to every tool, offered by none until Omega's factory (or swap router) is in the chain's deployments file. Here the
- * deployments files are still empty, so every tool refuses with "not deployed on <name> yet"; an operator override
+ * to every tool, offered by none until Omega's factory (or swap router) is in the chain's deployments file. Arbitrum
+ * One's agent wallet factories went live on 2026-12-22 (contracts/deployments/42161/); OP Mainnet's and Ethereum's
+ * files have none yet, so there every tool refuses with "not deployed on <name> yet"; an operator override
  * (OMEGA_AGENT_WALLET_FACTORY[_V2]_<chainId>, the same switch as before the Base record existed) opens them.
  */
 import { mkdtempSync } from 'node:fs';
@@ -43,9 +44,19 @@ describe('agent wallets on the next chains', () => {
     expect(remoteRpcEnv(8453)).toBe('OMEGA_BASE_RPC_URL');
   });
 
-  it('refuse every tool while the chain has no Omega factory in its deployments file', async () => {
+  it('Arbitrum One builds from its deployments file: v2 at the same factory address as Base, v1 on request', async () => {
+    expect(remoteFeatureDeployed(42161, 'agentWallets')).toBe(true);
+    expect(remoteFeatureDeployed(42161, 'agentWalletsV2')).toBe(true);
+    const t = createAgentTools({ clientFor: () => clock(), env: {} });
+    const r = (await t.agentWalletBuild({ action: 'create', owner: OWNER, agent: AGENT, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }], chainId: 42161 })) as { version: number; factory: string; transactions: { to: Address; chainId: number }[] };
+    expect([r.version, r.factory, r.transactions[0]!.to, r.transactions[0]!.chainId]).toEqual([2, '0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14', '0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14', 42161]);
+    const v1 = (await t.agentWalletBuild({ action: 'create', owner: OWNER, agent: AGENT, version: 1, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }], chainId: 42161 })) as { version: number; transactions: { to: Address }[] };
+    expect([v1.version, v1.transactions[0]!.to]).toEqual([1, '0x71F38C389782BC5eFf04345e5342A9198b8cB841']);
+  });
+
+  it('refuse every tool while the chain has no Omega factory in its deployments file (OP Mainnet, Ethereum)', async () => {
     const t = createAgentTools({ clientFor: () => untouchable(), env: {} });
-    for (const c of NEXT) {
+    for (const c of NEXT.filter((n) => n.id !== 42161)) {
       expect(remoteFeatureDeployed(c.id, 'agentWallets')).toBe(false);
       expect(remoteFeatureDeployed(c.id, 'agentWalletsV2')).toBe(false);
       const msg = new RegExp(`not deployed on ${c.name} \\(${c.id}\\) yet`);

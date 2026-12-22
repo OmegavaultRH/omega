@@ -8,7 +8,7 @@ import { encodeAbiParameters, keccak256, parseTransaction, type Hex } from 'viem
 import { BASE, capabilityCell, cellUsable } from '@omega/domain';
 import { contentSender, makeApp, makeEnv, msg } from './fakeEnv.ts';
 import { call } from './helpers.ts';
-import { BASE_CHAIN_ID, BASE_TX_GAS_CAP, baseJobChains, baseOffers, baseSelectable, extensionBuild, gasCapFor, hasDataFee, rpcUrlFor } from '../shared/baseNetwork.ts';
+import { BASE_CHAIN_ID, BASE_TX_GAS_CAP, baseJobChains, baseOffers, baseSelectable, extensionBuild, gasCapFor, hasDataFee, remoteOffers, rpcUrlFor } from '../shared/baseNetwork.ts';
 import { GAS_PRICE_ORACLE, type FetchLike } from '../shared/walletRpc.ts';
 import { omegaOnlySwaps, tokensFor } from '../ui/lib/chain.ts';
 import { needsCheck, registryTokens } from '../ui/lib/anyToken.ts';
@@ -86,8 +86,12 @@ describe('Base in the extension: what each build offers', () => {
     expect(baseSelectable('dev')).toBe(true);
     expect(baseJobChains('dev')).toEqual([8453]);
     expect(baseJobChains('prod')).toEqual(baseOffers('send', 'prod') ? [8453] : []);
-    expect(networkChoices('dev')).toEqual([4663, 8453, 46630]);
-    expect(networkChoices('prod')).toEqual(baseSelectable('prod') ? [4663, 8453, 46630] : [4663, 46630]);
+    // Arbitrum One joins once its core is in contracts/deployments/42161 (dev builds; release builds when its cells are live).
+    expect(networkChoices('dev')).toEqual([4663, 8453, 42161, 46630]);
+    expect(remoteOffers(42161, 'discover', 'dev')).toBe(true);
+    expect(remoteOffers(10, 'discover', 'dev')).toBe(false); // OP Mainnet: core not deployed yet
+    const arbProd = remoteOffers(42161, 'discover', 'prod');
+    expect(networkChoices('prod')).toEqual([4663, ...(baseSelectable('prod') ? [8453] : []), ...(arbProd ? [42161] : []), 46630]);
   });
 
   it('screens for operations Base does not offer here are replaced by a "not on Base" note; send, receive and swap are not', () => {

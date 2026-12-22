@@ -15,7 +15,7 @@ use it through `@omega/x402-seller`.
 | Unichain (opt-in) | `eip155:130` | `unichain` | USDC `0x078D782b760474a361dDA0AF3839290b0EF57AD6` | `USDC`, `2` |
 
 Arbitrum One, OP Mainnet and Unichain are served only when listed in `X402_CHAINS`; the settlement account then needs ETH on
-them for gas. Ethereum is not offered: settling there costs more gas than most micropayments are worth.
+them for gas. The Omega facilitator (`https://x402.omegavault.tech`) serves Base, Robinhood Chain and Arbitrum One. Ethereum is not offered: settling there costs more gas than most micropayments are worth.
 
 ## Endpoints
 

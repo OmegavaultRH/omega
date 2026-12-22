@@ -32,7 +32,9 @@ describe('vaults on Base: factory and creation mode', () => {
     expect(baseVaultsOpen('production')).toBe(true);
     expect(vaultsMissingOn(8453, 'production')).toBe(false);
     expect(vaultsMissingOn(8453, 'local')).toBe(false);
-    for (const other of [1, 10, 42161]) expect(vaultsMissingOn(other, 'production')).toBe(true);
+    for (const other of [1, 10, 130]) expect(vaultsMissingOn(other, 'production')).toBe(true);
+    // Arbitrum One's vault factory (single-transaction createVault) is in its deployments file: vaults are open there.
+    expect(vaultsMissingOn(42161, 'production')).toBe(false);
   });
 });
 

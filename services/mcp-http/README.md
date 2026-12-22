@@ -1,6 +1,6 @@
 # @omega/mcp-http — hosted MCP server
 
-Status: built and tested, **not deployed**. Target: `https://mcp.omegavault.tech/mcp` (Railway service `mcp-http`;
+Status: **live** since 2026-12-22 at `https://mcp.omegavault.tech/mcp` (Railway service `mcp-http`;
 steps in `infra/railway/README.md`, "Hosted MCP server").
 
 The tools of `@omega/mcp` over MCP Streamable HTTP, for MCP clients that connect to remote servers. Stateless (a fresh

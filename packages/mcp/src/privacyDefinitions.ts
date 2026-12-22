@@ -18,7 +18,7 @@ export interface PrivacyToolDefinition<Shape extends z.ZodRawShape = z.ZodRawSha
 const def = <S extends z.ZodRawShape>(d: PrivacyToolDefinition<S>) => d as unknown as PrivacyToolDefinition;
 
 const notesFile = z.string().min(2).max(1024).describe('Absolute path of the notes file on this machine: the Omega app’s encrypted backup (.omgs; its passphrase must be in OMEGA_PRIVACY_NOTES_PASSPHRASE in this server’s environment, never in a tool argument) or its plain JSON notes. Secrets in it are never shown.');
-const chainId = z.number().int().positive().optional().describe('4663 Robinhood Chain (default) or a chain where Omega privacy pools are deployed (8453 Base)');
+const chainId = z.number().int().positive().optional().describe('4663 Robinhood Chain (default) or a chain where Omega privacy pools are deployed (8453 Base, 42161 Arbitrum One)');
 const pick = {
   noteId: z.string().max(18).regex(/^n_[0-9a-f]{16}$/).optional().describe('The note id from omega_privacy_notes'),
   precommitment: z.string().max(78).regex(/^\d{1,78}$/).optional().describe('Or the note’s precommitment (decimal), e.g. one the owner registered with setNotes'),

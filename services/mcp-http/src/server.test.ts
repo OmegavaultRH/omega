@@ -51,7 +51,7 @@ describe('hosted MCP over Streamable HTTP', () => {
     const h = await fetch(base + '/health');
     expect(h.status).toBe(200);
     expect(h.headers.get('cache-control')).toBe('no-store');
-    expect(await h.json()).toEqual({ status: 'ok', version: '0.3.0', tools: 21 });
+    expect(await h.json()).toEqual({ status: 'ok', version: '0.4.0', tools: 21 });
     // "/" honours the host allowlist; /health does not (the platform calls it with its own host name).
     expect((await fetch(base + '/')).status).toBe(421);
     const info = await (await start({ tools: stubTools([]) })).toString();

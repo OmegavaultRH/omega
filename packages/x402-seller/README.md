@@ -1,7 +1,7 @@
 # @omegavaultrh/x402-seller
 
 Put an x402 paywall (HTTP 402 pay-per-request, versions 1 and 2) in front of any API, paid in **USDC on Base** or
-**USDG on Robinhood Chain**, verified and settled by a facilitator (default: the Omega facilitator,
+**USDG on Robinhood Chain** (and USDC on Arbitrum One with `usdcOnArbitrum`), verified and settled by a facilitator (default: the Omega facilitator,
 `https://x402.omegavault.tech`, source in `services/x402-facilitator` of the
 [OMEGA repository](https://github.com/OmegavaultRH/omega)). No dependencies; Node 20.19+, Workers, Deno, Bun.
 

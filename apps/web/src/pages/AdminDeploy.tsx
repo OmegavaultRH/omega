@@ -345,7 +345,20 @@ function PlanView({ plan, source }: { plan: DeployPlan; source: string }) {
   const checks = chain ? preflight(plan, chain, done) : null;
   const ready = fpOk && !!checks && checks.length === 4 && checks.every((c) => c.ok);
 
+  // Synchronous lock: two clicks in the same frame both saw `busy` as null, and the wallet then sent the same step twice
+  // (the second with the next transaction number), which moved every later contract address (Arbitrum, 2026-12-22).
+  const signingRef = useRef(false);
   const sign = async (s: PlanStep) => {
+    if (signingRef.current) return;
+    signingRef.current = true;
+    try {
+      await signOnce(s);
+    } finally {
+      signingRef.current = false;
+    }
+  };
+
+  const signOnce = async (s: PlanStep) => {
     setNotice(null);
     const p = rpc();
     if (!p || busy || progressRef.current.stopped) return;

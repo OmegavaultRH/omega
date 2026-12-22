@@ -1,6 +1,6 @@
 {
   "name": "@omega/mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "MCP server for AI agents on Robinhood Chain: Omega swaps, Across bridging, checked sends and stealth sends, approval scans and revokes, HoodLock lock/extend/withdraw and vault reads, as unsigned transactions with the Omega fee, plus token risk checks and transaction analysis. Read-only and unsigned: the agent's own wallet signs.",
   "keywords": [

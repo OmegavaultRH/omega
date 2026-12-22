@@ -15,6 +15,29 @@ deployed on Robinhood Chain mainnet (15 Dec 2026). The SDK is published on npm a
 
 Nothing yet.
 
+### 2026-12-22: Packages 0.4.0 on npm
+
+- All nine `@omegavaultrh` packages move to 0.4.0 together, with Arbitrum One (42161) next to Robinhood Chain and Base:
+  the MCP server's swap, send, balance, token, approval, stealth, bridge, agent wallet and privacy tools take
+  `chainId` 42161; `omega_pay_request` pays x402 APIs in USDC on Arbitrum One from an agent wallet; `@omegavaultrh/chain`
+  and `@omegavaultrh/sdk` carry the Arbitrum One deployments (core, privacy pools, agent wallet factories).
+
+### 2026-12-22: Arbitrum One live
+
+- Omega's core contracts are deployed on Arbitrum One (42161) and checked on chain: the fee table, the fee collector,
+  the swap fee adapter, the Omega swap router, the quantum-safe signature checker (ML-DSA-65) and the vault factory.
+- The web app offers Arbitrum One: balances, receive, sends, swaps through the Omega swap router (0.30%; 0.10% between
+  stablecoins) and quantum-resistant vaults created in one transaction. Fees are bridged to Robinhood Chain.
+- The MCP server's tools take `chainId` 42161: swaps, sends, token checks, balances, approvals, revokes, stealth sends,
+  analysis and Across bridges from Arbitrum One. The Omega x402 facilitator settles USDC payments on Arbitrum One.
+- The browser extension has Arbitrum One built and tested; it arrives with a later extension release.
+- Privacy pools on Arbitrum One: ETH and USDC pools, classical and quantum-bound (registry
+  `0xD120FD46D3E2FfD218f78836b59951cCd2fb39a1`). Deposits and emergency exits from your own wallet and through the MCP
+  server; the web app opens them in production once Omega's Arbitrum relayer runs, as on Base.
+- Agent wallets on Arbitrum One: the v2 factory at `0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14`, the same address as on
+  Base, and the v1 factory at `0x71F38C389782BC5eFf04345e5342A9198b8cB841`. The web app (`/agents`), the MCP agent wallet
+  tools and x402 payments in USDC from agent wallets accept Arbitrum One.
+
 ### 2026-12-22: Packages 0.3.0 on npm
 
 - All nine `@omegavaultrh` packages move to 0.3.0 together: the SDK (`domain`, `crypto`, `chain`, `security`, `sdk`,

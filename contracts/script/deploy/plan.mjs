@@ -39,6 +39,9 @@
 //   node script/deploy/plan.mjs --base --config deploy/base.config.json --deployer 0x... --core-deployment deployments/4663/omega.json --rpc <Base rpc>
 //   node script/deploy/plan.mjs --remote --config deploy/<chain>.config.json --deployer 0x... --core-deployment deployments/4663/omega.json --rpc <chain rpc>
 //                                                        Omega on another chain (Base / Arbitrum One / OP Mainnet / Ethereum, plan-remote.mjs)
+//   node script/deploy/plan.mjs --resume <plan.json> --done <steps sent> --config deploy/<chain>.config.json --rpc <chain rpc>
+//                                                        the not-yet-sent rest of a plan at the deployer's current count,
+//                                                        after a stray transaction moved it (plan-resume.mjs)
 //
 // Writes no file outside --out and a temporary directory under deployments/ (removed at exit). The scripts' own
 // broadcast/ and cache/ records go to a temporary directory too (FOUNDRY_BROADCAST / FOUNDRY_CACHE_PATH), so a real
@@ -816,6 +819,27 @@ if (flag('--remote')) {
   console.log(`chain ${plan.chainId} · deployer ${plan.deployer} · start nonce ${plan.startNonce}`);
   console.log(`${plan.totals.steps} steps · ${plan.totals.gasUsedOnFork} gas on the fork · config sha256 ${plan.config.sha256}`);
   for (const p of plan.phases) console.log(`  phase ${p.id}: ${p.steps.length} steps, ${p.verification ? p.verification.checks.reduce((n, c) => n + c.reads.length, 0) + ' verification reads, ' + p.verification.forkPassed + ' PASS' : 'no verification'}, ${p.safeActions.length} multisig action(s)`);
+  for (const w of plan.warnings) console.log(`WARNING ${w}`);
+  process.exit(0);
+}
+
+if (flag('--resume')) {
+  const { generateResume } = await import('./plan-resume.mjs');
+  const rplan = opt('--resume');
+  const rdone = Number(opt('--done'));
+  if (!rplan || !opt('--config') || !opt('--rpc') || !Number.isInteger(rdone)) die('usage: plan.mjs --resume <plan.json> --done <steps sent> --config deploy/<chain>.config.json --rpc <chain rpc> [--out plan.json]');
+  const plan = await generateResume(
+    { plan: rplan, done: rdone, config: opt('--config'), rpc: rpcUrl },
+    { CONTRACTS, SCRIPTS, TIME_SHIFT, Fork, rpc, log, sha256, lc, isAddr, codeOf, broadcastPhase, verifyReads, matchArtifact, codeEntry, mergeReads, safeActionsFrom, buildLabels, treeHash, forgeEnv, run, FORGE },
+  );
+  const out = path.resolve(opt('--out') ?? path.join(CONTRACTS, 'deployments/plans', `plan-${plan.phases[0].id}-${plan.chainId}-${plan.deployer.slice(0, 10)}-resume-${plan.startNonce}.json`));
+  mkdirSync(path.dirname(out), { recursive: true });
+  writeFileSync(out, JSON.stringify(plan, null, 2) + '\n');
+  console.log(`wrote ${out}`);
+  console.log(planFingerprintLine(plan));
+  console.log(`chain ${plan.chainId} · deployer ${plan.deployer} · start nonce ${plan.startNonce}`);
+  console.log(`${plan.totals.steps} steps · ${plan.totals.gasUsedOnFork} gas on the fork · config sha256 ${plan.config.sha256}`);
+  for (const p of plan.phases) console.log(`  phase ${p.id}: ${p.steps.length} steps, ${p.verification.checks.reduce((n, c) => n + c.reads.length, 0)} verification reads, ${p.verification.forkPassed} PASS, ${p.safeActions.length} multisig action(s)`);
   for (const w of plan.warnings) console.log(`WARNING ${w}`);
   process.exit(0);
 }

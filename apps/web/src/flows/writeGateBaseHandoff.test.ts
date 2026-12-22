@@ -44,9 +44,11 @@ describe('write gate · extension handoff on Base', () => {
 
   it('other chains keep the existing rule: the environment’s Robinhood Chain or its parent chain only', () => {
     flags.offered = true;
-    for (const chainId of [10, 42161, 137]) {
+    for (const chainId of [10, 130, 137]) {
       expect(gate({ txChainId: chainId, wallet: { connected: true, chainId } })).toMatchObject({ allowed: false, block: 'wrong_environment' });
     }
+    // Arbitrum One is offered once its core is deployed (contracts/deployments/42161), like Base.
+    expect(gate({ txChainId: 42161, wallet: { connected: true, chainId: 42161 } })).toMatchObject({ allowed: true });
     expect(gate({ txChainId: 4663, wallet: { connected: true, chainId: 4663 }, tx: undefined })).toMatchObject({ allowed: true });
     expect(gate({ txChainId: 1, wallet: { connected: true, chainId: 1 }, tx: undefined })).toMatchObject({ allowed: true });
   });

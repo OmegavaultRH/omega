@@ -1,6 +1,6 @@
 {
   "name": "@omega/agent-tools",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "The Omega agent tools for TypeScript agent frameworks: the same tool definitions as @omega/mcp (zod schemas, descriptions, handlers) in a framework-neutral shape, plus thin adapters for the AI SDK tool() and LangChain.js DynamicStructuredTool. Read-only and unsigned: the agent's own wallet signs.",
   "keywords": [

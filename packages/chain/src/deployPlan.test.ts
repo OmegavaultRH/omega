@@ -159,9 +159,10 @@ describe('deploy plan', () => {
     expect(omegaDeployment(4663, 'feeCollector')).toBe('0x94A4c869f80da278305D91D6D46985E10A89CD82');
     expect(omegaDeployment(4663, 'vaultFactory')).toBe('0x7F9886a33174c28678Ada1AAc27CB648c80aa331');
     expect(omegaDeployment(4663, 'universalSwapAdapter')).toBe('0xdD17F1512e0613557eC0df630fC0ecFc8C747250');
-    // Base (8453): the fee table of the Base deployment (contracts/deployments/8453/omega.json, 2026-12-21).
-    expect(omegaDeploymentMap('feeConfig')).toEqual({ 4663: '0x63380b032F05Cfe174beb0e70C843870C8F67aD2', 8453: '0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2' });
-    expect(OMEGA_FEE_CONFIG_DEPLOYMENTS).toEqual({ 4663: '0x63380b032F05Cfe174beb0e70C843870C8F67aD2', 8453: '0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2' });
+    // Base (8453, 2026-12-21) and Arbitrum One (42161, 2026-12-22): their fee tables. Same deployer, same nonce, same
+    // address on both (contracts/deployments/<chainId>/omega.json).
+    expect(omegaDeploymentMap('feeConfig')).toEqual({ 4663: '0x63380b032F05Cfe174beb0e70C843870C8F67aD2', 8453: '0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2', 42161: '0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2' });
+    expect(OMEGA_FEE_CONFIG_DEPLOYMENTS).toEqual({ 4663: '0x63380b032F05Cfe174beb0e70C843870C8F67aD2', 8453: '0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2', 42161: '0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2' });
     // Deferred parts are not deployed: zero / missing keys read as undefined, never as an address.
     // Rewards add-on (Plan B, contracts/deployments/4663/rewards.json).
     expect(omegaDeployment(4663, 'eligibilityAdapter')).toBe('0x7BEF6f9788d7A5C14b8C03c09d3B4dFEA30aCA05');

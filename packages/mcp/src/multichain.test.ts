@@ -23,11 +23,12 @@ const DEAD = getAddress('0x000000000000000000000000000000000000dEaD');
 const calls = (xs: { target: Address; value: bigint; data: Hex }[]) => xs;
 
 describe('chains', () => {
-  it('offers Robinhood Chain and Base today; the next chains only once their deployments file has Omega', () => {
-    expect(toolChainIds()).toEqual([4663, 8453]);
-    expect(swapChainIds()).toEqual([4663, 8453]);
-    expect(bridgeOriginIds()).toEqual([4663, 1, 8453]);
-    expect(() => pickChain(42161, swapChainIds(), 'Omega swaps')).toThrow(/Arbitrum One \(42161\): not available yet.*Robinhood Chain \(4663\), Base \(8453\)/);
+  it('offers Robinhood Chain, Base and Arbitrum One today; the next chains only once their deployments file has Omega', () => {
+    expect(toolChainIds()).toEqual([4663, 8453, 42161]);
+    expect(swapChainIds()).toEqual([4663, 8453, 42161]);
+    expect(bridgeOriginIds()).toEqual([4663, 1, 8453, 42161]);
+    expect(() => pickChain(10, swapChainIds(), 'Omega swaps')).toThrow(/OP Mainnet \(10\): not available yet.*Robinhood Chain \(4663\), Base \(8453\), Arbitrum One \(42161\)/);
+    expect(chainInfo(42161)).toMatchObject({ name: 'Arbitrum One', stable: { symbol: 'USDC', address: getAddress('0xaf88d065e77c8cC2239327C5EDb3A432268e5831') } });
     expect(() => pickChain(999_999, toolChainIds(), 'Sends')).toThrow(ToolError);
     expect(pickChain(undefined, toolChainIds(), 'Sends').chainId).toBe(4663);
     expect(chainInfo(8453)).toMatchObject({ name: 'Base', stable: { symbol: 'USDC', address: USDC_BASE }, blockSeconds: 2 });
@@ -44,9 +45,9 @@ describe('chains', () => {
     const byName = Object.fromEntries(OMEGA_TOOL_DEFINITIONS.map((d) => [d.name, d]));
     const enumOf = (n: string) => (z.toJSONSchema(z.object(byName[n]!.inputSchema), { io: 'input' }) as unknown as { properties: { chainId: { anyOf?: { const: number }[]; const?: number } } }).properties.chainId;
     for (const n of ['omega_swap_quote', 'omega_swap_build', 'omega_send_build', 'omega_token_info', 'omega_token_risk', 'omega_balances', 'omega_approvals_scan', 'omega_revoke_build', 'omega_stealth_send_build']) {
-      expect(enumOf(n).anyOf!.map((x) => x.const), n).toEqual([4663, 8453]);
+      expect(enumOf(n).anyOf!.map((x) => x.const), n).toEqual([4663, 8453, 42161]);
     }
-    expect(enumOf('omega_bridge_build').anyOf!.map((x) => x.const)).toEqual([4663, 1, 8453]);
+    expect(enumOf('omega_bridge_build').anyOf!.map((x) => x.const)).toEqual([4663, 1, 8453, 42161]);
     expect(enumOf('omega_analyze_transaction').anyOf!.map((x) => x.const)).toEqual(expect.arrayContaining([4663, 8453, 1]));
   });
 
@@ -118,7 +119,7 @@ describe('bridges from Base, Ethereum and Robinhood Chain', () => {
   it('refuses a dollar token the origin does not have, an unknown destination and a chain without Omega', async () => {
     await expect(t.bridgeQuote({ chainId: 8453, account: OWNER, destinationChainId: 4663, asset: 'USDG', amount: '2' })).rejects.toThrow(/From Base to Robinhood Chain Across takes ETH, WETH, USDC/);
     await expect(t.bridgeQuote({ chainId: 8453, account: OWNER, destinationChainId: 8453, asset: 'ETH', amount: '1' })).rejects.toThrow(/Chain 8453 is not one of them/);
-    await expect(t.bridgeQuote({ chainId: 42161, account: OWNER, destinationChainId: 1, asset: 'ETH', amount: '1' })).rejects.toThrow(/Across bridging on Arbitrum One \(42161\): not available yet/);
+    await expect(t.bridgeQuote({ chainId: 10, account: OWNER, destinationChainId: 1, asset: 'ETH', amount: '1' })).rejects.toThrow(/Across bridging on OP Mainnet \(10\): not available yet/);
     await expect(t.bridgeQuote({ chainId: 8453, account: OWNER, destinationChainId: 4663, asset: 'ETH', amount: '0.01', recipient: DEAD })).rejects.toThrow(/burn address/);
   });
 });

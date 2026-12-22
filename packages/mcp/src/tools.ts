@@ -47,7 +47,7 @@ import type { KdfParams } from './agentSigner.ts';
 
 export { ToolError };
 
-export const OMEGA_MCP_VERSION = '0.3.0' as const;
+export const OMEGA_MCP_VERSION = '0.4.0' as const;
 /** The default chain of every tool: Robinhood Chain. */
 export const CHAIN_ID = ROBINHOOD_CHAIN_ID;
 /** A built swap is valid for this long (the contract refuses more than 30 minutes). */

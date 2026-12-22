@@ -238,6 +238,12 @@ export async function sendStep(rpc: Rpc, plan: DeployPlan, s: PlanStep, gasLimit
   // Re-read the wallet's chain right before the prompt and bind chainId in the request: the same deployer signs plans
   // on 4663 and on Ethereum, and a step signed on the wrong chain burns that chain's nonce (audit 2026-12-18, L3).
   await assertChain(rpc, plan.chainId);
+  // Never a second transaction for a step: if the account's count (pending included) has moved past this step's
+  // number, something already used it. A wallet would otherwise sign the same call again with the next number.
+  const pending = await q<string>(rpc, 'eth_getTransactionCount', [plan.deployer, 'pending']).catch(() => null);
+  if (pending !== null && Number(big(pending)) !== s.nonce) {
+    throw new StopError(`Step ${s.index + 1}: the account's transaction count is ${Number(big(pending))} (pending included), this step must use ${s.nonce}. A transaction was already sent for it, or something else was sent from this account. Nothing was sent.`);
+  }
   const h = await q<string>(rpc, 'eth_sendTransaction', [{ ...txRequest(plan, s), chainId: numberToHex(plan.chainId), gas: numberToHex(gasLimit) }]);
   if (typeof h !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(h)) throw new StopError(`The wallet returned "${String(h).slice(0, 80)}" instead of a transaction hash.`);
   return h as Hex;

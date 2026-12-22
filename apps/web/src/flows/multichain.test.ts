@@ -54,17 +54,18 @@ function fakeBase(o: { balance?: bigint; chainId?: number; fail?: boolean; rever
 }
 
 describe('network views', () => {
-  it('local and production builds offer Base and keep a saved Base view', () => {
-    expect(webNetworks('production').map((n) => n.chainId)).toEqual([4663, 8453]);
+  it('local and production builds offer Base and Arbitrum One (core deployed) and keep a saved Base view', () => {
+    expect(webNetworks('production').map((n) => n.chainId)).toEqual([4663, 8453, 42161]);
     expect(effectiveView('all', 'production')).toBe('all');
     expect(effectiveView('base', 'production')).toBe('base');
     expect(effectiveView('all', 'local')).toBe('all');
     expect(viewChainIds('robinhood', 4663)).toEqual([4663]); // Robinhood view reads Robinhood only (no Base request)
-    expect(viewChainIds('all', 4663, 'production')).toEqual([4663, 8453]);
-    expect(offeredViews('production')).toEqual(['robinhood', 'base', 'all']);
+    expect(viewChainIds('all', 4663, 'production')).toEqual([4663, 8453, 42161]);
+    expect(offeredViews('production')).toEqual(['robinhood', 'base', 'arbitrum', 'all']);
+    expect(effectiveView('arbitrum', 'production')).toBe('arbitrum');
   });
 
-  it('local builds also offer Arbitrum One, OP Mainnet, Unichain and Ethereum read-only; production does not', () => {
+  it('local builds also offer OP Mainnet, Unichain and Ethereum read-only; production does not until their core is deployed', () => {
     expect(webNetworks('local').map((n) => n.chainId)).toEqual([4663, 8453, 42161, 10, 130, 1]);
     expect(offeredViews('local')).toEqual(['robinhood', 'base', 'arbitrum', 'optimism', 'unichain', 'ethereum', 'all']);
     expect(viewChainIds('all', 4663, 'local')).toEqual([4663, 8453, 42161, 10, 130, 1]);
@@ -72,7 +73,7 @@ describe('network views', () => {
     expect(viewChainIds('arbitrum', 4663)).toEqual([42161]);
     expect(viewChainIds('optimism', 4663)).toEqual([10]);
     expect(viewChainIds('ethereum', 4663)).toEqual([1]);
-    for (const v of ['arbitrum', 'optimism', 'unichain', 'ethereum'] as const) {
+    for (const v of ['optimism', 'unichain', 'ethereum'] as const) {
       expect(effectiveView(v, 'local')).toBe(v);
       expect(effectiveView(v, 'production')).toBe('robinhood'); // a saved local-only view falls back in production
     }

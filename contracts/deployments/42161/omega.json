@@ -1,0 +1,302 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 42161,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "planHash": "0x9b0898c10689b9ac0dcd5b972f46bf8f52c5da81d8361f570f37f814a4b36026",
+  "configSha256": "0x2c557853d83759cb234bd1ee434e607e2dfaf67c72bb911453a8c3dbfffe65dc",
+  "deployedAt": "2026-12-22T19:32:08.001Z",
+  "contracts": {
+    "assetRegistry": "0xb1e0523d4Df8d48D58F9a3D6AA8D94ab9F135294",
+    "feeCollector": "0x94A4c869f80da278305D91D6D46985E10A89CD82",
+    "feeConfig": "0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2",
+    "feeForwarder": "0xa18CD8eb2505fa957Fd4B32a5fB21ca21E0293e2",
+    "mldsaVerifier": "0x18cCF3206be1892B6943A1e4cE6ccE3f1C37c804",
+    "paymentsFeeSink": "0x4B0DDB35Fd1C1b4c9Aca3F2892bDbFCa886078EB",
+    "privacyFeeSink": "0x34205fC63e418e7a1C1E0561a3b048678e07bCBB",
+    "swapFeeAdapter": "0xC73d301dc36F443Ab58789F0BdA1fD91c155CDf9",
+    "swapRouter": "0x9875eB96892b579C0965026B3669DCa0e7312716",
+    "vaultFactory": "0xb5f35AA91708c4F545b3510ADAeb8b334f443A69"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 0,
+      "hash": "0x3bc1646c85519a5dcf79c16e699421d25bc8ae749605c89cadc9e0370965a6df",
+      "block": 535752500,
+      "label": "Create the fee asset list contract (AssetRegistry)",
+      "contractAddress": "0xb1e0523d4Df8d48D58F9a3D6AA8D94ab9F135294"
+    },
+    {
+      "step": 2,
+      "nonce": 1,
+      "hash": "0xb2ac3a1830b02382a1daa2304781cba88c103c3c19198de8772328f20863b9e0",
+      "block": 535752520,
+      "label": "Create the fee collector contract (FeeCollector)",
+      "contractAddress": "0x94A4c869f80da278305D91D6D46985E10A89CD82"
+    },
+    {
+      "step": 3,
+      "nonce": 2,
+      "hash": "0xda6102e60d02686c50c20b23fa1e5a7b465778b2488d03cdc022a083dbe77a91",
+      "block": 535752544,
+      "label": "Create the fee sink contract (OmegaFeeSink)",
+      "contractAddress": "0x4B0DDB35Fd1C1b4c9Aca3F2892bDbFCa886078EB"
+    },
+    {
+      "step": 4,
+      "nonce": 3,
+      "hash": "0xc74e206025d24e472631c017853afdacc8880bf2afa7f83dc28bd6375f2e11d3",
+      "block": 535752562,
+      "label": "Create the fee sink contract (OmegaFeeSink)",
+      "contractAddress": "0x34205fC63e418e7a1C1E0561a3b048678e07bCBB"
+    },
+    {
+      "step": 5,
+      "nonce": 4,
+      "hash": "0xca6287a8f060971b032e93abf9d5749fbee111b82ba5556df1df94f2332a9503",
+      "block": 535752681,
+      "label": "Create the fee settings contract (OmegaFeeConfig)",
+      "contractAddress": "0x89F618A2f0DBa9c1BdF6981Be162390a0B2cd9d2"
+    },
+    {
+      "step": 6,
+      "nonce": 5,
+      "hash": "0x4d9746c6790d89299333896a190aa0844c286306ba32253f97ab0bb178541759",
+      "block": 535752704,
+      "label": "Create the Omega Across Fee Forwarder contract (OmegaAcrossFeeForwarder)",
+      "contractAddress": "0xa18CD8eb2505fa957Fd4B32a5fB21ca21E0293e2"
+    },
+    {
+      "step": 7,
+      "nonce": 6,
+      "hash": "0x7fd702ec176830f01fb880a232f1eb34b334a47d62fcd99466a1b6f4b3ec4f98",
+      "block": 535752729,
+      "label": "Create the swap fee adapter contract (OmegaSwapFeeAdapter)",
+      "contractAddress": "0xC73d301dc36F443Ab58789F0BdA1fD91c155CDf9"
+    },
+    {
+      "step": 8,
+      "nonce": 7,
+      "hash": "0x15ef30c5efda6bb52f597a3ad247279b0880382737d8da43e53ed55b285ad351",
+      "block": 535752748,
+      "label": "Give the asset manager role on the fee asset list to your deployer wallet",
+      "contractAddress": null
+    },
+    {
+      "step": 9,
+      "nonce": 8,
+      "hash": "0x2eda1c8aabcbfcfc95b5bce91d608dd3c1d84f13971e676102a02073d3b24279",
+      "block": 535752780,
+      "label": "List 0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE as a fee asset in the fee asset list",
+      "contractAddress": null
+    },
+    {
+      "step": 10,
+      "nonce": 9,
+      "hash": "0x8ac5142991b3c7a40fbfef819d28de0f1d335c46a643ba7339a0ad9cb56d076c",
+      "block": 535752824,
+      "label": "List WETH (Arbitrum One) as a fee asset in the fee asset list",
+      "contractAddress": null
+    },
+    {
+      "step": 11,
+      "nonce": 10,
+      "hash": "0x5a43a27c7ca33c3c1dfa8847d6700fac31c5062b212369355b995267a9bc7977",
+      "block": 535752854,
+      "label": "List USDC (Arbitrum One) as a fee asset in the fee asset list",
+      "contractAddress": null
+    },
+    {
+      "step": 12,
+      "nonce": 11,
+      "hash": "0x13e56b3d9e6278f9623c3d25d57c44e5e89f15d8a26ace40f6fcd5442d32392e",
+      "block": 535752877,
+      "label": "Give up your temporary asset manager role on the fee asset list",
+      "contractAddress": null
+    },
+    {
+      "step": 13,
+      "nonce": 12,
+      "hash": "0x3ce4f1661ee861424f555430c2086b774f6ff656a651a6352220aa3fd44191b6",
+      "block": 535752897,
+      "label": "Give the product manager role on the fee collector to your deployer wallet",
+      "contractAddress": null
+    },
+    {
+      "step": 14,
+      "nonce": 13,
+      "hash": "0x6533f70fb9fc6003340036f37098528c24dbcd3a97837182b3ee886f0e126957",
+      "block": 535752916,
+      "label": "Register paymentsFeeSink (new) as a product in the fee collector",
+      "contractAddress": null
+    },
+    {
+      "step": 15,
+      "nonce": 14,
+      "hash": "0xfb78395118bb1ef93421f5b9a1ff4e2196a4e2399c327439fd1a81492ec12747",
+      "block": 535752936,
+      "label": "Register privacyFeeSink (new) as a product in the fee collector",
+      "contractAddress": null
+    },
+    {
+      "step": 16,
+      "nonce": 15,
+      "hash": "0x03e4a94535bf0a9092717545201c91cc20128abc541d41be3008f8414a8b8f2d",
+      "block": 535753056,
+      "label": "Register swapFeeAdapter (new) as a product in the fee collector",
+      "contractAddress": null
+    },
+    {
+      "step": 17,
+      "nonce": 16,
+      "hash": "0x5d6533583e480b47cfddec34f294cea0bc8f48c0d0c2e96c692b02e14d0e6c14",
+      "block": 535753075,
+      "label": "Give up your temporary product manager role on the fee collector",
+      "contractAddress": null
+    },
+    {
+      "step": 18,
+      "nonce": 17,
+      "hash": "0x4a76d23c70a9bfe5a18fe45799deed65cd43457e6182dfe8db48ea9c492f0761",
+      "block": 535753095,
+      "label": "Connect the fee collector to feeForwarder (new) (one time, cannot be changed later)",
+      "contractAddress": null
+    },
+    {
+      "step": 19,
+      "nonce": 18,
+      "hash": "0x1c28e0acfe8b92fb786941fca14c903611695c09b7be582e234f753503e447ad",
+      "block": 535753140,
+      "label": "Give the router manager role on the swap fee adapter to your deployer wallet",
+      "contractAddress": null
+    },
+    {
+      "step": 20,
+      "nonce": 19,
+      "hash": "0x8b3dbf2953e54802fdfe5aacf1158c51718e000d5c9bc4ca04b244fe561715a2",
+      "block": 535753161,
+      "label": "Propose router on the swap fee adapter (starts a waiting period)",
+      "contractAddress": null
+    },
+    {
+      "step": 21,
+      "nonce": 20,
+      "hash": "0xb10e91a1bb26b2e34c487b3a3df4862278e957b6e1eab72316eadc68fb6933d8",
+      "block": 535753183,
+      "label": "Give up your temporary router manager role on the swap fee adapter",
+      "contractAddress": null
+    },
+    {
+      "step": 22,
+      "nonce": 21,
+      "hash": "0xdf9a37dcc36615a365fce9135daecdffc96bb5d740b07f8742b19437caf450c8",
+      "block": 535753203,
+      "label": "Give the router manager role on the swap fee adapter to roles.admin (multisig)",
+      "contractAddress": null
+    },
+    {
+      "step": 23,
+      "nonce": 22,
+      "hash": "0xa3ee63bf0455bf6b572b030a406ff7b8979b4796338eeeafb016c7533b5b6873",
+      "block": 535753238,
+      "label": "Give the router guardian role on the swap fee adapter to roles.admin (multisig)",
+      "contractAddress": null
+    },
+    {
+      "step": 24,
+      "nonce": 24,
+      "hash": "0x4edb57f983a4a815be335271674758d7f78fcf9266feb9f882c75b39ad367b8c",
+      "block": 535757875,
+      "label": "Give the admin role on the swap fee adapter to roles.admin (multisig)",
+      "contractAddress": null
+    },
+    {
+      "step": 25,
+      "nonce": 25,
+      "hash": "0xe31d0dafeb4b72be3d7b2c7d07e55da4b934fab4eae42cbf4bc85dd17222759c",
+      "block": 535757885,
+      "label": "Give up your temporary admin role on the swap fee adapter",
+      "contractAddress": null
+    },
+    {
+      "step": 26,
+      "nonce": 26,
+      "hash": "0xe3c51345cc3987aa85e4243ef647fe1bce5a4d3447f37d08352f8b35d4c0adba",
+      "block": 535757901,
+      "label": "Create the Omega Swap Router contract (OmegaSwapRouter)",
+      "contractAddress": "0x9875eB96892b579C0965026B3669DCa0e7312716"
+    },
+    {
+      "step": 27,
+      "nonce": 27,
+      "hash": "0x8e18e4f74426b7be6573f99748ff1e431ac83ce8dc04376500d599dddb6aef4e",
+      "block": 535757912,
+      "label": "Create the quantum-safe signature checker contract (MLDSA65Verifier)",
+      "contractAddress": "0x18cCF3206be1892B6943A1e4cE6ccE3f1C37c804"
+    },
+    {
+      "step": 28,
+      "nonce": 28,
+      "hash": "0xeb77351f709f956ea3720f35b1af6024af7d7acc4acb2c8f4b4de64fe25824c1",
+      "block": 535757924,
+      "label": "Create the vault factory contract (OmegaVaultFactory)",
+      "contractAddress": "0xb5f35AA91708c4F545b3510ADAeb8b334f443A69"
+    },
+    {
+      "step": 29,
+      "nonce": 29,
+      "hash": "0x2f84b4ed41070b0c94c87cded6c985e7cd3077d98f2bbcbacac03a7b3f6b17b0",
+      "block": 535757938,
+      "label": "Give the asset manager role on the fee asset list to roles.admin (multisig)",
+      "contractAddress": null
+    },
+    {
+      "step": 30,
+      "nonce": 30,
+      "hash": "0xe3f855778b3492956c864e55fe305875c9698fe26e3e8a5ff3b40e2e5feb2db9",
+      "block": 535757948,
+      "label": "Give the admin role on the fee asset list to roles.admin (multisig)",
+      "contractAddress": null
+    },
+    {
+      "step": 31,
+      "nonce": 31,
+      "hash": "0x127de42ac7998fdc634fc9f9c1a79e5c5591a03a42ea0cd90b03fed2052e728a",
+      "block": 535757959,
+      "label": "Give up your temporary admin role on the fee asset list",
+      "contractAddress": null
+    },
+    {
+      "step": 32,
+      "nonce": 32,
+      "hash": "0x30407fcd018e54646a7ffc86c752f9939105c2d505fecd45c3e62c8b2424e1fd",
+      "block": 535757970,
+      "label": "Give the pauser role on the fee collector to roles.admin (multisig)",
+      "contractAddress": null
+    },
+    {
+      "step": 33,
+      "nonce": 33,
+      "hash": "0x2623b579808f6c12b4926c05ac880f2ab1fdbfb2ce0fb32ef3e13f16179e4759",
+      "block": 535757981,
+      "label": "Give the product manager role on the fee collector to roles.admin (multisig)",
+      "contractAddress": null
+    },
+    {
+      "step": 34,
+      "nonce": 34,
+      "hash": "0x6e60831e811417b79c66f92683049c77a277c010273646b754b2955a735e8f25",
+      "block": 535757991,
+      "label": "Give the admin role on the fee collector to roles.admin (multisig)",
+      "contractAddress": null
+    },
+    {
+      "step": 35,
+      "nonce": 35,
+      "hash": "0x58818e9f4015e733a1469f857494877850f10e6464df689d634f5aec695b59ac",
+      "block": 535758001,
+      "label": "Give up your temporary admin role on the fee collector",
+      "contractAddress": null
+    }
+  ]
+}

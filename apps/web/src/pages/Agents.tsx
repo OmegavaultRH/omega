@@ -1,7 +1,7 @@
 /**
  * Agent wallets (/agents): the owner's side of Omega agent wallets (docs/agents/agent-wallets.md). The connected wallet
  * creates wallets that an AI agent operates within limits the contract enforces, and manages them: deposit, withdraw,
- * pause, limits, agents and recipients. Robinhood Chain (4663) and Base (8453), Mainnet environment only. Every
+ * pause, limits, agents and recipients. Robinhood Chain (4663), Base (8453) and Arbitrum One (42161), Mainnet environment only. Every
  * transaction is built by @omega/chain, simulated from the owner, carries an explicit gas limit, passes the write gate
  * (agentWalletTxRule) and is signed in the owner's own wallet. The agent's key never touches this page.
  */

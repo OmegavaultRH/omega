@@ -4,7 +4,7 @@
  * (apps/extension/src/shared/store.ts LOCAL_KEYS) and the web app's connect-src (apps/web/csp.config.ts).
  * If one of those changes, the test fails until this page says the same thing.
  */
-export const POLICY_UPDATED = '2026-12-21';
+export const POLICY_UPDATED = '2026-12-22';
 
 export interface HostUse { host: string; who: string; why: string; sees: string }
 
@@ -25,6 +25,7 @@ export const EXTENSION_HOSTS: readonly HostUse[] = [
 ];
 
 export const WEB_APP_EXTRA_HOSTS: readonly HostUse[] = [
+  { host: 'https://arb1.arbitrum.io', who: 'Arbitrum One (public RPC)', why: 'Web app: read balances, swap prices and transaction status on Arbitrum One, check an Arbitrum One send, swap or vault transaction before you sign it, and send an Arbitrum One transaction you approve, only when you choose Arbitrum One.', sees: 'Your IP address, the addresses and contracts queried, the transactions checked or sent, timing.' },
   { host: 'https://aggregator-api.kyberswap.com', who: 'KyberSwap', why: 'Swap price comparison (quotes only), when you ask for a swap quote.', sees: 'Your IP address, the tokens and amount of the quote.' },
   { host: 'https://api.paraswap.io', who: 'ParaSwap', why: 'Swap price comparison (quotes only), when you ask for a swap quote.', sees: 'Your IP address, the tokens and amount of the quote.' },
   { host: 'https://robinhoodchain.blockscout.com', who: 'Blockscout (Robinhood Chain explorer)', why: 'The list of past approvals of the address you check, when you press Check on the Security page. Each permission is then read again from the chain itself.', sees: 'Your IP address and the address you check.' },

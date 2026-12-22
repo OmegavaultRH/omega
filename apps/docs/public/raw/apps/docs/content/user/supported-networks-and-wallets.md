@@ -2,7 +2,7 @@
 title: Supported networks and wallets
 section: user
 order: 2
-summary: Verified network facts for Robinhood Chain and Base, and how wallet support is decided.
+summary: Verified network facts for Robinhood Chain, Base and Arbitrum One, and how wallet support is decided.
 status: Live
 ---
 
@@ -17,6 +17,7 @@ Last verified: 2026-12-21.
 | --- | --- | --- |
 | Robinhood Chain (mainnet) | 4663 (`0x1237`) | Live: reads, swaps through the Omega swap contract, bridges, HoodLock, vaults and stealth registration, signed by your own wallet. |
 | Base | 8453 (`0x2105`) | Live in the web app: balances, receive, sends, swaps through the Omega swap contract on Base (Omega fee 0.30%) and quantum-resistant vaults (created in two steps), signed by your own wallet. Omega fees taken on Base are bridged to Robinhood Chain. Privacy pools for ETH and USDC are deployed on Base and open once the Base relayer runs ([Privacy and visibility](privacy-visibility.md)). `$OMEGA` stays on Robinhood Chain. |
+| Arbitrum One | 42161 (`0xa4b1`) | Live in the web app since 22 Dec 2026: balances, receive, sends, swaps through the Omega swap contract on Arbitrum One (Omega fee 0.30%) and quantum-resistant vaults (created in one transaction), signed by your own wallet. Omega fees taken on Arbitrum One are bridged to Robinhood Chain. Agent wallets (`/agents`) since 22 Dec 2026; privacy pools are deployed and open in the web app once Omega's Arbitrum relayer runs, as on Base. `$OMEGA` stays on Robinhood Chain. |
 | Robinhood Chain Testnet | 46630 (`0xb626`) | Canonical bridge and stealth registry. No Omega contracts deployed. |
 | Local development chain (anvil) | 31337 | For development and tests only. Not a real network. |
 
@@ -24,6 +25,7 @@ Last verified: 2026-12-21.
 | --- | --- | --- |
 | Robinhood Chain | `https://rpc.mainnet.chain.robinhood.com` | https://robinhoodchain.blockscout.com |
 | Base | `https://mainnet.base.org` | https://basescan.org |
+| Arbitrum One | `https://arb1.arbitrum.io/rpc` | https://arbiscan.io |
 | Robinhood Chain Testnet | `https://rpc.testnet.chain.robinhood.com` | https://explorer.testnet.chain.robinhood.com |
 
 Public RPC endpoints are rate-limited. They can see your IP address and what you query.
@@ -63,26 +65,36 @@ OMEGA shows a transaction as **finalized** only after a finality check, not at s
   through the Omega swap contract) is built and tested and arrives with a later extension release; version 0.1.4 does
   not have it. See [Browser extension](browser-extension.md#base).
 
+### Arbitrum One
+
+- Choose **Arbitrum One** with the network switch, as for Base. Your address is the same on every network.
+- Swaps on Arbitrum One always go through the Omega swap contract there and pay the Omega fee shown (0.30%; 0.10%
+  between stablecoins).
+- Vaults on Arbitrum One are created in one transaction (Arbitrum One allows the gas this needs).
+- Privacy pools on Arbitrum One are deployed (22 Dec 2026); the web app offers them once Omega's Arbitrum relayer runs, as on Base.
+- In the browser extension, Arbitrum One follows Base: built and tested, and it arrives with a later extension release.
+
 ### Other networks
 
-OMEGA's own features run on Robinhood Chain, and in the web app balances, sends, swaps and vaults also run on Base (above).
+OMEGA's own features run on Robinhood Chain, and in the web app balances, sends, swaps and vaults also run on Base and
+Arbitrum One (above).
 Ethereum is used for canonical bridge deposits and claims. The partner
 bridge Across can also deliver from Robinhood Chain to 13 more networks (Base, Arbitrum One, OP Mainnet, Polygon,
 Unichain, Linea, World Chain, Ink, zkSync Era, BNB Chain, Avalanche, HyperEVM, Monad): see [Bridges](bridges.md) for
-the assets on each. OMEGA does not offer its other features on those networks (apart from Base, above). New networks are added only through a
+the assets on each. OMEGA does not offer its other features on those networks (apart from Base and Arbitrum One, above). New networks are added only through a
 dedicated adapter with integration tests and review. We do not infer support from a brand name.
 
-### Next networks: Arbitrum One, OP Mainnet, Unichain, Ethereum
+### Next networks: OP Mainnet, Unichain, Ethereum
 
-Omega's contracts for Arbitrum One, OP Mainnet, Unichain and Ethereum are prepared and tested on copies of those
-networks, but not deployed yet. Until they are, the app shows nothing new there. Once a network's contracts are
+Omega's contracts for OP Mainnet, Unichain and Ethereum are prepared and tested on copies of those networks, but not
+deployed yet (Arbitrum One's core went live on 22 Dec 2026, above). Until they are, the app shows nothing new there. Once a network's contracts are
 deployed, it offers what Base offers, feature by feature as each one is deployed:
 
 - balances, receive and sends;
 - swaps through the Omega swap contract on that network (Omega fee 0.30%; 0.10% between stablecoins), with the Omega
   fees bridged to Robinhood Chain;
-- quantum-resistant vaults. On Arbitrum One a vault is created in one transaction. On OP Mainnet, Unichain and Ethereum
-  it takes two steps, as on Base, because those networks limit the gas of one transaction;
+- quantum-resistant vaults. On OP Mainnet, Unichain and Ethereum a vault takes two steps, as on Base, because those
+  networks limit the gas of one transaction;
 - privacy pools for ETH and USDC, once that network's relayer runs;
 - agent wallets.
 
