@@ -312,11 +312,14 @@ describe('agent execute (local signer, fake RPC)', () => {
   it('a failing RPC after the transaction was sent still returns its hash, never a bare error (live test 2026-12-22)', async () => {
     const { chain, pk, e, address } = setup();
     const flaky = createPublicClient({ transport: custom({ request: async (a: { method: string; params?: unknown[] }) => { if (a.method === 'eth_getTransactionReceipt') throw new Error('HTTP request failed.'); return chain.client.request(a as never); } }, { retryCount: 0 }), pollingInterval: 20 });
-    const t = createAgentTools({ clientFor: () => flaky as never, env: e, kdf: FAST });
+    const t = createAgentTools({ clientFor: () => flaky as never, env: e, kdf: FAST, receiptTimeoutMs: 1_000 });
     const data = encodeFunctionData({ abi: AGENT_WALLET_ABI, functionName: 'execute', args: [[{ target: ROUTER, value: 10n ** 15n, data: quoteCall(WALLET, 10n ** 15n) }]] });
     const r = (await t.agentExecute({ agentWallet: WALLET, transaction: { to: WALLET, data } })) as { ok: boolean; refused: string; hash: Hex; reason: string };
     expect(chain.st.sent).toHaveLength(1);
-    expect(r).toMatchObject({ ok: false, refused: 'not confirmed', hash: keccak256(chain.st.sent[0]!) });
+    // viem retries the failing receipt reads; with a short wait the answer is 'not mined yet', with a long one
+    // 'not confirmed'. Either way the hash comes back with the instruction not to resend.
+    expect(r).toMatchObject({ ok: false, hash: keccak256(chain.st.sent[0]!) });
+    expect(['not confirmed', 'not mined yet']).toContain(r.refused);
     expect(r.reason).toMatch(/Do NOT send it again/);
     assertNoKey(pk, r, address);
   });

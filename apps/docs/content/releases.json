@@ -2,6 +2,6 @@
   "sdkOnNpm": true,
   "mcpOnNpm": true,
   "mcpHosted": false,
-  "agentToolsOnNpm": false,
-  "release030OnNpm": false
+  "agentToolsOnNpm": true,
+  "release030OnNpm": true
 }

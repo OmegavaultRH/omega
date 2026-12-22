@@ -13,18 +13,19 @@ deployed on Robinhood Chain mainnet (15 Dec 2026). The SDK is published on npm a
 
 ## Unreleased
 
-:::unless release030OnNpm
-### Packages 0.3.0 (prepared, not on npm yet)
-:::
-:::when release030OnNpm
-### Packages 0.3.0 on npm
-:::
+Nothing yet.
+
+### 2026-12-22: Packages 0.3.0 on npm
 
 - All nine `@omegavaultrh` packages move to 0.3.0 together: the SDK (`domain`, `crypto`, `chain`, `security`, `sdk`,
   `privacy`), the MCP server (`mcp`), the [agent framework tools](developers/agents.md#agent-frameworks-typescript)
   (`agent-tools`) and the new [x402 seller middleware](developers/agents.md#selling-an-api-per-call-seller-middleware-and-the-omega-facilitator)
   (`x402-seller`).
-- [AI agents (MCP)](developers/agents.md): 30 tools (21 read and unsigned-build tools, 9 more with the agent's own key).
+- [AI agents (MCP)](developers/agents.md): 33 tools (21 read and unsigned-build tools, 3 local privacy tools, 9 more
+  with the agent's own key). Swaps, sends, balances, token checks, approvals, revokes and stealth sends take a `chainId`
+  (Robinhood Chain and Base); bridges leave Ethereum, Base and Robinhood Chain; the transaction check opens agent wallet
+  calls; privacy pool deposits can be taken out again (`omega_privacy_notes`, `omega_privacy_ragequit_build`,
+  `omega_privacy_withdraw_build`).
   Version 2 agent wallets: rolling limits, requests above the caps that the owner approves or rejects
   (`omega_agent_wallet_proposals`, `omega_agent_proposal_build`, `omega_agent_proposal_status`, `omega_agent_propose`,
   `omega_agent_proposal_cancel`) and privacy notes. [Strategies](developers/agents.md#strategies-dca-limit-orders-rebalancing)
