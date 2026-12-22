@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog } from '@omega/design';
-import { readErc20Metadata } from '@omega/chain';
+import { getReadableChain, readErc20Metadata } from '@omega/chain';
 import { erc20Abi, formatUnits, isAddress } from 'viem';
 import { VERIFIED_TOKENS, verifiedLogoUrl, verifiedToken } from '@omega/tokens/list';
 import { readClient } from '../data/clients.ts';
@@ -49,14 +49,37 @@ const KNOWN: Record<number, readonly BridgeTok[]> = {
     { address: '0x5fc5360d0400a0fd4f2af552add042d716f1d168', symbol: 'USDG', name: 'Global Dollar', decimals: 6, verified: true },
     { address: '0x0bd7d308f8e1639fab988df18a8011f41eacad73', symbol: 'WETH', name: 'Wrapped Ether', decimals: 18, verified: true },
   ],
+  // Red team WEB-B3: Base had none, so "verified" there came only from Relay's answer, and a search that missed the
+  // real USDC showed fakes as merely unverified. Same addresses as flows/tokens.ts TOKENS_8453.
+  8453: [
+    { address: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', symbol: 'USDC', name: 'USD Coin', decimals: 6, verified: true },
+    { address: '0x4200000000000000000000000000000000000006', symbol: 'WETH', name: 'Wrapped Ether', decimals: 18, verified: true },
+  ],
 };
+
+/** Homoglyphs of Latin capitals used in fake tickers (Cyrillic and Greek). */
+const CONFUSABLE: Record<string, string> = { А: 'A', В: 'B', С: 'C', Е: 'E', Н: 'H', І: 'I', К: 'K', М: 'M', О: 'O', Р: 'P', Т: 'T', Х: 'X', У: 'Y', Ѕ: 'S', Ј: 'J', Α: 'A', Β: 'B', Ε: 'E', Ζ: 'Z', Η: 'H', Ι: 'I', Κ: 'K', Μ: 'M', Ν: 'N', Ο: 'O', Ρ: 'P', Τ: 'T', Υ: 'Y', Χ: 'X' };
+/**
+ * A ticker as compared for look-alikes: NFKC (fullwidth and styled letters), invisible format characters and spaces
+ * removed, common homoglyphs folded, leading `$` dropped, lower case. `USDG\u200b`, `USDС` (Cyrillic С) and `ＵＳＤＣ`
+ * all compare equal to the real ticker.
+ */
+export function tickerKey(symbol: string): string {
+  return symbol
+    .normalize('NFKC')
+    .replace(/[\p{Cf}\s]/gu, '')
+    .toUpperCase()
+    .replace(/./gu, (ch) => CONFUSABLE[ch] ?? ch)
+    .replace(/^\$+/, '')
+    .toLowerCase();
+}
 const KNOWN_VERIFIED = new Set(Object.entries(KNOWN).flatMap(([c, l]) => l.map((t) => `${c}:${t.address}`)));
 
 /**
  * Search results in a safe order: the real (verified) token first, added if the search missed it; a token copying a
  * verified token's ticker from another contract is marked as a look-alike; then the rest.
  */
-function rankSearch(chainId: number, term: string, r0: BridgeTok[]): BridgeTok[] {
+export function rankSearch(chainId: number, term: string, r0: BridgeTok[]): BridgeTok[] {
   const q = term.trim().replace(/^\$+/, '').toLowerCase();
   if (!q) return r0;
   // Omega's own checked list (cbBTC, PONS, stock tokens…): found by ticker, name or address without the network.
@@ -65,15 +88,34 @@ function rankSearch(chainId: number, term: string, r0: BridgeTok[]): BridgeTok[]
   if (isAddr(q)) return [...(KNOWN[chainId] ?? []).filter((k) => k.address === q), ...r.filter((x) => x.address !== q || !KNOWN_VERIFIED.has(`${chainId}:${q}`))];
   const known = (KNOWN[chainId] ?? []).filter((k) => k.symbol.toLowerCase().startsWith(q) || (k.name ?? '').toLowerCase().includes(q));
   const real = new Map(known.map((k) => [k.address, { ...k, ...(r.find((x) => x.address === k.address)?.logo ? { logo: r.find((x) => x.address === k.address)!.logo } : {}) }]));
-  const verifiedSyms = new Set([...(KNOWN[chainId] ?? []), ...r.filter((x) => x.verified)].map((k) => k.symbol.toLowerCase()));
+  const verifiedSyms = new Set([...(KNOWN[chainId] ?? []), ...r.filter((x) => x.verified)].map((k) => tickerKey(k.symbol)));
   const rest = r
     .filter((x) => !real.has(x.address as `0x${string}`))
-    .map((x) => (!x.verified && !x.listed && verifiedSyms.has(x.symbol.replace(/^\$+/, '').toLowerCase()) ? { ...x, lookalike: true } : x));
+    .map((x) => (!x.verified && !x.listed && verifiedSyms.has(tickerKey(x.symbol)) ? { ...x, lookalike: true } : x));
   const score = (x: BridgeTok) => (x.verified ? 0 : x.listed ? 1 : x.lookalike ? 3 : 2);
   return [...real.values(), ...rest.sort((a, b) => score(a) - score(b))];
 }
+
+/**
+ * The wallet's own tokens, shown with nothing typed: Omega's checked tokens first, then the ones on its list, then the
+ * rest; a token that copies a checked token's ticker from another contract (airdropped USDG, WETH or USDC fakes) is
+ * marked as a look-alike and goes last. Holdings come from an index in address order, which put such fakes above the
+ * real token.
+ */
+export function orderWalletTokens(chainId: number, held: readonly BridgeTok[]): BridgeTok[] {
+  const listedAddrs = new Set(VERIFIED_TOKENS.filter((t) => t.chainId === chainId && t.address !== 'native').map((t) => t.address.toLowerCase()));
+  const realSyms = new Set(['eth', ...(KNOWN[chainId] ?? []).map((k) => tickerKey(k.symbol)), ...VERIFIED_TOKENS.filter((t) => t.chainId === chainId).map((t) => tickerKey(t.symbol))]);
+  const marked = held.map((h): BridgeTok => {
+    if (h.address === 'native' || h.verified || KNOWN_VERIFIED.has(`${chainId}:${h.address}`)) return { ...h, verified: true };
+    if (listedAddrs.has(h.address)) return { ...h, listed: true };
+    return realSyms.has(tickerKey(h.symbol)) ? { ...h, lookalike: true } : h;
+  });
+  const score = (x: BridgeTok) => (x.address === 'native' ? -1 : x.verified ? 0 : x.listed ? 1 : x.lookalike ? 3 : 2);
+  return marked.map((x, i) => ({ x, i })).sort((a, b) => score(a.x) - score(b.x) || a.i - b.i).map((e) => e.x);
+}
+
 const isAddr = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s);
-const clean = (s: unknown, n: number) => String(s ?? '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, n);
+const clean = (s: unknown, n: number) => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').slice(0, n);
 
 async function searchRelay(chainId: number, q: string, signal: AbortSignal): Promise<BridgeTok[]> {
   const term = q.trim();
@@ -181,8 +223,31 @@ function useLogo(t: BridgeTok, chainId?: number): string | undefined {
     };
   }, [t.logo, t.address, chainId]);
   // Omega's own checked logo (by contract address, served from this site) wins over any list's picture.
-  const shipped = chainId !== undefined && t.address !== 'native' ? verifiedToken(chainId, t.address) : null;
-  return shipped ? verifiedLogoUrl(shipped) : (t.logo ?? found);
+  return (chainId !== undefined ? shippedLogo(chainId, t.address) : undefined) ?? t.logo ?? found;
+}
+
+/**
+ * Omega's own checked logo for a token, served from this site, or undefined. Native ETH included: on every ETH-gas
+ * network it is the one verified ETH picture, so the picker never loads a third-party image for it.
+ */
+export function shippedLogo(chainId: number, address: string): string | undefined {
+  const c = address === 'native' && chainId !== 4663 && getReadableChain(chainId)?.nativeCurrency.symbol === 'ETH' ? 4663 : chainId;
+  const v = verifiedToken(c, address);
+  return v ? verifiedLogoUrl(v) : undefined;
+}
+
+/**
+ * Keyboard in the search box: the arrows move the highlight through the rows (it stops at the ends), Enter picks the
+ * highlighted row (the first one unless the arrows moved it). Nothing happens while there are no rows.
+ */
+export function pickerKey(key: string, active: number, count: number): { active: number; pick: boolean } {
+  if (count <= 0) return { active: 0, pick: false };
+  const a = Math.min(Math.max(active, 0), count - 1);
+  if (key === 'ArrowDown') return { active: Math.min(a + 1, count - 1), pick: false };
+  if (key === 'ArrowUp') return { active: Math.max(a - 1, 0), pick: false };
+  if (key === 'Home') return { active: 0, pick: false };
+  if (key === 'End') return { active: count - 1, pick: false };
+  return { active: a, pick: key === 'Enter' };
 }
 
 /** A balance short enough for the list: fewer decimals as it grows, never rounded up. */
@@ -260,7 +325,7 @@ export function TokenPickerDialog({ open, chainId, chainName, onClose, onPick, o
           if (ctl.signal.aborted) return;
           const logoOf = new Map(r.map((x) => [x.address, x]));
           const mine = held.map((h) => (KNOWN_VERIFIED.has(`${chainId}:${h.address}`) ? { ...h, verified: true } : h)).map((h) => ({ ...(logoOf.get(h.address) ?? {}), ...h, ...(logoOf.get(h.address)?.logo ? { logo: logoOf.get(h.address)!.logo } : {}), ...(logoOf.get(h.address)?.verified ? { verified: true } : {}) }));
-          r = [...mine, ...top.filter((t) => !held.some((h) => h.address === t.address))];
+          r = [...orderWalletTokens(chainId, mine), ...top.filter((t) => !held.some((h) => h.address === t.address))];
           if (!held.length) return;
         }
         setList(r);
@@ -274,13 +339,27 @@ export function TokenPickerDialog({ open, chainId, chainName, onClose, onPick, o
     if (!open) (setQ(''), setList(null));
   }, [open]);
   const rows = useMemo(() => (list ?? []).filter((t) => !(noNative && t.address === 'native')), [list, noNative]);
+  // Keyboard: the highlighted row (arrows), picked with Enter; back to the first row whenever the results change.
+  const [active, setActive] = useState(0);
+  useEffect(() => setActive(0), [rows]);
+  useEffect(() => {
+    if (open && rows.length) document.getElementById(`tok-opt-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, active, rows]);
+  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter'].includes(e.key)) return;
+    if ((e.key === 'Home' || e.key === 'End') && !rows.length) return;
+    e.preventDefault();
+    const r = pickerKey(e.key, active, rows.length);
+    setActive(r.active);
+    if (r.pick) onPick(rows[r.active]!);
+  };
   return (
     <Dialog open={open} onClose={onClose} kicker={`On ${chainName}`} title="Select a token" className="br-tpd">
-      <input className="om-input br-tpd__q" autoFocus role="combobox" aria-expanded="true" aria-controls="tok-pick-list" aria-autocomplete="list" placeholder="Search a name or paste a contract address" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} autoComplete="off" aria-label="Search by symbol, name or address" data-testid="token-search" />
+      <input className="om-input br-tpd__q" autoFocus role="combobox" aria-expanded="true" aria-controls="tok-pick-list" aria-autocomplete="list" {...(rows.length ? { 'aria-activedescendant': `tok-opt-${Math.min(active, rows.length - 1)}` } : {})} onKeyDown={onKey} placeholder="Search a name or paste a contract address" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} autoComplete="off" aria-label="Search by symbol, name or address" data-testid="token-search" />
       <div className="br-tpd__list" role="listbox" id="tok-pick-list" aria-label="Tokens">
         {err ? <p className="br-tpd__note">{err}</p> : list === null ? <p className="br-tpd__note">Loading…</p> : rows.length === 0 ? <p className="br-tpd__note">No token found on {chainName}. Check the name, or paste the contract address.</p> : null}
-        {rows.map((t) => (
-          <button key={t.address} type="button" role="option" aria-selected={false} className="br-tpd__row" onClick={() => onPick(t)} data-testid={`token-option-${t.address}`}>
+        {rows.map((t, i) => (
+          <button key={t.address} id={`tok-opt-${i}`} type="button" role="option" aria-selected={i === active} className={`br-tpd__row${i === active ? ' is-active' : ''}`} onClick={() => onPick(t)} onMouseMove={() => i !== active && setActive(i)} data-testid={`token-option-${t.address}`}>
             <TokenMark t={t} size={32} chainId={chainId} />
             <span className="br-tpd__t">
               <b>

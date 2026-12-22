@@ -28,6 +28,8 @@ export interface McpHttpConfig {
   rpcUrl?: string;
   /** Base RPC for Base agent wallet reads (default: the public Base RPC). Ignored when `tools` is given. */
   baseRpcUrl?: string;
+  /** RPCs for Arbitrum One (42161), OP Mainnet (10), Ethereum (1) and Unichain (130), by chain id. Default: their public RPCs. */
+  remoteRpcUrls?: Readonly<Record<number, string>>;
   /** Tools to call (tests). They are wrapped by `hostedTools` like the real ones. */
   tools?: OmegaTools;
   /** Largest accepted request body, bytes (default 128 KiB). */
@@ -70,7 +72,7 @@ export const DEFAULT_MCP_HTTP_CONFIG: McpHttpConfig = {
   log: (l) => process.stdout.write(JSON.stringify(l) + '\n'),
 };
 
-const SIGNING = new Set(['agentKeyCreate', 'agentExecute', 'strategyCreate', 'strategyList', 'strategyStatus', 'strategyCancel', 'strategyScheduler', 'payRequest']);
+const SIGNING = new Set(['agentKeyCreate', 'agentExecute', 'agentPropose', 'agentProposalCancel', 'strategyCreate', 'strategyList', 'strategyStatus', 'strategyCancel', 'strategyScheduler', 'payRequest']);
 export const HOSTED_SIGNING_REFUSAL = 'Signing is not available on the hosted Omega server: agent keys stay on the user’s machine. Run the local server (npx -y @omegavaultrh/mcp) with OMEGA_AGENT_SIGNER=1 for that.';
 
 /**
@@ -152,7 +154,7 @@ export function createMcpHttpServer(partial: Partial<McpHttpConfig> = {}): Serve
   const cfg: McpHttpConfig = { ...DEFAULT_MCP_HTTP_CONFIG, ...partial };
   // The environment handed to the tools is EMPTY of signer settings: OMEGA_AGENT_SIGNER, keystore paths and
   // passphrases are never read by the hosted server, even if the operator sets them by mistake.
-  const inner = cfg.tools ?? createTools({ ...(cfg.rpcUrl ? { rpcUrl: cfg.rpcUrl } : {}), ...(cfg.baseRpcUrl ? { baseRpcUrl: cfg.baseRpcUrl } : {}), env: {} });
+  const inner = cfg.tools ?? createTools({ ...(cfg.rpcUrl ? { rpcUrl: cfg.rpcUrl } : {}), ...(cfg.baseRpcUrl ? { baseRpcUrl: cfg.baseRpcUrl } : {}), ...(cfg.remoteRpcUrls ? { remoteRpcUrls: cfg.remoteRpcUrls } : {}), env: {} });
   const tools = hostedTools(inner, cfg.toolTimeoutMs);
   const limiter = new RateLimiter(cfg.rateLimitRps, cfg.rateLimitBurst, cfg.now);
   const allowedHosts = new Set(cfg.allowedHosts.map((h) => h.toLowerCase()));

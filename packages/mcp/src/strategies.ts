@@ -16,10 +16,11 @@
 import { randomUUID } from 'node:crypto';
 import { getAddress, type Address, type PublicClient } from 'viem';
 import { formatUnits, parseUnits } from '@omega/domain';
-import { AgentWalletError, ETH_ASSET, readAgentWallet, type AgentWalletState } from './agentWallet.ts';
+import { AgentWalletError, agentWalletFactoryV2For, ETH_ASSET, readAgentWallet, type AgentWalletState } from './agentWallet.ts';
 import { AgentSignerError, listAgentKeys, signerEnabled } from './agentSigner.ts';
-import { broadcastSigned, resolveSigned, sanitizeError, signAgentBatch, waitMined } from './agentSend.ts';
-import { assetOf, type Market, type MarketToken } from './strategyMarket.ts';
+import { broadcastSigned, resolveSigned, sanitizeError, signAgentBatch, waitMined, withAgentSigningLock } from './agentSend.ts';
+import { remoteChain, universalAdapterFor } from '@omega/chain';
+import { assetOf, STRATEGY_TOKENS, strategyChainList, type Market, type MarketToken } from './strategyMarket.ts';
 import { StrategyStore, strategyFile, type DcaParams, type LimitParams, type RebalanceParams, type RunRecord, type Strategy, type StrategyKind } from './strategyStore.ts';
 
 type Env = Record<string, string | undefined>;
@@ -29,6 +30,8 @@ export interface StrategyEngineOptions {
   market: Market;
   clientFor: (chainId: number) => PublicClient;
   factoryFor: (chainId: number) => Address | undefined;
+  /** The v2 factory per chain (default: OMEGA_AGENT_WALLET_FACTORY_V2_<chainId>, else the deployments file). */
+  factoryV2For?: (chainId: number) => Address | undefined;
   now?: () => number;
   random?: () => number;
   /** How long a run waits for its receipt before leaving it to the next pass (ms). */
@@ -77,7 +80,7 @@ const iso = (ms: number | undefined) => (ms ? new Date(ms).toISOString() : null)
 
 function addr(v: string | undefined, field: string): Address {
   const t = String(v ?? '').trim();
-  if (!/^0x[0-9a-fA-F]{40}$/.test(t)) throw new AgentWalletError(`${field}: "${t.slice(0, 60)}" is not an address.`);
+  if (!/^0x[0-9a-fA-F]{40}$/.test(t)) throw new AgentWalletError(`${field}: ${JSON.stringify(t.slice(0, 60))} is not an address.`);
   return getAddress(t.toLowerCase());
 }
 
@@ -161,14 +164,12 @@ export function createStrategyEngine(o: StrategyEngineOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running = false;
   let started = false;
-  let lockChain: Promise<unknown> = Promise.resolve();
+  const factoryV2For = o.factoryV2For ?? ((c: number) => agentWalletFactoryV2For(c, env));
+  /** Reads a wallet of either version with the factories this server is configured with. */
+  const readWallet = (chainId: number, wallet: Address) => readAgentWallet(o.clientFor(chainId), chainId, wallet, o.factoryFor(chainId), { factoryV2: factoryV2For(chainId) });
 
-  /** One signing flow at a time in this process (strategies and payments share the agent key's nonces). */
-  function exclusive<T>(fn: () => Promise<T>): Promise<T> {
-    const p = lockChain.then(fn, fn);
-    lockChain = p.catch(() => undefined);
-    return p;
-  }
+  /** One signing flow at a time in this process: strategies, payments and the agent tools share the key's nonces. */
+  const exclusive = withAgentSigningLock;
 
   function requireSigner() {
     if (!signerEnabled(env)) throw new AgentSignerError('Strategies need the agent signer. The operator enables it with OMEGA_AGENT_SIGNER=1.');
@@ -176,7 +177,9 @@ export function createStrategyEngine(o: StrategyEngineOptions) {
 
   function chainOf(c: number | undefined): number {
     const x = c ?? 4663;
-    if (x !== 4663 && x !== 8453) throw new AgentWalletError(`Strategies run on Robinhood Chain (4663) and Base (8453); not chain ${x}.`);
+    if (x !== 4663 && !(remoteChain(x) && STRATEGY_TOKENS[x])) throw new AgentWalletError(`Strategies run on ${strategyChainList()}; not chain ${x}.`);
+    // Arbitrum One, OP Mainnet, Ethereum: only once Omega's swap router and an agent wallet factory are deployed there.
+    if (x !== 4663 && x !== 8453 && !universalAdapterFor(x)) throw new AgentWalletError(`Strategies on ${remoteChain(x)!.name} (${x}) open once Omega's swap router is deployed there; it is not deployed yet.`);
     return x;
   }
 
@@ -264,7 +267,7 @@ export function createStrategyEngine(o: StrategyEngineOptions) {
     }
 
     // The wallet must exist, come from the Omega factory, list this key, and cap what the strategy sells.
-    const s = await readAgentWallet(o.clientFor(chainId), chainId, wallet, o.factoryFor(chainId));
+    const s = await readWallet(chainId, wallet);
     if (s.fromFactory !== true) return j({ ok: false, refused: 'not an Omega agent wallet', reason: `${wallet} was not created by the Omega agent wallet factory on chain ${chainId}.` });
     const ag = s.agents.find((a) => a.agent.toLowerCase() === agent.toLowerCase());
     if (!ag) return j({ ok: false, refused: 'not an agent', reason: `${agent} is not an agent of ${wallet}. The owner adds it with omega_agent_wallet_build (setAgent).` });
@@ -425,7 +428,7 @@ export function createStrategyEngine(o: StrategyEngineOptions) {
     const tokens = p.assets.map((a) => m.token(x.chainId, a));
     const balances = await Promise.all(tokens.map((tk) => m.balance(x.chainId, x.wallet, tk)));
     const values = await Promise.all(tokens.map(async (tk, k) => (tk.symbol === stable.symbol || balances[k] === 0n ? balances[k]! : (await m.quote(x.chainId, tk, stable, balances[k]!, p.slippageBps)).expectedOut)));
-    const s = await readAgentWallet(o.clientFor(x.chainId), x.chainId, x.wallet, o.factoryFor(x.chainId));
+    const s = await readWallet(x.chainId, x.wallet);
     const pl = planRebalance({
       balances,
       values,

@@ -226,11 +226,30 @@ export const OP_MAINNET: OmegaChain = {
 };
 
 /**
+ * Unichain (OP Stack), prepared like OP Mainnet (contracts/deploy/unichain.config.json, docs/multichain/next-chains.md).
+ * No Omega contracts yet. Sources (2026-12-22): https://docs.unichain.org (public RPC, chain id 130), https://uniscan.xyz.
+ */
+export const UNICHAIN: OmegaChain = {
+  id: 130,
+  name: 'Unichain',
+  shortName: 'unichain',
+  testnet: false,
+  status: 'read_only',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrls: ['https://mainnet.unichain.org'],
+  explorer: { name: 'Uniscan', url: 'https://uniscan.xyz', kind: 'etherscan' },
+  finality: { kind: 'op_stack', soft: 'sequencer', finalizedTag: true, safeTag: true },
+  capabilities: { eip1559: true, stylus: { enabled: false }, traceApi: false, accountAbstraction: false },
+  contracts: {},
+  evidence: ['eth_chainId=0x82 on https://mainnet.unichain.org (2026-12-22)', 'GasPriceOracle 0x4200…000F and WETH 0x4200…0006 predeploys present (2026-12-22)', 'eth_estimateGas refuses more than 16,777,216 gas per transaction (2026-12-22)'],
+};
+
+/**
  * Networks shown in the wallet that are neither in the support matrix nor parent chains. Read-only. Ethereum is a
  * parent chain (PARENT_CHAINS) and readable through getReadableChain as well. Which views a build offers is decided by
  * the capability matrix in @omega/domain (networks.ts): Arbitrum One and OP Mainnet only in local builds.
  */
-export const WALLET_VIEW_CHAINS: readonly OmegaChain[] = [BASE_MAINNET, ARBITRUM_ONE, OP_MAINNET];
+export const WALLET_VIEW_CHAINS: readonly OmegaChain[] = [BASE_MAINNET, ARBITRUM_ONE, OP_MAINNET, UNICHAIN];
 
 /** Parent chain by id (Ethereum / Sepolia). Never part of the support matrix. */
 export function getParentChain(id: number): OmegaChain | undefined {

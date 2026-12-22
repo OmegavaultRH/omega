@@ -1,7 +1,7 @@
 /** Agent wallets: the write gate admits only the factory's createWallet, owner functions on the checked wallet and deposits into it. */
 import { describe, expect, it } from 'vitest';
 import { encodeFunctionData, erc20Abi, getAddress, type Hex } from 'viem';
-import { AGENT_ETH_ASSET, AGENT_WALLET_ABI, TX_GAS_CAP, agentWalletFactory, buildAgentDepositTx, buildAgentOwnerTx, buildCreateAgentWalletTx, planAgentWallet } from '@omega/chain';
+import { AGENT_ETH_ASSET, AGENT_WALLET_ABI, TX_GAS_CAP, agentWalletFactory, agentWalletFactoryV2, buildAgentDepositTx, buildAgentOwnerTx, buildCreateAgentWalletTx, planAgentWallet } from '@omega/chain';
 import { agentWalletsOpen, agentWalletTxRule, evaluateWrite, type GateTx } from './writeGate.ts';
 
 const OWNER = getAddress('0x1111111111111111111111111111111111111111');
@@ -99,5 +99,46 @@ describe('agentWalletTxRule', () => {
     expect(agentWalletTxRule(gt(create(4663), TX_GAS_CAP), 4663, WALLET)).toMatchObject({ ok: false });
     expect(gate(8453, gt(create(8453), null))).toMatchObject({ allowed: false, block: 'not_deployed' });
     expect(gate(8453, undefined)).toMatchObject({ allowed: false });
+  });
+});
+
+describe('agentWalletTxRule: v2 (OmegaAgentWalletFactoryV2)', () => {
+  const V2 = getAddress('0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14');
+  const create2 = (chainId: number) => buildCreateAgentWalletTx(V2, planAgentWallet({ chainId, owner: OWNER, agent: AGENT, caps: [{ asset: ETH, perTx: '0.01', perPeriod: '0.05' }], now: 1_800_000_000n, version: 2 }));
+  const HASH = `0x${'ab'.repeat(32)}` as Hex;
+  it('the v2 factory is in the deployments files (Base, Robinhood Chain): the gate takes it by default; without it the gate stays on v1 alone', () => {
+    expect(agentWalletFactoryV2(8453)).toBe(V2);
+    expect(agentWalletFactoryV2(4663)).toBe(getAddress('0x396d40bFE294d2be2002d31DC8C7bC285E4480E6'));
+    expect(agentWalletTxRule(gt(create2(8453)), 8453, undefined)).toEqual({ ok: true, fn: 'createWalletV2' });
+    // A network where only v1 is deployed (no v2 factory: '', since undefined would take the default): a create on
+    // the v2 address is refused, the v1 create passes.
+    const f1 = agentWalletFactory(8453);
+    expect(agentWalletTxRule(gt(create2(8453)), 8453, undefined, f1, '')).toMatchObject({ ok: false });
+    expect(agentWalletTxRule(gt(create(8453)), 8453, undefined, f1, '')).toEqual({ ok: true, fn: 'createWallet' });
+  });
+  it('createWallet on the v2 factory only with the v2 encoding; the v1 encoding on the v2 factory is refused, and the reverse', () => {
+    const f1 = agentWalletFactory(8453);
+    expect(agentWalletTxRule(gt(create2(8453)), 8453, undefined, f1, V2)).toEqual({ ok: true, fn: 'createWalletV2' });
+    expect(agentWalletTxRule({ ...gt(create(8453)), to: V2 }, 8453, undefined, f1, V2)).toMatchObject({ ok: false, reason: /createWallet/ });
+    expect(agentWalletTxRule({ ...gt(create2(8453)), to: f1! }, 8453, undefined, f1, V2)).toMatchObject({ ok: false, reason: /createWallet/ });
+    expect(agentWalletTxRule({ ...gt(create2(8453)), value: 1n }, 8453, undefined, f1, V2)).toMatchObject({ ok: false });
+    // Only the v2 factory, if v1 is not deployed.
+    expect(agentWalletTxRule(gt(create2(8453)), 8453, undefined, undefined, V2)).toEqual({ ok: true, fn: 'createWalletV2' });
+  });
+  it('approve, reject and setNotes on the checked wallet, never elsewhere, never with ETH', () => {
+    const f1 = agentWalletFactory(8453);
+    const actions: Parameters<typeof buildAgentOwnerTx>[2][] = [
+      { kind: 'approveProposal', hash: HASH, calls: [{ target: OWNER, value: 1n, data: '0x' }] },
+      { kind: 'rejectProposal', hash: HASH },
+      { kind: 'setNotes', notes: [123n, 456n], allowed: true },
+    ];
+    const fns = ['approveProposal', 'rejectProposal', 'setNotes'];
+    actions.forEach((a, k) => {
+      const t = gt(buildAgentOwnerTx(8453, WALLET, a));
+      expect(agentWalletTxRule(t, 8453, WALLET, f1, V2)).toEqual({ ok: true, fn: fns[k] });
+      expect(agentWalletTxRule(t, 8453, OTHER_WALLET, f1, V2)).toMatchObject({ ok: false });
+      expect(agentWalletTxRule({ ...t, to: V2 }, 8453, V2, f1, V2)).toMatchObject({ ok: false });
+      expect(agentWalletTxRule({ ...t, value: 1n }, 8453, WALLET, f1, V2)).toMatchObject({ ok: false });
+    });
   });
 });

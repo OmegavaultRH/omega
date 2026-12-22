@@ -428,7 +428,8 @@ export function contractRegistry(db: Db) {
   for (const chainId of chainIds) {
     const chain = chainId === 31337 ? 'Local Anvil' : (getChain(chainId)?.name ?? String(chainId));
     const dep = OMEGA_DEPLOYMENTS[chainId];
-    const indexed = srcs.filter((s) => s.chainId === chainId && s.kind === 'economics');
+    // Agent wallet factories are listed too; vaults and v2 agent wallets (one source each) are not listed one by one.
+    const indexed = srcs.filter((s) => s.chainId === chainId && (s.kind === 'economics' || s.kind === 'agents'));
     if (dep) {
       for (const [key, address] of Object.entries(dep.contracts).sort(([a], [b]) => (a < b ? -1 : 1))) {
         if (address.toLowerCase() === ZERO_ADDRESS) continue;
@@ -436,7 +437,7 @@ export function contractRegistry(db: Db) {
         out.push({ chainId, chain, name: DEPLOYMENT_KEY_CONTRACTS[key] ?? key, key, address: a, status: 'deployed', deployedAt: dep.deployedAt, planHash: dep.planHash, indexed: indexed.some((s) => s.address === a), ...base });
       }
     } else if (indexed.length) {
-      for (const s of indexed.filter((x) => x.contract !== 'OmegaVault')) out.push({ chainId, chain, name: s.contract, address: s.address, status: chainId === 31337 ? 'local anvil (test only)' : 'indexed (no deployments file in this build)', indexed: true, ...base });
+      for (const s of indexed.filter((x) => x.contract !== 'OmegaVault' && x.contract !== 'OmegaAgentWalletV2')) out.push({ chainId, chain, name: s.contract, address: s.address, status: chainId === 31337 ? 'local anvil (test only)' : 'indexed (no deployments file in this build)', indexed: true, ...base });
     } else if (PUBLIC_CHAINS.includes(chainId)) {
       for (const name of OMEGA_CONTRACTS) out.push({ chainId, chain, name, address: null, status: 'not deployed', ...base });
     }

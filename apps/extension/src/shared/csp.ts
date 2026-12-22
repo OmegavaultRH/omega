@@ -37,6 +37,12 @@ export function baseRpcOverride(url: unknown): string | undefined {
     return undefined;
   }
 }
+/**
+ * The next networks' public RPCs (Arbitrum One, OP Mainnet; Ethereum's is in EXTENSION_RPCS). Added by the build only
+ * where the extension offers that network: dev and e2e builds, and release builds once the network's Omega core is
+ * deployed (its deployment record exists; scripts/build.mjs).
+ */
+export const EXTENSION_NEXT_RPCS: Readonly<Record<number, string>> = { 42161: 'https://arb1.arbitrum.io', 10: 'https://mainnet.optimism.io', 130: 'https://mainnet.unichain.org' };
 export const EXTENSION_PARTNER_APIS = ['https://app.across.to', 'https://api.relay.link'];
 /** Omega's own API (creator token pictures). Dev/e2e builds may add a local stand-in through `devOrigins`. */
 export const EXTENSION_OMEGA_API = ['https://api.omegavault.tech'];
@@ -53,6 +59,6 @@ export const PRIVACY_SERVICE_ORIGINS = ['https://app.omegavault.tech', 'https://
  * `devOrigins`: dev builds only (local anvil for the built-in wallet, the e2e WalletConnect relay, a local Omega API). Release builds pass
  * none. `walletConnect`: add WALLETCONNECT_HOSTS (a project id was supplied at build time).
  */
-export function extensionPagesCsp(devOrigins: readonly string[] = [], opts: { walletConnect?: boolean; privacy?: boolean } = {}): string {
-  return `script-src 'self'${opts.privacy ? " 'wasm-unsafe-eval'" : ''}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; img-src 'self' data:; connect-src 'self' ${[...EXTENSION_RPCS, ...EXTENSION_PARTNER_APIS, ...EXTENSION_OMEGA_API, ...(opts.privacy ? PRIVACY_SERVICE_ORIGINS : []), ...(opts.walletConnect ? WALLETCONNECT_HOSTS : []), ...devOrigins].join(' ')}`;
+export function extensionPagesCsp(devOrigins: readonly string[] = [], opts: { walletConnect?: boolean; privacy?: boolean; nextRpcs?: readonly string[] } = {}): string {
+  return `script-src 'self'${opts.privacy ? " 'wasm-unsafe-eval'" : ''}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; img-src 'self' data:; connect-src 'self' ${[...EXTENSION_RPCS, ...(opts.nextRpcs ?? []), ...EXTENSION_PARTNER_APIS, ...EXTENSION_OMEGA_API, ...(opts.privacy ? PRIVACY_SERVICE_ORIGINS : []), ...(opts.walletConnect ? WALLETCONNECT_HOSTS : []), ...devOrigins].join(' ')}`;
 }

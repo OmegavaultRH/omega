@@ -1,0 +1,94 @@
+{
+  "_comment": "OMEGA on Unichain (chain 130): the same remote-chain phase as Base (DeployOmegaRemote.s.sol, plan.mjs --remote; docs/multichain/next-chains.md). Deploys the fee core (AssetRegistry, FeeCollector, payments and privacy OmegaFeeSinks, OmegaFeeConfig with the swap, privacy and vault products at the Robinhood Chain rates), the ownerless OmegaAcrossFeeForwarder (fees leave Unichain only as Across deposits to the Robinhood Chain payments OmegaFeeSink, where the 40 / 50 / 10 split runs), the OmegaSwapRouter on Unichain's Uniswap v3 / v4 / v2, the OmegaSwapFeeAdapter for shielded swaps (SwapRouter02 proposed at deploy) and the quantum-resistant vaults (MLDSA65Verifier + the vault factory chain.txGasCap allows). Every role ends with roles.admin, the founder wallet; the deployer keeps none. Privacy pools: deploy/privacy.optimism.config.json, after this phase.",
+  "chainId": 130,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "output": "deployments/130/omega.json",
+  "requireContractRoles": false,
+  "chain": {
+    "_comment": "Checked read-only on 2026-12-22 on https://mainnet.unichain.org (an OP Stack chain: GasPriceOracle predeploy 0x4200…000F present, WETH predeploy 0x4200…0006). txGasCap: see plan.mjs --remote, which measures the per-transaction cap on the live RPC and refuses a config that differs by more than 2%. Deployer nonce 0 on 2026-12-22: at nonce 0 the core gets the same addresses as the Base core.",
+    "name": "Unichain",
+    "slug": "unichain",
+    "txGasCap": 16777216,
+    "arbSys": false,
+    "checkedOn": "2026-12-22",
+    "checkedAtBlock": 67155872,
+    "deployerNonceOnCheck": 0,
+    "rpc": "https://mainnet.unichain.org"
+  },
+  "vaults": {
+    "_comment": "\"single\": OmegaVaultFactory (one transaction, deployment key vaultFactory); \"staged\": OmegaVaultFactoryStaged (two transactions, deployment key vaultFactoryStaged). Must fit chain.txGasCap (OmegaRemoteDeployBase.SINGLE_TX_VAULT_MIN_CAP = 24M for \"single\").",
+    "factory": "staged"
+  },
+  "roles": {
+    "_comment": "Founder decision 2026-12-21 (as on Base): admin is the founder wallet. feeGuardian may only lower fees or cancel increases (a different key, as on Base and Ethereum).",
+    "admin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeGuardian": "0x887e7671Bc6eFF92fC48B96E36cc80E06f4be539"
+  },
+  "fees": {
+    "_comment": "Across SpokePool on Unichain checked on chain 2026-12-22: chainId() = 130, wrappedNativeToken() = swapRouter.weth (0x4200…0006), pausedDeposits() = false, fillDeadlineBuffer() = 21600, depositQuoteTimeBuffer() = 3600 (https://docs.across.to/reference/contract-addresses). Across /available-routes from 130 to 4663 (2026-12-22): ETH and WETH 0x4200…0006 arrive as WETH 0x0Bd7…AD73, USDC 0x078D…7AD6 (Circle native, 6 decimals, EIP-3009, name() \"USDC\", version() \"2\") as USDG 0x5fc5…d168. Fees are bridged to the Robinhood Chain payments OmegaFeeSink (destinationSink), as on Base.",
+    "paymentsProductName": "omega.product.payments.fees.v1",
+    "privacyProductName": "omega.product.privacy.fees.v1",
+    "productMetadataHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "starting": {
+      "SWAP_STANDARD": 30,
+      "SWAP_STABLE": 10,
+      "SWAP_SHIELDED": 50,
+      "POOL_DEPOSIT": 25,
+      "RELAY_MARGIN": 10,
+      "VAULT_CREATE": 0,
+      "VAULT_WITHDRAW": 10
+    },
+    "acrossSpokePool": "0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64",
+    "destinationChainId": 4663,
+    "destinationSink": "0xb5f35AA91708c4F545b3510ADAeb8b334f443A69",
+    "refundWindow": 3600,
+    "routes": {
+      "inputs": [
+        "native",
+        "0x4200000000000000000000000000000000000006",
+        "0x078D782b760474a361dDA0AF3839290b0EF57AD6"
+      ],
+      "outputs": [
+        "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+        "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+        "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+      ]
+    }
+  },
+  "swapRouter": {
+    "_comment": "Uniswap on Unichain from https://docs.uniswap.org/contracts/v3/reference/deployments/unichain-deployments, https://docs.uniswap.org/contracts/v4/deployments (Unichain) and https://docs.uniswap.org/contracts/v2/reference/smart-contracts/v2-deployments (Unichain); each address checked on chain 2026-12-22: codehash = keccak256 of its runtime code that day (the script refuses a venue whose code changed). SwapRouter02.factory() = the v3 factory 0x1F98…0003 and WETH9() = 0x4200…0006. The v2 factory has the same code as on Base.",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "stableAssets": [
+      "0x078D782b760474a361dDA0AF3839290b0EF57AD6"
+    ],
+    "venueDelay": 172800,
+    "venues": [
+      {
+        "name": "Uniswap v3 SwapRouter02 (Unichain)",
+        "kind": 0,
+        "address": "0x73855d06DE49d0fe4A9c42636Ba96c62da12FF9C",
+        "codehash": "0xf0592e2665871b07b43adf09c56c4f651cff6cc04a410d1ecfc426faa4f1a178"
+      },
+      {
+        "name": "Uniswap v4 PoolManager (Unichain)",
+        "kind": 1,
+        "address": "0x1F98400000000000000000000000000000000004",
+        "codehash": "0x0092eba5db5c7b4a3adbeb5708998d71bd09ad0ab2c299e66ea3f39075e1d249"
+      },
+      {
+        "name": "Uniswap v2 factory (Unichain)",
+        "kind": 4,
+        "address": "0x1F98400000000000000000000000000000000002",
+        "codehash": "0xbab145d02e7005f0d84c6c1639d39b799b0ea16df99ebbdaf5a14d9da820b4e0"
+      }
+    ]
+  },
+  "dex": {
+    "_comment": "OmegaSwapFeeAdapter for the shielded swaps, as on Robinhood Chain and Base: same product name, metadata hash and immutable FEE_BPS 30 (<= fees.starting.SWAP_SHIELDED), routerDelay 2 days. The deploy proposes swapRouter02 (Uniswap v3 SwapRouter02 on Unichain, the swapRouter.venues entry); anyone calls enableRouter(swapRouter02) once the delay has passed. Router manager, router guardian and admin: roles.admin.",
+    "productName": "omega.product.dex.swap.v3",
+    "productMetadataHash": "0x4ab8114433421e5a96633fa719cfd3155340f8dc2099bbecb1c79a6bc9278a3d",
+    "feeBps": 30,
+    "routerDelay": 172800,
+    "swapRouter02": "0x73855d06DE49d0fe4A9c42636Ba96c62da12FF9C"
+  }
+}

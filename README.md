@@ -122,6 +122,8 @@ packages/security transaction decoding and verification, token risk
 packages/crypto   ML-DSA, key storage, note crypto
 packages/tokens   token list and logo policy
 packages/sdk      typed SDK (on npm as @omegavaultrh/*, with domain, crypto, chain, security, privacy)
+packages/mcp      MCP server for AI agents (agent-tools: the same tools for agent frameworks)
+packages/x402-seller  x402 paywall middleware for APIs paid per call
 packages/design   design system
 services/*        api, indexer, relayer (+ ASP), settlement, monitoring
 examples/         runnable SDK examples against Robinhood Chain mainnet (read-only)
@@ -160,8 +162,9 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_COND
 ## Licence
 
 Copyright © 2026 OMEGA. All rights reserved, except where a file states its own licence: the Omega Solidity sources
-carry an `SPDX-License-Identifier: MIT` header, the SDK packages (`packages/domain`, `crypto`, `chain`, `security`,
-`sdk` and `privacy`, published as `@omegavaultrh/*`) are MIT with a LICENSE file in each, and third-party code keeps its
+carry an `SPDX-License-Identifier: MIT` header, the packages published as `@omegavaultrh/*` (`packages/domain`,
+`crypto`, `chain`, `security`, `sdk`, `privacy`, `mcp`, `agent-tools` and `x402-seller`) are MIT with a LICENSE file
+in each, and third-party code keeps its
 original licence (the privacy circuits and the generated PLONK verifier and Poseidon code come from GPL-3.0 tooling,
 circomlib and snarkjs; a few files derived from Uniswap are GPL-2.0-or-later).
 

@@ -24,7 +24,8 @@ export interface SourceConfig {
   chainId: number;
   address: Hex;
   contract: ContractName;
-  kind: 'hoodlock' | 'economics';
+  /** 'agents': Omega agent wallet factories and the v2 wallets they created (config.ts agentWallet*Sources). */
+  kind: 'hoodlock' | 'economics' | 'agents';
   startBlock: bigint;
   external?: boolean;
 }
@@ -72,6 +73,12 @@ export interface IndexerOptions {
   witness?: IndexerRpc;
   /** Compare every page's logs against the witness. Default true when a witness is set (doubles getLogs cost). */
   witnessLogs?: boolean;
+  /**
+   * Most addresses in one eth_getLogs (default 500). Vault and agent wallet factories are permissionless, so the
+   * discovered source list grows with anyone's spending; past a provider's limit one big address list failed every
+   * page and stalled the whole chain's index (red team IDX-13). Larger lists are split into several queries.
+   */
+  maxAddressesPerQuery?: number;
 }
 
 export interface RunResult {
@@ -104,6 +111,17 @@ export class IndexerError extends Error {
 }
 
 const lc = (s: string) => s.toLowerCase() as Hex;
+
+/** eth_getLogs over `addresses`, at most `chunk` addresses per query, results concatenated. */
+export async function getLogsChunked(rpc: IndexerRpc, addresses: readonly Hex[], fromBlock: bigint, toBlock: bigint, chunk: number): Promise<RawLog[]> {
+  if (addresses.length <= chunk) return rpc.getLogs({ address: addresses.length === 1 ? addresses[0]! : [...addresses], fromBlock, toBlock });
+  const out: RawLog[] = [];
+  for (let i = 0; i < addresses.length; i += chunk) {
+    const part = addresses.slice(i, i + chunk);
+    out.push(...(await rpc.getLogs({ address: part.length === 1 ? part[0]! : part, fromBlock, toBlock })));
+  }
+  return out.sort((a, b) => (a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1));
+}
 
 export function registerSources(db: Db, sources: readonly SourceConfig[]): void {
   const get = db.prepare('SELECT start_block FROM sources WHERE id = ?');
@@ -343,6 +361,7 @@ async function runIndexerInner(o: IndexerOptions, log: NonNullable<IndexerOption
   const readCp = db.prepare(`SELECT block_number FROM checkpoints WHERE source_id = ?`);
   let successStreak = 0;
   let firstPage = true;
+  const addrChunk = Math.max(1, Math.floor(o.maxAddressesPerQuery ?? 500));
 
   while (res.pages < maxPages) {
     const cps = checkpoints(db, ids);
@@ -376,7 +395,7 @@ async function runIndexerInner(o: IndexerOptions, log: NonNullable<IndexerOption
     const addresses = sources.filter((s) => BigInt(cps.get(s.id)!.block_number) < to).map((s) => lc(s.address));
     let logs: RawLog[];
     try {
-      logs = await rpc.getLogs({ address: addresses.length === 1 ? addresses[0]! : addresses, fromBlock: from, toBlock: to });
+      logs = await getLogsChunked(rpc, addresses, from, to, addrChunk);
     } catch (e) {
       const kind = classifyRpcError(e);
       if ((kind === 'range_too_large' || kind === 'timeout') && pageSize > minPage) {
@@ -414,7 +433,7 @@ async function runIndexerInner(o: IndexerOptions, log: NonNullable<IndexerOption
     // finalized cutoff they cannot legitimately differ, so a disagreement stops the run instead of retrying.
     await witnessHeader(to, endHeader.hash);
     if (witness && witnessLogs) {
-      const wLogs = await witness.getLogs({ address: addresses.length === 1 ? addresses[0]! : addresses, fromBlock: from, toBlock: to });
+      const wLogs = await getLogsChunked(witness, addresses, from, to, addrChunk);
       const a = logFingerprints(logs);
       const b = logFingerprints(wLogs);
       if (a.length !== b.length || a.some((x, i) => x !== b[i])) {

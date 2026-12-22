@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-21T19:30:17.984Z",
+ "generated": "2026-12-22T12:17:05.290Z",
  "statuses": [
   "Live",
   "Launching soon",
@@ -111,7 +111,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/what-is-omega.md",
    "raw": "/raw/apps/docs/content/user/what-is-omega.md",
-   "updated": "2026-12-21T16:27:39.657Z",
+   "updated": "2026-12-22T12:12:25.536Z",
    "headings": [
     {
      "id": "current-state",
@@ -153,7 +153,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/supported-networks-and-wallets.md",
    "raw": "/raw/apps/docs/content/user/supported-networks-and-wallets.md",
-   "updated": "2026-12-21T19:30:11.700Z",
+   "updated": "2026-12-22T12:12:25.536Z",
    "headings": [
     {
      "id": "networks",
@@ -173,6 +173,11 @@
     {
      "id": "other-networks",
      "text": "Other networks",
+     "depth": 3
+    },
+    {
+     "id": "next-networks-arbitrum-one-op-mainnet-unichain-ethereum",
+     "text": "Next networks: Arbitrum One, OP Mainnet, Unichain, Ethereum",
      "depth": 3
     },
     {
@@ -200,7 +205,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/getting-started.md",
    "raw": "/raw/apps/docs/content/user/getting-started.md",
-   "updated": "2026-12-21T16:27:39.623Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "1-look-around-first-no-wallet-needed",
@@ -242,7 +247,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/vaults-vs-wallet-balances.md",
    "raw": "/raw/apps/docs/content/user/vaults-vs-wallet-balances.md",
-   "updated": "2026-12-21T16:27:39.653Z",
+   "updated": "2026-12-22T12:12:25.536Z",
    "headings": [
     {
      "id": "the-rule",
@@ -289,7 +294,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/key-custody.md",
    "raw": "/raw/apps/docs/content/user/key-custody.md",
-   "updated": "2026-12-21T16:27:39.624Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "the-keys-involved",
@@ -326,7 +331,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/device-pairing.md",
    "raw": "/raw/apps/docs/content/user/device-pairing.md",
-   "updated": "2026-12-21T16:27:39.622Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "how-it-works",
@@ -363,7 +368,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/recovery.md",
    "raw": "/raw/apps/docs/content/user/recovery.md",
-   "updated": "2026-12-21T16:27:39.642Z",
+   "updated": "2026-12-22T12:12:25.535Z",
    "headings": [
     {
      "id": "read-this-first-you-can-lose-access",
@@ -410,7 +415,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/wallet-security-screening.md",
    "raw": "/raw/apps/docs/content/user/wallet-security-screening.md",
-   "updated": "2026-12-21T16:27:39.654Z",
+   "updated": "2026-12-22T12:12:25.536Z",
    "headings": [
     {
      "id": "what-it-checks",
@@ -452,7 +457,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/privacy-visibility.md",
    "raw": "/raw/apps/docs/content/user/privacy-visibility.md",
-   "updated": "2026-12-21T16:27:39.639Z",
+   "updated": "2026-12-22T12:12:25.535Z",
    "headings": [
     {
      "id": "privacy-pools-on-base",
@@ -529,7 +534,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/quantum-resistance-explained.md",
    "raw": "/raw/apps/docs/content/user/quantum-resistance-explained.md",
-   "updated": "2026-12-21T16:27:39.641Z",
+   "updated": "2026-12-22T12:12:25.535Z",
    "headings": [
     {
      "id": "the-problem",
@@ -576,7 +581,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/swaps.md",
    "raw": "/raw/apps/docs/content/user/swaps.md",
-   "updated": "2026-12-21T16:27:39.648Z",
+   "updated": "2026-12-22T12:12:25.536Z",
    "headings": [
     {
      "id": "what-a-swap-is-in-omega",
@@ -628,7 +633,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/bridges.md",
    "raw": "/raw/apps/docs/content/user/bridges.md",
-   "updated": "2026-12-21T16:27:39.619Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "the-canonical-bridge",
@@ -685,7 +690,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/liquidity.md",
    "raw": "/raw/apps/docs/content/user/liquidity.md",
-   "updated": "2026-12-21T16:27:39.626Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "what-providing-liquidity-means",
@@ -732,7 +737,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/fees.md",
    "raw": "/raw/apps/docs/content/user/fees.md",
-   "updated": "2026-12-21T16:27:39.623Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "free",
@@ -769,7 +774,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/rewards-and-omega-token.md",
    "raw": "/raw/apps/docs/content/user/rewards-and-omega-token.md",
-   "updated": "2026-12-21T16:27:39.645Z",
+   "updated": "2026-12-22T12:12:25.535Z",
    "headings": [
     {
      "id": "what-omega-is-for",
@@ -821,7 +826,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/transparency-methodology.md",
    "raw": "/raw/apps/docs/content/user/transparency-methodology.md",
-   "updated": "2026-12-21T16:27:39.649Z",
+   "updated": "2026-12-22T12:12:25.536Z",
    "headings": [
     {
      "id": "data-sources",
@@ -873,7 +878,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/missions.md",
    "raw": "/raw/apps/docs/content/user/missions.md",
-   "updated": "2026-12-21T16:27:39.630Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "examples",
@@ -905,7 +910,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/troubleshooting.md",
    "raw": "/raw/apps/docs/content/user/troubleshooting.md",
-   "updated": "2026-12-21T16:27:39.650Z",
+   "updated": "2026-12-22T12:12:25.536Z",
    "headings": [
     {
      "id": "data-and-connection",
@@ -962,7 +967,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/official-support-and-anti-impersonation.md",
    "raw": "/raw/apps/docs/content/user/official-support-and-anti-impersonation.md",
-   "updated": "2026-12-21T16:27:39.634Z",
+   "updated": "2026-12-22T12:12:25.535Z",
    "headings": [
     {
      "id": "omega-support-will-never-ask-for",
@@ -1004,7 +1009,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/browser-extension.md",
    "raw": "/raw/apps/docs/content/user/browser-extension.md",
-   "updated": "2026-12-21T19:30:11.699Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "what-it-does",
@@ -1066,7 +1071,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/omega-wallet-app.md",
    "raw": "/raw/apps/docs/content/user/omega-wallet-app.md",
-   "updated": "2026-12-21T16:27:39.638Z",
+   "updated": "2026-12-22T12:12:25.535Z",
    "headings": [
     {
      "id": "what-it-is",
@@ -1118,7 +1123,7 @@
    "kind": "doc",
    "source": "apps/docs/content/user/agent-wallets.md",
    "raw": "/raw/apps/docs/content/user/agent-wallets.md",
-   "updated": "2026-12-21T19:30:11.699Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "what-you-set",
@@ -1155,7 +1160,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/architecture-overview.md",
    "raw": "/raw/apps/docs/content/developers/architecture-overview.md",
-   "updated": "2026-12-21T16:27:39.586Z",
+   "updated": "2026-12-22T12:12:25.531Z",
    "headings": [
     {
      "id": "four-principles",
@@ -1197,7 +1202,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/sdk.md",
    "raw": "/raw/apps/docs/content/developers/sdk.md",
-   "updated": "2026-12-21T16:27:39.596Z",
+   "updated": "2026-12-22T12:12:25.532Z",
    "headings": [
     {
      "id": "packages",
@@ -1259,7 +1264,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/agents.md",
    "raw": "/raw/apps/docs/content/developers/agents.md",
-   "updated": "2026-12-21T19:30:11.758Z",
+   "updated": "2026-12-22T12:16:53.765Z",
    "headings": [
     {
      "id": "install",
@@ -1292,6 +1297,11 @@
      "depth": 3
     },
     {
+     "id": "version-2-agent-wallets",
+     "text": "Version 2 agent wallets",
+     "depth": 3
+    },
+    {
      "id": "agent-frameworks-typescript",
      "text": "Agent frameworks (TypeScript)",
      "depth": 2
@@ -1307,7 +1317,17 @@
      "depth": 2
     },
     {
+     "id": "selling-an-api-per-call-seller-middleware-and-the-omega-facilitator",
+     "text": "Selling an API per call (seller middleware and the Omega facilitator)",
+     "depth": 3
+    },
+    {
      "id": "fees",
+     "text": "Fees",
+     "depth": 2
+    },
+    {
+     "id": "fees-1",
      "text": "Fees",
      "depth": 2
     },
@@ -1331,7 +1351,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/api.md",
    "raw": "/raw/apps/docs/content/developers/api.md",
-   "updated": "2026-12-21T16:27:39.584Z",
+   "updated": "2026-12-22T12:12:25.531Z",
    "headings": [
     {
      "id": "purpose",
@@ -1413,7 +1433,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/contracts.md",
    "raw": "/raw/apps/docs/content/developers/contracts.md",
-   "updated": "2026-12-21T16:27:39.589Z",
+   "updated": "2026-12-22T12:12:25.531Z",
    "headings": [
     {
      "id": "deployment-registry",
@@ -1470,7 +1490,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/smart-contracts.md",
    "raw": "/raw/apps/docs/content/developers/smart-contracts.md",
-   "updated": "2026-12-21T16:27:39.604Z",
+   "updated": "2026-12-22T12:14:45.594Z",
    "headings": [
     {
      "id": "build-settings",
@@ -1537,7 +1557,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/hoodlock-integration.md",
    "raw": "/raw/apps/docs/content/developers/hoodlock-integration.md",
-   "updated": "2026-12-21T16:27:39.593Z",
+   "updated": "2026-12-22T12:12:25.531Z",
    "headings": [
     {
      "id": "the-contract-in-brief",
@@ -1584,7 +1604,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/test-environments.md",
    "raw": "/raw/apps/docs/content/developers/test-environments.md",
-   "updated": "2026-12-21T16:27:39.604Z",
+   "updated": "2026-12-22T12:12:25.532Z",
    "headings": [
     {
      "id": "environments",
@@ -1616,7 +1636,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/threat-models.md",
    "raw": "/raw/apps/docs/content/developers/threat-models.md",
-   "updated": "2026-12-21T16:27:39.607Z",
+   "updated": "2026-12-22T12:12:25.532Z",
    "headings": [
     {
      "id": "cross-cutting-assumptions",
@@ -1638,7 +1658,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/known-limitations.md",
    "raw": "/raw/apps/docs/content/developers/known-limitations.md",
-   "updated": "2026-12-21T16:27:39.594Z",
+   "updated": "2026-12-22T12:12:25.531Z",
    "headings": [
     {
      "id": "current-state",
@@ -1675,7 +1695,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/security-contact-and-disclosure.md",
    "raw": "/raw/apps/docs/content/developers/security-contact-and-disclosure.md",
-   "updated": "2026-12-21T16:27:39.600Z",
+   "updated": "2026-12-22T12:12:25.532Z",
    "headings": [
     {
      "id": "scope",
@@ -1717,7 +1737,7 @@
    "kind": "doc",
    "source": "apps/docs/content/developers/versioning-and-releases.md",
    "raw": "/raw/apps/docs/content/developers/versioning-and-releases.md",
-   "updated": "2026-12-21T16:27:39.609Z",
+   "updated": "2026-12-22T12:12:25.532Z",
    "headings": [
     {
      "id": "version-schemes",
@@ -1764,7 +1784,7 @@
    "kind": "openapi",
    "source": "services/api/openapi.json",
    "raw": "/raw/services/api/openapi.json",
-   "updated": "2026-12-21T16:27:39.714Z",
+   "updated": "2026-12-22T12:12:26.494Z",
    "headings": [
     {
      "id": "servers",
@@ -1882,6 +1902,21 @@
      "depth": 3
     },
     {
+     "id": "get-v1agent-walletschainownerowner",
+     "text": "GET /v1/agent-wallets/{chain}/owner/{owner}",
+     "depth": 3
+    },
+    {
+     "id": "get-v1agent-walletschainwalletproposals",
+     "text": "GET /v1/agent-wallets/{chain}/{wallet}/proposals",
+     "depth": 3
+    },
+    {
+     "id": "get-v1agent-walletschainwalletnotes",
+     "text": "GET /v1/agent-wallets/{chain}/{wallet}/notes",
+     "depth": 3
+    },
+    {
      "id": "get-v1openapijson",
      "text": "GET /v1/openapi.json",
      "depth": 3
@@ -1906,7 +1941,7 @@
    "kind": "repo",
    "source": "docs/architecture.md",
    "raw": "/raw/docs/architecture.md",
-   "updated": "2026-12-21T16:27:40.015Z",
+   "updated": "2026-12-22T12:12:26.346Z",
    "headings": [
     {
      "id": "principles",
@@ -1988,7 +2023,7 @@
    "kind": "repo",
    "source": "docs/chain-support-matrix.md",
    "raw": "/raw/docs/chain-support-matrix.md",
-   "updated": "2026-12-21T16:27:40.017Z",
+   "updated": "2026-12-22T12:12:26.347Z",
    "headings": [
     {
      "id": "networks",
@@ -2025,7 +2060,7 @@
    "kind": "legal",
    "source": "apps/docs/content/legal/privacy-policy.md",
    "raw": "/raw/apps/docs/content/legal/privacy-policy.md",
-   "updated": "2026-12-21T16:27:39.612Z",
+   "updated": "2026-12-22T12:12:25.533Z",
    "headings": [
     {
      "id": "1-summary",
@@ -2087,7 +2122,7 @@
    "kind": "legal",
    "source": "apps/docs/content/legal/terms-of-use.md",
    "raw": "/raw/apps/docs/content/legal/terms-of-use.md",
-   "updated": "2026-12-21T16:27:39.617Z",
+   "updated": "2026-12-22T12:12:25.533Z",
    "headings": [
     {
      "id": "1-what-omega-is",
@@ -2154,7 +2189,7 @@
    "kind": "legal",
    "source": "apps/docs/content/legal/risk-disclosures.md",
    "raw": "/raw/apps/docs/content/legal/risk-disclosures.md",
-   "updated": "2026-12-21T16:27:39.616Z",
+   "updated": "2026-12-22T12:12:25.533Z",
    "headings": [
     {
      "id": "product-status",
@@ -2221,7 +2256,7 @@
    "kind": "legal",
    "source": "apps/docs/content/legal/rewards-disclosure.md",
    "raw": "/raw/apps/docs/content/legal/rewards-disclosure.md",
-   "updated": "2026-12-21T16:27:39.613Z",
+   "updated": "2026-12-22T12:12:25.533Z",
    "headings": [
     {
      "id": "1-the-token",
@@ -2278,7 +2313,7 @@
    "kind": "doc",
    "source": "apps/docs/content/status/index.md",
    "raw": "/raw/apps/docs/content/status/index.md",
-   "updated": "2026-12-21T16:27:39.618Z",
+   "updated": "2026-12-22T12:12:25.534Z",
    "headings": [
     {
      "id": "current-state",
@@ -2320,12 +2355,17 @@
    "kind": "doc",
    "source": "apps/docs/content/changelog.md",
    "raw": "/raw/apps/docs/content/changelog.md",
-   "updated": "2026-12-21T16:27:39.581Z",
+   "updated": "2026-12-22T12:12:25.530Z",
    "headings": [
     {
      "id": "unreleased",
      "text": "Unreleased",
      "depth": 2
+    },
+    {
+     "id": "packages-030-prepared-not-on-npm-yet",
+     "text": "Packages 0.3.0 (prepared, not on npm yet)",
+     "depth": 3
     },
     {
      "id": "2026-12-21-agent-wallets-omega-on-base",

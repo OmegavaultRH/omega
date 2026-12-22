@@ -21,7 +21,12 @@ import { rpcOverride } from '../../data/rpcOverride.ts';
 
 /** Chains the built-in wallet signs for: the same list as the extension wallet (Robinhood Chain, its testnet, Ethereum). */
 /** 8453 = Base: sends signed here after the same checks as on Robinhood Chain (docs/multichain). */
-export const WALLET_SIGN_CHAINS = [4663, 46630, 1, 8453] as const;
+/**
+ * 42161 = Arbitrum One, 10 = OP Mainnet: the next networks. The wallet signs there only what a page offers, and a page
+ * offers a write there only where its capability cell is usable (@omega/domain networks.ts, read from the network's
+ * deployments file) and the write gate allows it (flows/writeGate.ts).
+ */
+export const WALLET_SIGN_CHAINS = [4663, 46630, 1, 8453, 42161, 10] as const;
 export const DEFAULT_CHAIN = 4663;
 export const REQUEST_TTL_MS = 10 * 60_000;
 const MAX_CALLDATA_HEX = 2 + 48 * 1024 * 2;

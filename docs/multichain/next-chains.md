@@ -1,47 +1,75 @@
-# Next chains: Arbitrum One, OP Mainnet, Ethereum (then BNB Chain, Polygon PoS)
+# Next chains: Arbitrum One, OP Mainnet, Unichain, Ethereum (then World Chain, Ink, Linea; BNB Chain and Polygon PoS blocked)
 
-Updated 2026-12-21. Everything here was checked read-only against public RPCs and rehearsed on local anvil forks. No
+Updated 2026-12-22. Everything here was checked read-only against public RPCs and rehearsed on local anvil forks. No
 transaction was signed or sent; nothing is live. The founder deploys each chain with the same signed flow as Base
 (`/admin/deploy`).
 
 ## Readiness
 
-| Chain | Readiness | Vault factory | Shielded bridge | Core plan | Privacy plan | Fork tests |
+| Chain | Readiness | Vault factory | Shielded bridge | Core plan | Privacy plan | Agent wallets v1 + v2 | Fork tests |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Arbitrum One (42161) | Ready to sign | `single` (one transaction, as on Robinhood Chain) | Yes (ArbSys + canonical gateway) | 35 steps, 24.02M gas, 72/72 checks | 18 steps, 45.46M gas, 76/76 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
+| OP Mainnet (10) | Ready to sign | `staged` (two transactions, as on Base) | No | 35 steps, 24.46M gas, 71/71 | 17 steps, 43.92M gas, 71/71 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
+| Unichain (130) | Ready to sign (new 2026-12-22) | `staged` | No | 35 steps, 24.46M gas, 71/71 | 17 steps, 43.92M gas, 71/71 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
+| Ethereum (1) | Ready to sign (lean phase first, see below) | `staged` | No | 35 steps, 24.46M gas, 71/71 | 17 steps, 43.92M gas, 71/71 | 1 + 1 steps, 4.96M + 5.82M gas | 11/11 pass |
+| World Chain (480), Ink (57073) | Candidates: not prepared | would be `staged` | No | not made | not made | not made | not run |
+| Linea (59144) | Candidate, lower: no canonical Uniswap | | No | not made | not made | not made | not run |
+| BNB Chain (56) | Not ready: fee bridging blocked | would be `staged` | No | not made | not made | not made | not run |
+| Polygon PoS (137) | Not ready: native-POL fees cannot be bridged | could be `single` | No | not made | not made | not made | not run |
+
+Fork tests are the Base suites, chain-parametric (`OMEGA_REMOTE_CHAIN=base|arbitrum|optimism|ethereum|unichain`): swaps
+through the Omega swap router on Uniswap v3, v4 and v2 with the exact 0.30% fee, the fee bridged to the Robinhood Chain
+payments sink through the real Across SpokePool, vault creation and an ML-DSA-65 withdrawal with real signatures, and
+privacy deposits, a relayed withdrawal, a QuantumAuth spend, a ragequit and a shielded swap, all with real PLONK proofs.
+Base still passes 11/11. Agent wallets have their own fork test (`contracts/test/multichain/OmegaAgentWalletsRemoteFork.t.sol`,
+[agent-wallets.md](../agents/agent-wallets.md)): creating a v1 wallet takes about 3.67M gas and a v2 wallet 5.29M on every
+chain, under every cap.
+
+## Ranking of the next chains (2026-12-22)
+
+Criteria, in order: the swap router needs deep Uniswap liquidity (it routes only through Uniswap v3, v4 and v2); fees
+must reach Robinhood Chain through Across in the native token, WETH and USDC (`OmegaAcrossFeeForwarder`); x402 and
+gasless payments need Circle's native USDC with EIP-3009; then gas cost for users (a staged vault is about 18.9M gas).
+
+| Rank | Chain | Uniswap | Across to 4663 (ETH, WETH, USDC) | USDC with EIP-3009 | Gas price (2026-12-22) | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| Arbitrum One (42161) | Ready to sign | `single` (OmegaVaultFactory, one transaction, as on Robinhood Chain) | Yes (ArbSys + canonical gateway) | 35 steps, 24.02M gas, 72/72 checks | 18 steps, 45.46M gas, 76/76 checks | 11/11 pass |
-| OP Mainnet (10) | Ready to sign | `staged` (two transactions, as on Base) | No | 35 steps, 24.46M gas, 71/71 | 17 steps, 43.92M gas, 71/71 | 11/11 pass |
-| Ethereum (1) | Ready to sign (lean phase first, see below) | `staged` | No | 35 steps, 24.46M gas, 71/71 | 17 steps, 43.92M gas, 71/71 | 11/11 pass |
-| BNB Chain (56) | Not ready: fee bridging blocked | would be `staged` | No | not made | not made | not run |
-| Polygon PoS (137) | Not ready: native-POL fees cannot be bridged | could be `single` | No | not made | not made | not run |
+| 1 | Arbitrum One | v3, v4, v2; deepest L2 liquidity | All three | Yes (`USD Coin`, v2) | 0.020 gwei | Deploy first |
+| 2 | OP Mainnet | v3, v4, v2 | All three | Yes (`USD Coin`, v2) | 0.001 gwei | Deploy |
+| 3 | Unichain | v3, v4, v2; Uniswap's own chain, most of its v4 volume | All three | Yes (`USDC`, v2) | 0.0015 gwei | Deploy (prepared 2026-12-22) |
+| 4 | Ethereum | v3, v4, v2; deepest overall | All three | Yes (`USD Coin`, v2) | 0.064 gwei (often 1 to 5 gwei) | Core first, privacy when gas is low |
+| 5 | World Chain, Ink | v3 and v4 at Uniswap's addresses (code read on chain) | All three | Yes (`USDC`, v2) | about 0.0015 gwei | Next candidates; same shape as Unichain, smaller liquidity |
+| 6 | Linea | no Uniswap v3 factory at the canonical address (2,109 bytes of other code there) | All three | Yes (`USDC`, v2) | 0.094 gwei | Needs another venue kind: not with today's swap router venues |
+| - | BNB Chain, Polygon PoS | v3, v4, v2 | No route for the native token (see below) | BNB: no (Binance-Peg, 18 decimals) | | Blocked |
 
-Fork tests are the existing Base suites, now chain-parametric (`OMEGA_REMOTE_CHAIN`): swaps through the Omega swap router
-on Uniswap v3, v4 and v2 with the exact 0.30% fee, the fee bridged to the Robinhood Chain payments sink through the real
-Across SpokePool, vault creation and an ML-DSA-65 withdrawal with real signatures, and privacy deposits, a relayed
-withdrawal, a QuantumAuth spend, a ragequit and a shielded swap, all with real PLONK proofs. Base still passes 11/11.
+The Across routes were read from `https://app.across.to/api/available-routes?originChainId=<id>&destinationChainId=4663`
+on 2026-12-22: Unichain, World Chain, Ink and Linea route ETH and WETH to WETH `0x0Bd7…AD73` and USDC to USDG
+`0x5fc5…d168`, like Base. USDC `name()`/`version()` were read on each chain. Note for x402 and EIP-3009 signing: the
+EIP-712 domain name is `USD Coin` on Base, Arbitrum One, OP Mainnet and Ethereum, but `USDC` on Unichain, World Chain,
+Ink and Linea (`packages/chain/src/remoteChains.ts` records it per chain).
 
-## Estimated cost (gas price of 2026-12-21, ETH at about $1,505 from the Chainlink ETH/USD feed)
+## Estimated cost (2026-12-22 gas prices, ETH at about $1,505)
 
-| Chain | Gas price | Core | Privacy add-on | Total |
-| --- | --- | --- | --- | --- |
-| Arbitrum One | 0.020 gwei | 0.00048 ETH (~$0.73) | 0.00091 ETH (~$1.37) | ~0.0014 ETH (~$2.10) |
-| OP Mainnet | 0.001 gwei | 0.000027 ETH (~$0.04) | 0.000047 ETH (~$0.07) | ~0.00007 ETH (~$0.11) |
-| Ethereum | 0.056 gwei | 0.0014 ETH (~$2.07) | 0.0026 ETH (~$3.85) | ~0.0039 ETH (~$5.90) |
-| Ethereum at 1 gwei | | 0.0245 ETH | 0.0439 ETH | 0.068 ETH |
-| Ethereum at 5 gwei | | 0.122 ETH | 0.220 ETH | 0.342 ETH |
+Gas measured on the 2026-12-22 rehearsal forks: the core, the privacy add-on and both agent wallet factories.
 
-L2 costs include the L1 data fee (Arbitrum `NodeInterface.gasEstimateL1Component`, OP `GasPriceOracle.getL1FeeUpperBound`),
-which was below 0.000002 ETH per plan. The largest single step is 5.67M gas (core) and 8.82M gas (privacy), under every
-chain's per-transaction cap.
+| Chain | Gas price | Core | Privacy | Agent wallets v1 + v2 | Total gas | Total cost | Fund the deployer with |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Arbitrum One | 0.020 gwei | 24.02M | 45.46M | 10.77M | 80.25M | 0.0016 ETH (~$2.40) | 0.005 ETH |
+| OP Mainnet | 0.001 gwei | 24.46M | 43.92M | 10.77M | 79.16M | 0.00008 ETH (~$0.12) | 0.002 ETH |
+| Unichain | 0.0015 gwei | 24.46M | 43.92M | 10.77M | 79.16M | 0.00012 ETH (~$0.18) | 0.002 ETH |
+| Ethereum | 0.064 gwei | 24.46M | 43.92M | 10.77M | 79.16M | 0.0051 ETH (~$7.60) | holds 0.016 ETH: enough below about 0.2 gwei |
+| Ethereum at 1 gwei | | 0.0245 ETH | 0.0439 ETH | 0.0108 ETH | | 0.079 ETH | |
 
-**Ethereum, lean phase.** At today's 0.056 gwei, the full deployment costs about $6. Gas on Ethereum can rise 20 to 100
-times, so the plan is split in two phases:
+L2 costs include the L1 data fee (below 0.000002 ETH per plan on 2026-12-21). The funding amounts leave about three
+times the measured cost (L2 gas prices move). The largest single step is 5.67M gas (core), 8.82M gas (privacy) and 5.82M
+gas (agent wallet factory v2), under every chain's per-transaction cap.
 
-1. The core: swaps, fees and vaults (35 steps, 0.0014 ETH now). The deployer already holds 0.016 ETH on Ethereum.
+**Ethereum, lean phase.** Gas on Ethereum can rise 20 to 100 times, so the plan is split in two phases:
+
+1. The core: swaps, fees and vaults (35 steps, about 0.0016 ETH now), then the agent wallet factories (0.0007 ETH).
 2. The privacy add-on, later, when gas is low (17 steps).
 
-The deployer's 0.016 ETH covers both phases at today's price. Users pay Ethereum gas too: creating a staged vault takes
-about 18.9M gas over two transactions, about 0.0011 ETH at 0.06 gwei but 0.095 ETH at 5 gwei. A QuantumAuth spend takes
-about 7.8M gas.
+Users pay Ethereum gas too: creating a staged vault takes about 18.9M gas over two transactions, about 0.0012 ETH at
+0.064 gwei but 0.095 ETH at 5 gwei. A QuantumAuth spend takes about 7.8M gas.
 
 ## What was checked on chain (2026-12-21)
 
@@ -144,6 +172,102 @@ On every chain, the privacy fees reached the Across deposit to the Robinhood Cha
 One test fix: on Ethereum, a test-deployer CREATE address already holds 1 wei of dust. The forwarder test now compares
 balances before and after.
 
+## Rehearsal (2026-12-22)
+
+Run for every chain, in the order the founder signs, with the deployer's real nonce read from each chain on 2026-12-22
+(Arbitrum One 0, OP Mainnet 0, Unichain 0, Ethereum 4; Base is at 54):
+
+1. `plan.mjs --remote` against the live public RPC (its own fork, two runs three days apart, `VerifyOmegaRemote`; the
+   per-transaction gas cap re-measured: Arbitrum One 32,053,805, OP Mainnet and Unichain 16,777,216);
+2. the core deployed with `DeployOmegaRemote` on a persistent anvil fork at the plan's block, the deployer impersonated,
+   then `VerifyOmegaRemote` on that fork;
+3. `plan.mjs --privacy` on that fork (`--live-rpc` for Arbitrum's ArbSys check), then `DeployOmegaPrivacy` on it;
+4. `plan.mjs --agentwallet` for `deploy/agentwallet.<chainId>.config.json`, then `DeployOmegaAgentWalletFactory`, then the
+   same for `deploy/agentwalletv2.<chainId>.config.json`.
+
+The plans are committed in `contracts/deployments/plans/rehearsal-2026-12-22/<chain>/` with `summary.json`. They are
+rehearsal records: the founder makes fresh plans on the live chain at signing time (step 2 below), and their
+fingerprints will differ (fork block and generation time are in the plan).
+
+| Chain | Phase | Start nonce | Steps | Gas on the fork | Fingerprint (planHash) |
+| --- | --- | --- | --- | --- | --- |
+| Arbitrum One | core | 0 | 35 | 24,020,144 | `0x1fd05d70abd62d96b2a5d909841171bd578b549d2ef0297881943f575fa59d8b` |
+| Arbitrum One | privacy | 35 | 18 | 45,458,285 | `0x0c621851f22d3a9323b0997d314d5cfe4894660500a26f75c05bc656d6df20dc` |
+| Arbitrum One | agentwallet | 53 | 1 | 4,957,568 | `0x6b058cc0143f2608386e42fabb16f3df7b42920236095c4564b09655b62bba4e` |
+| Arbitrum One | agentwalletv2 | 54 | 1 | 5,816,611 | `0x6920555669547836cf61ff2f3d145fd4e9dbeff0abc9165f2735e58d24c191c5` |
+| OP Mainnet | core | 0 | 35 | 24,460,479 | `0xe5bebbc2aa0c8260b34ca4927b5d7dc4eeb80cc254a5980d12f7a60412462434` |
+| OP Mainnet | privacy | 35 | 17 | 43,923,388 | `0x93ba39033664ed9c6656950a7b3645f272603358466608521c71e831007a0cc9` |
+| OP Mainnet | agentwallet | 53 | 1 | 4,957,568 | `0xcdc41298c8d1a3ea4ebf60b1e7c506574bbbf7174554ee7710fbaa141cad5357` |
+| OP Mainnet | agentwalletv2 | 54 | 1 | 5,816,611 | `0x0d24d5d6f3796f460e7549ef7930a7d652438a55f67cff7612ac6da2ceee3489` |
+| Unichain | core | 0 | 35 | 24,458,156 | `0x3da1fa4e4fc1faace9db78c5e0638e24b7432a878613b40492071c90edc02e4c` |
+| Unichain | privacy | 35 | 17 | 43,923,388 | `0xb9c6643e2760b4a6971216e5f04d2dc10bdc349f23cba166db4360db391147bd` |
+| Unichain | agentwallet | 53 | 1 | 4,957,568 | `0xefd1cfe65fcdb375563fd4acdad8334081e6e1126a9c4cade3623be5bb1e261c` |
+| Unichain | agentwalletv2 | 54 | 1 | 5,816,611 | `0xce3e3b73b154b764763eeaa56f576b9bc2bcc42d9fb1f9e2ec48d53c0ae5c933` |
+| Ethereum | core (`remote-core`) | 4 | 35 | 24,461,613 | `0x7194a0b9f3c74e093ce867ba5d6eb2d3977d7ce110e7ba328cf0c0cbfb31c0a6` |
+| Ethereum | privacy | 39 | 17 | 43,923,556 | `0x7ff75b56de9b0bc884a3c4fb7474413ecc8c048f04c7f6b6a80c68ad8abb20d0` |
+| Ethereum | agentwallet | 56 | 1 | 4,957,568 | `0xb50de08204c8083c4edca28cbf0b48cfce2afd77d6675f9c439b043b90e7ae00` |
+| Ethereum | agentwalletv2 | 57 | 1 | 5,816,611 | `0x38b4751632aaf7508b3697a2e4d3910f4c89afaafad7741c58e43d7886318678` |
+
+On OP Mainnet and Unichain the rehearsal sends one 0-ETH self-transfer from the deployer at nonce 52, before the
+agent wallet factories (founder step 5 below). See the next section for why.
+
+## Same address, same contract: vaults and agent wallets across chains (SEC-V-01, SEC-E-01)
+
+A vault and an agent wallet are each a contract on one chain. Their address is a CREATE2 address of the chain's
+factory: for a vault it also commits to the ML-DSA verifier; for an agent wallet, to the owner, salt and policy. If the
+factory (and for vaults the verifier) sits at the same address on two chains, the owner can create the identical account
+on the second chain. Funds sent there by mistake are then reachable once the account is created. If not, they are
+frozen. This is the case between Robinhood Chain and Base (SEC-V-01), where the nonces
+were used for different contracts.
+
+What the rehearsals show for the new chains (expected addresses in the plans, `summary.json` `factoryAddress`):
+
+| Contract | Base | Arbitrum One | OP Mainnet | Unichain | Ethereum |
+| --- | --- | --- | --- | --- | --- |
+| Vault factory (nonce 27) | `0x18cC…c804` (staged) | `0x18cC…c804` (single, the same salt and init code) | `0x18cC…c804` | `0x18cC…c804` | `0x6338…7aD2` |
+| ML-DSA verifier | `0x9875…2716` | `0x9875…2716` | `0x9875…2716` | `0x9875…2716` | `0xC5Ab…6a5D` |
+| Agent wallet factory v1 (nonce 53) | `0x9B45…779f` | `0x9B45…779f` | `0x9B45…779f` | `0x9B45…779f` | `0xfaB1…b0ae` |
+| Agent wallet factory v2 (nonce 54) | `0x245A…BA14` (planned) | `0x245A…BA14` | `0x245A…BA14` | `0x245A…BA14` | `0xe712…037E` |
+
+- Because the core starts at nonce 0 everywhere but Ethereum, a Base vault's address is the same vault address on
+  Arbitrum One, OP Mainnet and Unichain. `OmegaVaultFactory` derives the address byte for byte like the staged
+  factory.
+- Agent wallet factories: on Base, v1 was created at nonce 53. Arbitrum's privacy add-on has one more step (18), so its
+  factories land on 53 and 54 by themselves. On OP Mainnet and Unichain (17 steps) they would land on 52 and 53. Then
+  the address of Base's v1 factory would hold a **v2** factory: the same address, a different contract. One 0-ETH
+  self-transfer at nonce 52 moves them to 53 and 54. Rehearsed on both forks.
+- Ethereum starts at nonce 4, so every Ethereum address differs from the other chains. Nothing there can collide with a
+  vault or agent wallet elsewhere, but nothing can be recreated either.
+- **CREATE2 through a deterministic deployer** (for example the `0x4e59…956C` proxy) would make the factory addresses
+  independent of nonces, Ethereum included. It needs:
+  - new deploy scripts and plan steps (CREATE2 salts, a deployer contract check on each chain);
+  - an `/admin/deploy` change.
+
+  The contracts themselves do not change. It is the better long-term fix. For these chains the aligned nonces give the
+  same result except on Ethereum, so it is left as a follow-up rather than blocking the deployment.
+- **Client guard (implemented):** `checkOmegaAccountChain` (`packages/chain/src/crossChainGuard.ts`). If a recipient has
+  no code on the destination chain but is a vault (`isVault`) or an agent wallet (`isWallet`) of an Omega factory on
+  another chain, the web app's send check and the extension's send refuse it. They name the chain it exists on.
+  Recreatable or not, the send is blocked.
+
+Fork suites re-run on 2026-12-22 against the latest block of each public RPC: Arbitrum One, Ethereum, Unichain and Base 11/11 each. OP Mainnet 10/11 in the full run, where the public OP RPC answered HTTP 429 (rate limit) during the privacy test; that test passes on its own (`--match-test privacy`), so 11/11 with a keyed RPC or a local anvil fork as `OMEGA_FORK_RPC`.
+
+## Unichain (prepared 2026-12-22)
+
+Unichain is an OP Stack chain, set up like OP Mainnet: `contracts/deploy/unichain.config.json`,
+`privacy.unichain.config.json`, `agentwallet.130.config.json`, `agentwalletv2.130.config.json`. Read on chain:
+
+- Uniswap at Uniswap's own Unichain addresses (not the canonical ones of other chains): v3 SwapRouter02 `0x7385…FF9C`
+  (`factory()` = `0x1F98…0003`, `WETH9()` = `0x4200…0006`), v4 PoolManager `0x1F98…0004`, v2 factory `0x1F98…0002`
+  (the same code as on Base), QuoterV2 `0x385A…7658`; codehashes pinned in the config.
+- Across SpokePool `0x09ae…EC64`: `chainId()` 130, `wrappedNativeToken()` = WETH, deposits not paused, buffers 21600 /
+  3600. Routes to 4663 as on Base.
+- USDC `0x078D…7AD6`: Circle's native USDC, 6 decimals, EIP-3009, EIP-712 name `USDC`, version `2`.
+- ERC-5564 announcer `0x5564…5564` with the same code as on Base.
+- Per-transaction gas cap 2^24 (EIP-7825): staged vaults.
+
+On the fork: vault creation 7.57M + 11.32M gas, withdrawal 7.32M, QuantumAuth spend 7.76M.
+
 ## BNB Chain and Polygon PoS (evaluation)
 
 Both have every Uniswap venue (v3, v4, v2, codehashes read), the ERC-5564 announcer and an Across SpokePool that is not
@@ -172,36 +296,41 @@ chain, choose one of:
 BNB Chain also needs privacy pools for an 18-decimal USDC (new floors and ceilings). Note that `https://polygon-rpc.com`
 answered `401 API key disabled` on 2026-12-21; `https://polygon-bor-rpc.publicnode.com` was used.
 
-## Founder steps, per chain (Arbitrum One first, then OP Mainnet, then Ethereum)
+## Founder steps, per chain (Arbitrum One, then OP Mainnet, then Unichain, then Ethereum)
 
-1. Fund the deployer `0x9E698A48C9A6009559E235271683990D40F4aB75` on the chain:
-   - Arbitrum: at least 0.005 ETH;
-   - OP: at least 0.002 ETH;
-   - Ethereum: it holds 0.016 ETH, enough at today's gas.
-
-   Send funds *to* it only; on Arbitrum and OP, its nonce must still be 0 at signing.
-2. Make the core plan (it re-measures the gas cap and the venue code; about 30 s):
-   `node script/deploy/plan.mjs --remote --config deploy/<arbitrum|optimism|ethereum-core>.config.json --deployer 0x9E698A48C9A6009559E235271683990D40F4aB75 --core-deployment deployments/4663/omega.json --rpc <chain rpc>`
-3. Load the plan on `/admin/deploy`, which accepts chains 42161 and 10 now, and sign the 35 steps. The page writes:
-   - `contracts/deployments/42161/omega.json` or `contracts/deployments/10/omega.json`;
-   - on Ethereum, `contracts/deployments/1/omega-core.json`.
-4. Make the privacy plan on the live chain and sign it (18 steps on Arbitrum, 17 elsewhere):
-   `node script/deploy/plan.mjs --privacy --config deploy/privacy.<chain>.config.json --deployer 0x9E69… --core-deployment <the record of step 3> --rpc <chain rpc>`.
-   Then, from the founder wallet, call `acceptAdmin` on the new PrivacyPoolRegistry.
-   - On Ethereum, this is the second, later phase.
-5. Two days after step 3, anyone calls `enableRouter(SwapRouter02)` on the chain's OmegaSwapFeeAdapter, for shielded
+1. Fund the deployer `0x9E698A48C9A6009559E235271683990D40F4aB75` on the chain: Arbitrum One 0.005 ETH, OP Mainnet
+   0.002 ETH, Unichain 0.002 ETH; on Ethereum it holds 0.016 ETH, enough for the core and the agent wallet factories
+   below about 0.2 gwei. Send funds *to* it only: on Arbitrum One, OP Mainnet and Unichain its nonce must still be 0 at
+   signing (Ethereum: 4).
+2. Make the core plan on the live chain (it re-measures the gas cap and the venue code; about 40 s):
+   `node script/deploy/plan.mjs --remote --config deploy/<arbitrum|optimism|unichain|ethereum-core>.config.json --deployer 0x9E698A48C9A6009559E235271683990D40F4aB75 --core-deployment deployments/4663/omega.json --rpc <chain rpc>`
+3. On `/admin/deploy`, load the plan, check the fingerprint, and sign the 35 steps in order. The page writes
+   `contracts/deployments/<chainId>/omega.json` (Ethereum: `contracts/deployments/1/omega-core.json`).
+4. Privacy (Ethereum: later, when gas is low): make the plan on the live chain and sign it (18 steps on Arbitrum One, 17
+   elsewhere), then from the founder wallet call `acceptAdmin` on the new PrivacyPoolRegistry.
+   `node script/deploy/plan.mjs --privacy --config deploy/privacy.<chain>.config.json --deployer 0x9E69… --core-deployment <the record of step 3> --rpc <chain rpc>`
+5. Agent wallet factories. On OP Mainnet and Unichain, first send one 0-ETH transaction from the deployer to itself
+   (it uses nonce 52). The factories then land on Base's addresses (v1 `0x9B45…779f` at 53, v2 `0x245A…BA14` at 54);
+   check the plan's expected address before signing. Arbitrum needs no extra transaction. Ethereum's addresses differ
+   anyway. Then run `node script/deploy/plan.mjs --agentwallet --config deploy/agentwallet.<chainId>.config.json --deployer 0x9E69… --rpc <chain rpc>`,
+   sign the one step; then the same with `deploy/agentwalletv2.<chainId>.config.json`. Each writes its record under
+   `contracts/deployments/<chainId>/`.
+6. Two days after step 3, anyone calls `enableRouter(SwapRouter02)` on the chain's OmegaSwapFeeAdapter, for shielded
    swaps.
-6. Operations:
-   - a relayer and ASP instance for the chain (postman `0x8768…49Cc`, funded with the chain's ETH);
-   - the fee flush and `settleAndBridge`, which no service runs yet (as on Base).
-7. App wiring, after the deployments land:
-   - `gen-deployments` for 42161 and 10;
-   - on Ethereum, merge `omega-core.json` into `deployments.1.ts`;
-   - then wire swaps, vaults and privacy per chain and move the cells from `local` / `planned` to `live`, one reviewed
-     change each.
+7. Operations: a relayer and ASP instance for the chain (postman `0x8768…49Cc`, funded with the chain's ETH;
+   `VITE_PRIVACY_RELAYER_URL_<chainId>` in the web build), and the fee flush and `settleAndBridge`, which no service runs
+   yet (as on Base).
+8. App wiring: put the records from steps 3 to 5 in the repo and run
+   `node packages/chain/scripts/gen-deployments.mjs --chain <chainId>` (Ethereum: `--chain 1` merges `omega-core.json`
+   next to the 2026-12-18 fee contracts). The clients offer a chain's swaps, vaults, privacy pools and agent wallets
+   only when `remoteFeatureDeployed(chainId, feature)` holds for that deployments file
+   (`packages/chain/src/remoteChains.ts`), so nothing shows before.
 
 ## App state
 
-Local builds show Arbitrum One, OP Mainnet and Ethereum as read-only networks: balances, watch and receive are
-`local`. Send, swap, vaults and privacy are `planned`. Production still offers Robinhood Chain and Base only
-([capability-matrix.md](capability-matrix.md)).
+`packages/chain/src/remoteChains.ts` lists Base, Arbitrum One, OP Mainnet, Ethereum and Unichain with the values the
+clients need (WETH, USDC and its EIP-712 domain, gas cap, data fee model, vault factory kind, Across SpokePool), and
+`remoteFeatureDeployed(chainId, feature)` says whether a feature's contracts are in the chain's deployments file.
+`deployments.42161.ts`, `deployments.10.ts` and `deployments.130.ts` are `null` until the founder deploys; Ethereum's
+`deployments.1.ts` holds only the fee contracts of 2026-12-18, which do not count as the remote-chain core. Production
+still offers Robinhood Chain and Base only ([capability-matrix.md](capability-matrix.md)).

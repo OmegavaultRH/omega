@@ -10,7 +10,7 @@
  */
 import { getAddress, keccak256, type Address, type Hex, type PublicClient, type TransactionReceipt } from 'viem';
 import { formatUnits } from '@omega/domain';
-import { AGENT_CHAINS, AGENT_GAS_LIMIT_CAP, AgentWalletError, prepareExecute, type Call, type PreparedExecute } from './agentWallet.ts';
+import { AGENT_CHAINS, AGENT_GAS_LIMIT_CAP, agentChainList, AgentWalletError, agentWalletFactoryV2For, prepareExecute, type Call, type PreparedExecute } from './agentWallet.ts';
 import { AgentSignerError, loadAgentAccount, signerEnabled } from './agentSigner.ts';
 
 type Env = Record<string, string | undefined>;
@@ -33,6 +33,24 @@ export interface RefusedBatch {
   reason: string;
 }
 
+/**
+ * One signing flow at a time in this process. Every tool that signs with an agent key (omega_agent_execute,
+ * omega_agent_propose, omega_agent_proposal_cancel, strategy runs and paid requests) takes its nonce, signs, sends and
+ * waits inside this lock, so two flows never pick the same nonce or simulate against a state the other is changing.
+ */
+let signingChain: Promise<unknown> = Promise.resolve();
+export function withAgentSigningLock<T>(fn: () => Promise<T>): Promise<T> {
+  const p = signingChain.then(fn, fn);
+  signingChain = p.catch(() => undefined);
+  return p;
+}
+
+/** Nonces of `agent` signed but not mined yet ('pending' above 'latest'); 0 where the RPC does not track the pool. */
+export async function unminedCount(client: PublicClient, agent: Address): Promise<number> {
+  const [pending, latest] = await Promise.all([client.getTransactionCount({ address: agent, blockTag: 'pending' }), client.getTransactionCount({ address: agent, blockTag: 'latest' })]);
+  return pending > latest ? pending - latest : 0;
+}
+
 export function sanitizeError(e: unknown): string {
   const m = e instanceof Error ? ((e as { shortMessage?: string }).shortMessage ?? e.message.split('\n')[0]) : String(e);
   return String(m ?? 'unknown error').replace(/0x[0-9a-fA-F]{64,}/g, '0x…').slice(0, 200);
@@ -45,9 +63,9 @@ export async function signAgentBatch(
   fmt?: (a: string, v: bigint) => string,
 ): Promise<SignedBatch | RefusedBatch> {
   if (!signerEnabled(i.env)) throw new AgentSignerError('The agent signer is off. The operator enables it with OMEGA_AGENT_SIGNER=1.');
-  if (!AGENT_CHAINS[i.chainId]) throw new AgentWalletError(`Agent wallets run on 4663 and 8453; not chain ${i.chainId}.`);
+  if (!AGENT_CHAINS[i.chainId]) throw new AgentWalletError(`Agent wallets run on ${agentChainList()}; not chain ${i.chainId}.`);
   const account = loadAgentAccount(i.env, i.agent);
-  const p = await prepareExecute(client, { chainId: i.chainId, wallet: i.wallet, agent: account.address, calls: i.calls, factory: i.factory }, fmt);
+  const p = await prepareExecute(client, { chainId: i.chainId, wallet: i.wallet, agent: account.address, calls: i.calls, factory: i.factory, factoryV2: agentWalletFactoryV2For(i.chainId, i.env) }, fmt);
   if (!p.ok) return p;
   const [nonce, block, tip, bal] = await Promise.all([client.getTransactionCount({ address: account.address, blockTag: 'pending' }), client.getBlock(), client.estimateMaxPriorityFeePerGas().catch(() => 0n), client.getBalance({ address: account.address })]);
   let gas = (p.gasEstimate * 125n) / 100n + 20_000n;
@@ -83,17 +101,20 @@ export type SignedState = { state: 'mined'; receipt: TransactionReceipt } | { st
  * same bytes, which can at most execute once).
  */
 export async function resolveSigned(client: PublicClient, r: { hash: Hex; agent: Address; nonce: number }): Promise<SignedState> {
-  const receipt = await client.getTransactionReceipt({ hash: r.hash }).catch((e: unknown) => {
-    if (e instanceof Error && /could not be found|not found/i.test(e.message)) return null;
+  // Only a definite "not found" counts as absent. Any other error (a flaky RPC) is thrown, so the caller retries
+  // later: reading a failed request as "absent" could call a MINED transaction dead and let the run happen twice.
+  const absent = (e: unknown) => {
+    if (e instanceof Error && /could not be found|not found/i.test(`${e.name} ${e.message}`)) return null;
     throw e;
-  });
+  };
+  const receipt = await client.getTransactionReceipt({ hash: r.hash }).catch(absent);
   if (receipt) return { state: 'mined', receipt };
-  const tx = await client.getTransaction({ hash: r.hash }).catch(() => null);
+  const tx = await client.getTransaction({ hash: r.hash }).catch(absent);
   if (tx) return { state: 'pending' };
   const used = await client.getTransactionCount({ address: r.agent, blockTag: 'latest' });
   // The nonce is used, but not by our hash (no receipt above): check once more in case it was mined in between.
   if (used > r.nonce) {
-    const again = await client.getTransactionReceipt({ hash: r.hash }).catch(() => null);
+    const again = await client.getTransactionReceipt({ hash: r.hash }).catch(absent);
     return again ? { state: 'mined', receipt: again } : { state: 'dead' };
   }
   return { state: 'unknown' };

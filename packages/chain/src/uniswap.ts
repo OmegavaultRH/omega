@@ -35,6 +35,40 @@ export const UNISWAP_V3_DEPLOYMENTS: Readonly<Record<number, { factory: `0x${str
     swapRouter02: '0x2626664c2603336e57b271c5c0b26f421741e481',
     weth: '0x4200000000000000000000000000000000000006',
   },
+  /**
+   * Arbitrum One and OP Mainnet: Uniswap's canonical v3 deployment (the same addresses on both, and on Ethereum; Uniswap's
+   * deployment pages). factory() and WETH9() of SwapRouter02, QuoterV2 and the position manager read on each chain
+   * 2026-12-22. Ethereum is left out on purpose: it is a parent chain here (bridges, the 2026-12-18 fee contracts), and
+   * its Omega core is a later, separate phase; it joins this table with that core. SwapRouter02 is the v3 venue of the Omega swap router prepared for each chain
+   * (contracts/deploy/<arbitrum|optimism>.config.json). Reading quotes here does not offer swaps: the
+   * clients check the chain's deployments file first (omegaDeployment).
+   */
+  42161: {
+    factory: '0x1f98431c8ad98523631ae4a59f267346ea31f984',
+    positionManager: '0xc36442b4a4522e871399cd717abdd847ab11fe88',
+    quoterV2: '0x61ffe014ba17989e743c5f6cb21bf9697530b21e',
+    swapRouter02: '0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+    weth: '0x82af49447d8a07e3bd95bd0d56f35241523fbab1',
+  },
+  10: {
+    factory: '0x1f98431c8ad98523631ae4a59f267346ea31f984',
+    positionManager: '0xc36442b4a4522e871399cd717abdd847ab11fe88',
+    quoterV2: '0x61ffe014ba17989e743c5f6cb21bf9697530b21e',
+    swapRouter02: '0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45',
+    weth: '0x4200000000000000000000000000000000000006',
+  },
+  /**
+   * Unichain: Uniswap's own addresses (developers.uniswap.org v3 deployments, Unichain). factory() and WETH9() of
+   * SwapRouter02, QuoterV2 and the position manager read on chain 2026-12-22. SwapRouter02 is the v3 venue of the Omega
+   * swap router prepared for Unichain (contracts/deploy/unichain.config.json).
+   */
+  130: {
+    factory: '0x1f98400000000000000000000000000000000003',
+    positionManager: '0x943e6e07a7e8e791dafc44083e54041d743c46e9',
+    quoterV2: '0x385a5cf5f83e99f7bb2852b6a19c3538b9fa7658',
+    swapRouter02: '0x73855d06de49d0fe4a9c42636ba96c62da12ff9c',
+    weth: '0x4200000000000000000000000000000000000006',
+  },
 };
 
 export const QUOTER_V2_ABI = parseAbi([

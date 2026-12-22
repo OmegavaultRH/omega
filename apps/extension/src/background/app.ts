@@ -2,7 +2,7 @@
  * The background "app": one instance per service-worker lifetime. It holds no state that matters across a
  * restart — everything is read from chrome.storage on each request — so a killed worker resumes exactly where it was.
  */
-import { BASE_CHAIN_ID, baseSelectable } from '../shared/baseNetwork.ts';
+import { remoteJobChains, selectableRemoteChains } from '../shared/baseNetwork.ts';
 import { redact } from '@omega/crypto';
 import { getAddress } from 'viem';
 import type { ExtEnv, MessageSender } from '../platform/ext.ts';
@@ -219,7 +219,7 @@ export class BackgroundApp {
       case 'chain.select': {
         const { chainId } = p as PayloadOf<'chain.select'>;
         // Base only where this build offers it (capability matrix, src/shared/baseNetwork.ts).
-        if (![4663, 46630, ...(baseSelectable(this.env.build.flavour) ? [BASE_CHAIN_ID] : [])].includes(chainId)) throw new MessageError('invalid_payload', 'unsupported chain');
+        if (![4663, 46630, ...selectableRemoteChains(this.env.build.flavour)].includes(chainId)) throw new MessageError('invalid_payload', 'unsupported chain');
         await this.local.update(KEYS.profile, ProfileSchema, (cur) => ({ next: { ...cur, chainId }, result: undefined }));
         return this.snapshot();
       }
@@ -367,7 +367,7 @@ export class BackgroundApp {
         const base = this.env.build.webAppUrl;
         if (!base) throw new MessageError('unavailable', 'wallet signing needs the Omega website address, which this build does not have');
         if (!this.env.build.handoffOrigins.length) throw new MessageError('unavailable', 'this browser cannot receive the result from the Omega website; sign with the Omega wallet');
-        const h = await this.jobs.handoff(jobId);
+        const h = await this.jobs.handoff(jobId, remoteJobChains(this.env.build.flavour));
         // Fragment, not query: never sent to a server. Carries only the job id, a single-use token and our id.
         const url = `${base.replace(/\/$/, '')}/handoff#job=${jobId}&t=${h.token}&ext=${this.env.runtimeId}`;
         return { url, expiresAt: h.expiresAt };

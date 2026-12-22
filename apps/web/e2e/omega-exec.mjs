@@ -29,7 +29,10 @@ import { DEPLOYMENTS_FORMAT, deploymentsTsSource } from '../../../packages/chain
 
 const CONTRACTS = fileURLToPath(new URL('../../../contracts/', import.meta.url));
 const DEPLOY_PLAN_TS = fileURLToPath(new URL('../../../packages/chain/src/deployPlan.ts', import.meta.url));
-const LIVE_RPC = 'https://rpc.mainnet.chain.robinhood.com';
+// The fork's source. The public RPC keeps recent state only: a fork pinned at its start block starts failing with
+// "historical state is not available" once that block ages out (the swap, vault and bridge tests run long after the
+// fork starts). OMEGA_FORK_UPSTREAM (a Robinhood Chain RPC with archive state, never logged) avoids that when set.
+const LIVE_RPC = process.env.OMEGA_FORK_UPSTREAM || 'https://rpc.mainnet.chain.robinhood.com';
 const FOUNDRY = path.join(os.homedir(), '.foundry/bin');
 export const EXEC_DEPLOYER = '0xde91000000000000000000000000000000e2e0a1'; // synthetic, no key
 export const EXEC_USER = '0x000000000000000000000000000000000000e2e7'; // synthetic, no key
@@ -275,8 +278,11 @@ async function startLive({ url, port, proc, forkBlock, log, warm, preload }) {
   const contracts = {};
   for (const [k, v] of Object.entries(dep.contracts)) if (typeof v === 'string' && !ZERO.test(v)) contracts[k] = v.toLowerCase();
   // Add-on vault factory (contracts/deployments/4663/vaultfactory.json): the factory the web app creates new vaults with.
-  const addon = path.join(path.dirname(LIVE_DEPLOYMENTS), 'vaultfactory.json');
-  if (existsSync(addon)) for (const [k, v] of Object.entries(JSON.parse(readFileSync(addon, 'utf8')).contracts ?? {})) if (typeof v === 'string' && !ZERO.test(v)) contracts[k] = v.toLowerCase();
+  // Swap router add-on (swaprouter.json): the Omega swap contract the web app sends swaps to, and its fee sink.
+  for (const f of ['vaultfactory.json', 'swaprouter.json']) {
+    const addon = path.join(path.dirname(LIVE_DEPLOYMENTS), f);
+    if (existsSync(addon)) for (const [k, v] of Object.entries(JSON.parse(readFileSync(addon, 'utf8')).contracts ?? {})) if (typeof v === 'string' && !ZERO.test(v)) contracts[k] = v.toLowerCase();
+  }
   for (const [k, a] of Object.entries(contracts)) {
     const code = await rpc(url, 'eth_getCode', [a, 'latest']);
     if (!code || code === '0x') throw new Error(`live ${k} ${a} has no code on the fork`);

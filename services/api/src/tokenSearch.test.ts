@@ -214,6 +214,21 @@ describe('TokenDirectory builder (fake RPC)', () => {
     expect(dir.search('capped', 10).items.map((i) => i.symbol)).toEqual(['C9', 'C8', 'C7', 'C6']);
   });
 
+  it('a full directory still takes later launches, dropping its oldest tokens', async () => {
+    const rpc = new FakeRpc();
+    for (let i = 0; i < 6; i++) rpc.launch(F2, TOPIC_TOKEN_LAUNCHED_V2, A(0x700 + i), 10n + BigInt(i), 0, { symbol: `F${i}`, name: 'Full', decimals: 18 });
+    const dir = new TokenDirectory({ chainId: 4663, rpc: rpc.rpc, launchSources: SOURCES, maxEntries: 4, backoffMs: 1, confirmations: 0n });
+    await dir.refresh();
+    expect(dir.search('full', 10).items.map((i) => i.symbol)).toEqual(['F5', 'F4', 'F3', 'F2']);
+    // Two launches after the directory filled up: they must be searchable (the oldest two make room).
+    rpc.head = 2_000n;
+    rpc.launch(F2, TOPIC_TOKEN_LAUNCHED_V2, A(0x710), 1_500n, 0, { symbol: 'NEWA', name: 'Full', decimals: 18 });
+    rpc.launch(F2, TOPIC_TOKEN_LAUNCHED_V2, A(0x711), 1_501n, 0, { symbol: 'NEWB', name: 'Full', decimals: 18 });
+    await dir.refresh();
+    expect(dir.size).toBe(4);
+    expect(dir.search('full', 10).items.map((i) => i.symbol)).toEqual(['NEWB', 'NEWA', 'F5', 'F4']);
+  });
+
   it('a failed pass keeps its progress and the next pass resumes', async () => {
     const rpc = new FakeRpc();
     rpc.launch(F2, TOPIC_TOKEN_LAUNCHED_V2, A(0x600), 50n, 0, { symbol: 'R', name: 'Resume', decimals: 18 });

@@ -145,7 +145,7 @@ export const InternalRequests = {
   'recovery.recordVerified': z.object({ result: z.enum(['match', 'mismatch']) }).strict(),
   'jobs.list': z.object({}).strict(),
   'jobs.create': z
-    .object({ kind: z.enum(['swap', 'approve', 'revoke', 'transfer', 'bridge', 'bridge_claim', 'bridge_redeem', 'hoodlock_lock', 'hoodlock_extend', 'hoodlock_withdraw', 'vault_deposit', 'vault_withdraw', 'vault_action', 'privacy_deposit', 'privacy_withdraw']), idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/), material: MaterialInput, tx: TxPayload, quote: z.object({ quoteId: z.string().max(300), expiresAt: z.number().int(), providerId: z.string().max(64).optional() }).strict().optional(), summary: z.string().max(200), display: z.record(z.string().max(40), z.string().max(400)).refine((r) => Object.keys(r).length <= 24, 'too many display fields').optional() })
+    .object({ kind: z.enum(['swap', 'approve', 'revoke', 'transfer', 'bridge', 'bridge_claim', 'bridge_redeem', 'hoodlock_lock', 'hoodlock_extend', 'hoodlock_withdraw', 'vault_deposit', 'vault_withdraw', 'vault_action', 'privacy_deposit', 'privacy_withdraw', 'agent_wallet']), idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/), material: MaterialInput, tx: TxPayload, quote: z.object({ quoteId: z.string().max(300), expiresAt: z.number().int(), providerId: z.string().max(64).optional() }).strict().optional(), summary: z.string().max(200), display: z.record(z.string().max(40), z.string().max(400)).refine((r) => Object.keys(r).length <= 24, 'too many display fields').optional() })
     .strict(),
   'jobs.event': z.object({ jobId: id, event: UiEvent }).strict(),
   'jobs.handoff': z.object({ jobId: id }).strict(),

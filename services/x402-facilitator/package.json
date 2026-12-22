@@ -1,0 +1,19 @@
+{
+  "name": "@omega/x402-facilitator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "@omega/x402-seller": "workspace:*"
+  }
+}

@@ -16,6 +16,16 @@ status: {{status:mcpOnNpm}}
 :::when mcpOnNpm
 > **Status: Live.** `@omegavaultrh/mcp` is published on npm.
 :::
+:::unless release030OnNpm
+> **Version 0.3.0: launching soon.** npm has `@omegavaultrh/mcp` 0.2.0. Requests above the caps of version 2 agent
+> wallets (`omega_agent_wallet_proposals`, `omega_agent_proposal_build`, `omega_agent_proposal_status`,
+> `omega_agent_propose`, `omega_agent_proposal_cancel`), [strategies](#strategies-dca-limit-orders-rebalancing) and
+> [paid requests](#paying-for-apis-per-call-http-402) come with version 0.3.0, which is built and tested in the OMEGA
+> repository but not on npm yet. Until then, run it from the repository: `node packages/mcp/src/bin.ts`.
+:::
+:::when release030OnNpm
+> Version 0.3.0 is on npm: requests above the caps of version 2 agent wallets, strategies and paid requests.
+:::
 
 `@omegavaultrh/mcp` is an [MCP](https://modelcontextprotocol.io) server. It gives an AI agent (any MCP client) Omega's swap routing, Across bridging, checked sends and stealth sends, approval cleanup, HoodLock locks,
 vault reads, token risk checks and transaction checks on Robinhood Chain, as tools it can call.
@@ -68,8 +78,9 @@ use the local server above instead.
 
 What is different from the local server:
 
-- **No signing tools, ever.** The hosted server offers the read and unsigned-build tools only (18 tools). It never
-  offers `omega_agent_key_create` or `omega_agent_execute`, holds no key and never signs: keys stay on the user's
+- **No signing tools, ever.** The hosted server offers the read and unsigned-build tools only (21 tools). It never
+  offers `omega_agent_key_create`, `omega_agent_execute`, `omega_agent_propose` or `omega_agent_proposal_cancel`,
+  holds no key and never signs: keys stay on the user's
   machine. For an agent key, run the local server with `OMEGA_AGENT_SIGNER=1`.
 - **Stateless.** One JSON-RPC message per HTTP request, answered as JSON. No sessions, no server-sent event stream,
   no JSON-RPC batches.
@@ -102,6 +113,11 @@ What is different from the local server:
 | `omega_hoodlock_build` | Unsigned HoodLock lock (with exact approval and the Omega fee), extend or withdraw, with the terms and every pre-flight check |
 | `omega_stealth_send_build` | Unsigned private send to a fresh stealth address (ERC-5564) from a meta-address or a registered account, announced so only the recipient finds it |
 | `omega_vault_read` | An Omega vault's state: factory, balances, devices, recovery delay, pending recovery, withdrawal fee and how withdrawals are signed |
+| `omega_agent_wallet_read` | An agent wallet's owner, agents, caps and what is left now, allowed calls and recipients (both versions) |
+| `omega_agent_wallet_build` | Unsigned owner transactions for an agent wallet: create, caps, agents, pause, recipients, withdraw, privacy notes (version 2), and an owner change in two steps (`transferOwnership`, then `acceptOwnership` from the new owner, such as a Safe or an Omega vault; never to an agent key) |
+| `omega_agent_wallet_proposals` | Open requests an agent made above the caps of a version 2 agent wallet, each call in plain words |
+| `omega_agent_proposal_build` | The owner's unsigned approve or reject of one of those requests, simulated first |
+| `omega_agent_proposal_status` | One request's status (pending, executed, rejected, cancelled, expired) and its calls, by request hash or by the transaction that made it |
 
 ## Safety rules
 
@@ -138,11 +154,14 @@ upgrades, no fee). Details: `docs/agents/agent-wallets.md` in the repository.
   decrease against a per-transaction cap and a per-period cap. Approvals made in a batch must be back to zero when it
   ends. Tokens without a cap cannot be moved by the agent at all.
 - **Tools**: `omega_agent_wallet_read` (caps, what is left, agents), `omega_agent_wallet_build` (unsigned owner
-  transactions). `omega_swap_build`, `omega_bridge_build` and `omega_send_build` take `agentWallet` and refuse a call
+  transactions), `omega_agent_wallet_proposals`, `omega_agent_proposal_status` and `omega_agent_proposal_build`
+  (version 2, below). `omega_swap_build`, `omega_bridge_build` and `omega_send_build` take `agentWallet` and refuse a call
   that would break the caps before anything is signed.
 - **The agent's own key** (opt-in, `OMEGA_AGENT_SIGNER=1`): `omega_agent_key_create` makes a key on the agent's
   machine, encrypted at rest (keystore v3, scrypt, passphrase from `OMEGA_AGENT_PASSPHRASE`), and returns only its
-  address; `omega_agent_execute` signs and sends only `execute` calls to a wallet made by the factory. The key never
+  address; `omega_agent_execute` signs and sends only `execute` calls to a wallet made by the factory, and on a version
+  2 wallet `omega_agent_propose` and `omega_agent_proposal_cancel` send a request above the caps and withdraw it
+  (below). The key never
   appears in any tool output. If the agent's machine is compromised, the loss is bounded by the caps, the key's expiry
   and the owner's pause.
 
@@ -180,6 +199,68 @@ and sends with `omega_agent_execute`. The agent's key also needs a little ETH of
 | --- | --- |
 | Robinhood Chain (4663) | `0xB388A3E05E052eaa1341B77E15a5cE6c83981515` |
 | Base (8453) | `0x9B45cD136775A84525Dc3b8657cdfbFcE62e779f` |
+
+Arbitrum One (42161), OP Mainnet (10), Ethereum (1) and Unichain (130): the same factories are prepared and tested on copies of those
+chains with their real USDC, but not deployed yet. The tools accept these chain ids and answer "not deployed on <name>
+yet" until the factory is live there. RPCs for the MCP server: `OMEGA_ARBITRUM_RPC_URL`, `OMEGA_OPTIMISM_RPC_URL`,
+`OMEGA_ETHEREUM_RPC_URL`, `OMEGA_UNICHAIN_RPC_URL`.
+
+### Version 2 agent wallets
+
+> **Status: Live** on Robinhood Chain and Base since 2026-12-22.
+
+| Network | OmegaAgentWalletFactoryV2 |
+| --- | --- |
+| Robinhood Chain (4663) | `0x396d40bFE294d2be2002d31DC8C7bC285E4480E6` |
+| Base (8453) | `0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14` |
+
+New wallets created on these networks (in the app or with `omega_agent_wallet_build`, action `create`) are version 2.
+Pass `version: 1` to create a version 1 wallet instead. On a network where only the version 1 factory is deployed, new
+wallets are version 1.
+Existing wallets keep working as they are; every tool reads both versions.
+
+- **Rolling limits.** In any stretch of time as long as the period, the agent never moves more than the limit (version
+  1 resets a fixed window, so up to twice the limit could leave around a reset). A spend stops counting about a twelfth
+  of a period after the period ends. `omega_agent_wallet_read` shows what is counted now and when more frees up.
+- **Requests above the limits.** When a swap, bridge or send built with `agentWallet` would go over a cap of a version
+  2 wallet, the build is refused as before and also returns `proposal`: an unsigned `propose` transaction for the agent
+  key that asks the owner to run exactly those calls once (it expires in 24 hours; at most 7 days). Nothing moves until
+  the owner approves.
+- **The agent sends its request.** With the signer on, `omega_agent_propose` takes that transaction (or the refused
+  `execute` itself, with `expiresInHours`) and sends it with the agent key after the same checks as
+  `omega_agent_execute`: a wallet made by the factory, the agent key active, the wallet not paused, every call allowed
+  by the wallet's rules, the expiry within 7 days, and a simulation first. It refuses a batch that fits within the
+  caps (send that with `omega_agent_execute`). It returns the request's hash and the transaction hash to give the
+  owner, and keeps a record of its requests on the agent's machine (`proposals.json` next to the keystore, or
+  `OMEGA_AGENT_PROPOSALS_FILE`). `omega_agent_proposal_status` says whether the owner approved it; approving runs the
+  calls, so there is nothing left to send afterwards. `omega_agent_proposal_cancel` withdraws a request that is still
+  open.
+- **The owner decides.** `omega_agent_wallet_proposals` lists the open requests of a wallet (each call in plain words
+  and what would leave the wallet); `omega_agent_proposal_build` returns the owner's unsigned `approveProposal` or
+  `rejectProposal`, after checking that the request is still open and simulating it from the owner. Approving runs
+  the exact calls once without the caps; every other rule of the wallet still applies. In the app, open requests show
+  on the wallet's card on **Agents** with **Approve** and **Reject**; the Omega extension shows them on Home for the
+  wallets the watched address owns.
+- **More allowed calls.** Direct Across deposits (depositor the wallet, recipient an allowlisted address, no message, no exclusive relayer)
+  and deposits into Omega privacy pools, but only with a one-time note the owner registered.
+- **Privacy notes.** `omega_agent_wallet_build` action `setNotes` registers note precommitments (`notes`, decimal or
+  hex; `allowed: false` takes unused ones back). On **Agents**, the wallet's **Privacy notes** tab makes the notes in
+  the owner's own encrypted notes file (unlock it on the Privacy page first) and registers them in one step: the agent
+  deposits with a note, and only the owner, who holds its secret, can withdraw that money, privately, from the Privacy
+  page. The tab lists the notes made for the wallet with their state read on chain: waiting for the agent, used (on
+  the Privacy page, **Check for money sent to me** adds the deposit to your notes), already in your notes, or no
+  longer registered. **Take back selected** unregisters waiting notes; once the chain shows them gone and never
+  deposited, they are removed from the notes file. A precommitment made elsewhere can also be pasted.
+- **Paying for APIs.** Version 2 wallets pay x402 APIs with the standard signed payment (see "Paying for APIs per
+  call" below), registered on chain and charged against the limits first.
+- **Finding requests.** Requests are read from the wallet's `Proposed` events, searched from the wallet's creation
+  block (and, for open ones, at most 7 days back) in ranges that adapt to what the RPC accepts. Base's public RPC
+  refuses every log search. Then the request is read from the receipt of the transaction that made it: the MCP
+  server uses the agent's own record and takes `txHashes` (`omega_agent_wallet_proposals`) or `txHash`
+  (`omega_agent_proposal_status`, `omega_agent_proposal_build`); on **Agents** the list is marked partial and the
+  owner can look a request up by the transaction hash the agent reports. Where Omega's index covers the network, the
+  app asks it for the request transactions (and the owner's wallets) only when the search is refused, and checks each
+  one on chain. With your own Base RPC (`OMEGA_BASE_RPC_URL` for the MCP server) the search works directly.
 
 ## Agent frameworks (TypeScript)
 
@@ -235,6 +316,10 @@ left out unless you pass `signer: true` and the agent's machine has `OMEGA_AGENT
 
 ## Strategies (DCA, limit orders, rebalancing)
 
+:::unless release030OnNpm
+> **Status: Launching soon.** Strategies come with `@omegavaultrh/mcp` 0.3.0, which is not on npm yet.
+:::
+
 With the agent's own key on (`OMEGA_AGENT_SIGNER=1`), the agent can leave a strategy running in its agent wallet
 (Robinhood Chain or Base). The MCP server runs it while the server process runs; it signs nothing the agent could not
 sign by hand, and every run goes through the same checks as `omega_agent_execute`: the wallet's policy, the caps that
@@ -263,24 +348,82 @@ are left and a simulation, then one `execute` through the Omega swap router.
 
 ## Paying for APIs per call (HTTP 402)
 
+:::unless release030OnNpm
+> **Status: Launching soon.** `omega_pay_request` comes with `@omegavaultrh/mcp` 0.3.0, which is not on npm yet.
+:::
+
 `omega_pay_request` (also only with `OMEGA_AGENT_SIGNER=1`) fetches an https URL for the agent. When the server
 answers **402 Payment Required** with payment requirements in the open x402 format (version 1 in the body, version 2
-in the `PAYMENT-REQUIRED` header) asking for **USDC on Base**, the tool pays from the agent wallet and asks again with
-the proof (`X-PAYMENT` or `PAYMENT-SIGNATURE`), then returns the response.
+in the `PAYMENT-REQUIRED` header) asking for **USDC on Base** or **USDG on Robinhood Chain** (scheme `exact`), the tool
+pays from the agent wallet and asks again with the payment (`X-PAYMENT` or `PAYMENT-SIGNATURE`), then returns the
+response. Pass `chainId` (8453 or 4663) to pay only on one chain; by default it uses whichever the server offers and
+the wallet can pay, the standard signed payment first.
 
+- **Standard signed payment (version 2 wallets).** The agent first registers the exact payment on chain
+  (`authorizePayment`: token, payee, amount, validity, nonce). The wallet charges it against its caps right away, like
+  a transfer, and only accepts allowlisted payees. The agent then signs the payment with its key and sends the standard
+  EIP-3009 authorization. The wallet confirms that signature (ERC-1271) only for payments it registered, so any x402
+  server or facilitator can settle it with the token's own `transferWithAuthorization`, and nobody can change the payee
+  or the amount. A registered payment is valid for at most an hour (and only until the current limit bucket ends);
+  the owner or the agent can cancel it with `cancelPayment`, and pausing the wallet or revoking the agent stops it too.
+- **Direct transfer (fallback).** A version 1 wallet, or a server that asks for transfer method `direct-transfer`, is
+  paid with an on-chain transfer, and the transaction hash goes back as the proof. Only servers that check a transfer by
+  its hash accept it (the Omega facilitator below does).
 - **Only payees the owner allowlisted.** The payee must be on the wallet's recipient list; the agent cannot add it.
 - **Two limits.** Never more than the `maxAmount` the agent passes for this call, and never more than the wallet's
-  USDC caps allow (checked before signing and again by the contract).
-- **Never paid twice.** A payment the server did not accept is reused for the same request within an hour.
+  caps allow (checked before signing and again by the contract).
+- **Never paid twice.** A payment or registered authorization the server did not accept is reused for the same
+  request (a direct transfer within an hour, a signed payment while it is still valid).
+- **Gas.** The agent key pays the gas of the registration or the transfer (about 150,000 to 160,000 gas), on the chain
+  of the payment, so it needs a little ETH there.
 - **Guarded fetching.** https only; private, loopback, link-local and other special addresses are refused, also when a
   name resolves to one; redirects only within the same site; responses are limited in size (256 KiB by default,
   1 MiB at most) and time (15 s by default, 30 s at most).
-- **Limitation.** x402's standard payment is an off-chain signature (EIP-3009 or Permit2) by the payer. An agent
-  wallet is a contract that cannot make such signatures, so the tool pays with a direct on-chain USDC transfer and
-  sends the transaction hash as the proof (transfer method `direct-transfer`). It works with APIs that verify a USDC
-  transfer on Base by its hash; an API that accepts only signed authorizations answers 402 again, and the tool says
-  so.
 
+### Selling an API per call (seller middleware and the Omega facilitator)
+
+:::unless release030OnNpm
+> **Status: Launching soon.** `@omegavaultrh/x402-seller` is built and tested in the OMEGA repository
+> (`packages/x402-seller`) but is not on npm yet; it comes with version 0.3.0.
+:::
+:::when release030OnNpm
+> **Status: Live.** `@omegavaultrh/x402-seller` is published on npm.
+:::
+
+To charge for your own API, put the `@omegavaultrh/x402-seller` middleware in front of it. It
+answers 402 with your price in USDC on Base and/or USDG on Robinhood Chain, checks the payment with a facilitator
+before your handler runs, settles it after your handler succeeds, and adds the `PAYMENT-RESPONSE` header. If the
+settlement fails, the paid response is not sent.
+
+```sh
+npm install @omegavaultrh/x402-seller
+```
+
+```ts
+import { paywallFetch, acceptOmegaStablecoins } from '@omegavaultrh/x402-seller';
+
+export default paywallFetch(
+  { accepts: acceptOmegaStablecoins({ payTo: '0xYourAddress', price: '0.01' }) },
+  async (req, payment) => Response.json({ data: 42, paidBy: payment.payer }),
+);
+```
+
+`paywallNode` does the same for a plain Node `(req, res)` server. `usdcOnBase`, `usdgOnRobinhood` and `directTransfer`
+build single options; `usdcOnArbitrum`, `usdcOnOptimism` and `usdcOnUnichain` build USDC options on Arbitrum One, OP Mainnet and Unichain, for a
+facilitator that serves those chains (the Omega facilitator does when its operator turns them on).
+
+Public facilitators do not serve Robinhood Chain, so Omega runs its own (`services/x402-facilitator`). It has the
+standard `POST /verify`, `POST /settle` and `GET /supported` endpoints for Base (8453) and Robinhood Chain (4663):
+
+- **Signed payments.** It checks the signature (a plain key, or ERC-1271 for contract wallets such as agent wallets),
+  the payee, the exact amount, the time window, that the authorization was not used, and the balance. It then
+  simulates the transfer and settles it with the token's `transferWithAuthorization`. A settlement only counts if the
+  token's `Transfer` event shows up: USDG does not fail on a reused authorization, it just moves nothing.
+- **Direct transfers.** It checks the transfer by its transaction hash and accepts each hash once (recorded on disk).
+- **Settlement account.** The service pays the settlement gas from an account whose key the operator provides. It
+  starts without that key only in verify-only mode, where direct transfers still settle.
+
+## Fees
 ## Fees
 
 Every swap through the Omega swap contract pays the Omega fee shown in the quote: 0.30%, or 0.10% between
@@ -305,3 +448,24 @@ decisions, x402 parsing, refusals and address guards). On a local copy of Base, 
 live Omega agent wallet factory ran two DCA runs (0.001 ETH to USDC each) through the live Omega swap router (about
 310,000 to 345,000 gas per run) and then paid 0.01 USDC to a test API that answered 402, which checked the transfer
 on chain and answered (about 104,000 gas).
+
+The whole x402 path is tested end to end on local copies of Base and Robinhood Chain
+(`packages/mcp/src/x402.fork.test.ts`). The test deploys the version 2 factory, and a version 2 agent wallet holding
+the chain's live stablecoin (USDC on Base, USDG on Robinhood Chain) pays a paywalled test API through the seller
+middleware and the Omega facilitator:
+
+- the signed payment is registered (about 155,000 gas on Base, 150,000 on Robinhood Chain), verified, and settled by
+  the facilitator with the token's own `transferWithAuthorization` (117,100 and 122,914 gas); the API answers, and the
+  same signed payment sent again is refused;
+- a direct transfer (119,556 and 122,527 gas) is accepted once by its hash, and its proof is refused the second time;
+- a price above the wallet's per-payment limit is refused before anything is signed.
+
+A longer suite runs the whole agent stack on local copies of Base and Robinhood Chain as a demanding user and as an
+agent that tries to get around its limits (`packages/mcp/src/agentStress.fork.test.ts`, opt-in with `OMEGA_FORK=1`).
+After every step it checks the wallet's balances and both limits to the unit against its own model of the rolling
+window: spends up to the limit, a burst of parallel sends (exactly the limit leaves), DCA, limit and rebalance
+strategies over simulated days, paid requests (including the facilitator going down: the request is paid once),
+requests above the limits approved, rejected, expired and withdrawn, privacy pool deposits with owner notes, Across
+deposits, payees and approvals the owner never allowed, token names written as instructions to the model, stuck and
+dropped transactions, a flaky RPC, key rotation, pause and a change of owner to a contract. Every attempt to get
+around a limit was refused before anything was signed, and the same call forced on chain reverted.

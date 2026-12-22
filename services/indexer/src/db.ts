@@ -155,6 +155,19 @@ export const MIGRATIONS: readonly Migration[] = [
         WHERE contract = 'FeeCollector';
     `,
   },
+  {
+    version: 5,
+    name: 'agent_wallet_indexes',
+    sql: `
+      -- Agent wallet read paths (services/api/src/data.ts agentWallets*). Correct without them, only slower.
+      -- /v1/agent-wallets/:chain/owner/:owner: WalletCreated of the agent wallet factories by owner.
+      CREATE INDEX events_agent_wallets_by_owner ON events (chain_id, json_extract(args, '$.owner'), block_number, log_index)
+        WHERE name = 'WalletCreated';
+      -- /v1/agent-wallets/:chain/:wallet/proposals | notes: one v2 wallet's events in (block, log) order.
+      CREATE INDEX events_agent_wallet_by_address ON events (chain_id, address, block_number, log_index)
+        WHERE contract = 'OmegaAgentWalletV2';
+    `,
+  },
 ];
 
 export interface OpenDbOptions {

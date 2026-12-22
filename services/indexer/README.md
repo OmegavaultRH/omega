@@ -19,7 +19,16 @@ Deterministic, idempotent, reorg-aware ingestion of contract logs into SQLite (`
 | Storage | migrations in `src/db.ts`; tables `sources, checkpoints, blocks, events, reorgs, job_runs` (+ settlement tables) |
 
 ABIs: HoodLock from `@omega/chain`; economics events from `contracts/out` via `node scripts/gen-abi.mjs`
-(generated `src/abi/economics.ts`, with source hashes).
+(generated `src/abi/economics.ts`, with source hashes); agent wallet events in `src/abi/agents.ts` (hand-written,
+checked against `contracts/src/agents` by `agents.test.ts`).
+
+Agent wallets (`INDEXER_INDEX_AGENT_WALLETS`, default `true`): the agent wallet factories of the deployments file
+(`agentWalletFactory`, `agentWalletFactoryV2`; each from its own deployment block) and, like vaults, every v2 wallet a
+v2 factory created, from its creation block (discovered from `WalletCreated`, backfilled on the next run): `Proposed`,
+`ProposalApproved`, `ProposalRejected`, `ProposalCancelled`, `NoteSet`, `NoteUsed`. Source kind `agents`. Nothing is
+indexed for the v2 wallets until the v2 factory is in the deployments file. Served by `/v1/agent-wallets/*`
+(services/api). Uses the instance's own `INDEXER_RPC_URL`; on Base that has to be a provider that answers
+`eth_getLogs` (the public `mainnet.base.org` does not).
 
 ## Commands
 

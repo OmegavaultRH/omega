@@ -147,6 +147,97 @@ abstract contract AgentWalletV2ForkBase is Test {
         used = g - gasleft();
     }
 
+    // ------------------------------------------------------------------------------------------------ x402 (EIP-3009)
+    /// A signed x402 payment from the wallet with the chain's LIVE stablecoin (USDC FiatToken v2.2 on Base, USDG on
+    /// 4663): the agent registers it (charged against the caps), signs the digest, and a facilitator settles it with
+    /// the token's own transferWithAuthorization (bytes signature: ERC-1271). Another payee, another amount and a
+    /// permit for the wallet are refused by the live token; a replay (bytes or v, r, s overload) moves nothing.
+    function test_fork_v2_x402SignedPayment() public onlyFork {
+        address payee = makeAddr("x402-payee");
+        address facilitator = makeAddr("x402-facilitator");
+        uint256 agentKey = uint256(keccak256(abi.encodePacked("agent-v2-agent")));
+        assertEq(vm.addr(agentKey), agent);
+        vm.prank(owner);
+        w.setRecipient(payee, true);
+        _pva = block.timestamp - 1;
+        _pvb = block.timestamp + 5 minutes;
+        _pnonce = keccak256("x402-fork-nonce");
+        vm.prank(agent);
+        uint256 g = gasleft();
+        bytes32 d = w.authorizePayment(n.stable, payee, 1e6, _pva, _pvb, _pnonce);
+        uint256 regGas = g - gasleft();
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(agentKey, d);
+        bytes memory sig = abi.encodePacked(r, s, v);
+        vm.startPrank(facilitator);
+        // wrong payee / amount: the live token computes another digest, the wallet refuses it
+        assertFalse(_twa(facilitator, 1e6, sig), "another payee");
+        assertFalse(_twa(payee, 2e6, sig), "another amount");
+        g = gasleft();
+        assertTrue(_twa(payee, 1e6, sig), "settled through ERC-1271");
+        uint256 settleGas = g - gasleft();
+        // replay: USDC reverts; USDG (Paxos) returns without moving anything (emits AuthorizationAlreadyUsed)
+        _twa(payee, 1e6, sig);
+        n.stable.call(abi.encodeWithSignature(TWA_VRS, address(w), payee, 1e6, _pva, _pvb, _pnonce, v, r, s));
+        assertEq(IERC20F(n.stable).balanceOf(payee), 1e6, "replay moved nothing");
+        assertFalse(_permit(agentKey, facilitator), "permit refused");
+        vm.stopPrank();
+        assertEq(IERC20F(n.stable).balanceOf(payee), 1e6);
+        assertEq(IERC20F(n.stable).balanceOf(address(w)), 99e6);
+        assertEq(IERC20F(n.stable).allowance(address(w), facilitator), 0);
+        (, uint256 inWindow,) = w.remaining(n.stable);
+        assertEq(inWindow, ST_DAY - 1e6, "charged once, at registration");
+        vm.prank(agent);
+        vm.expectRevert(abi.encodeWithSelector(W.OverTxCap.selector, n.stable, ST_TX + 1, ST_TX));
+        w.authorizePayment(n.stable, payee, ST_TX + 1, _pva, _pvb, keccak256("x402-fork-nonce-2"));
+        console2.log("AgentWalletV2Gas fork authorizePayment", regGas);
+        console2.log("AgentWalletV2Gas fork transferWithAuthorization (ERC-1271, live token)", settleGas);
+    }
+
+    uint256 internal _pva;
+    uint256 internal _pvb;
+    bytes32 internal _pnonce;
+
+    function _twa(address to, uint256 amt, bytes memory sig) internal returns (bool ok) {
+        (ok,) = n.stable.call(abi.encodeWithSignature(TWA_BYTES, address(w), to, amt, _pva, _pvb, _pnonce, sig));
+    }
+
+    /// A permit (EIP-2612, bytes signature) for the wallet, signed by its own agent.
+    function _permit(uint256 key, address spender) internal returns (bool ok) {
+        bytes32 ph = keccak256(
+            abi.encode(
+                keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)"),
+                address(w),
+                spender,
+                type(uint256).max,
+                0,
+                _pvb
+            )
+        );
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, keccak256(abi.encodePacked(hex"1901", _domain(n.stable), ph)));
+        (ok,) = n.stable
+            .call(
+                abi.encodeWithSignature(
+                    "permit(address,address,uint256,uint256,bytes)",
+                    address(w),
+                    spender,
+                    type(uint256).max,
+                    _pvb,
+                    abi.encodePacked(r, s, v)
+                )
+            );
+    }
+
+    string internal constant TWA_BYTES =
+        "transferWithAuthorization(address,address,uint256,uint256,uint256,bytes32,bytes)";
+    string internal constant TWA_VRS =
+        "transferWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)";
+
+    function _domain(address token) internal view returns (bytes32 ds) {
+        (bool ok, bytes memory ret) = token.staticcall(abi.encodeWithSignature("DOMAIN_SEPARATOR()"));
+        require(ok && ret.length == 32, "DOMAIN_SEPARATOR");
+        ds = abi.decode(ret, (bytes32));
+    }
+
     /// depositV3 (sel 0x7b939232) or deposit with bytes32 addresses (sel 0xad5425c6): the same word layout.
     function _spokeData(
         bytes4 sel,

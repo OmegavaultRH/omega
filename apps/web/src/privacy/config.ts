@@ -6,6 +6,7 @@
  *  - Base: VITE_PRIVACY_RELAYER_URL_8453 (no default: unset = no Base relayer, and production builds then do not offer
  *    Base privacy pools, see @omega/domain networks.ts liveWhen) and VITE_PRIVACY_ASP_URL_8453 (default: the relayer).
  *    The production CSP allows https://relay-base.omegavault.tech (csp.config.ts DEFAULT_BASE_PRIVACY_RELAYER_ORIGIN).
+ *  - Arbitrum One, OP Mainnet, Unichain, Ethereum: VITE_PRIVACY_RELAYER_URL_<chainId> / VITE_PRIVACY_ASP_URL_<chainId> (no default).
  * The local devnet's addresses come from /devnet.json.
  */
 import { DEFAULT_PRIVACY_RELAYER_URL, loadLivePrivacy as loadShared, serviceUrl as serviceUrlShared, type LivePrivacy } from '@omega/privacy';
@@ -27,9 +28,30 @@ export const PRIVACY_ASP_URL = serviceUrl(env.VITE_PRIVACY_ASP_URL, PRIVACY_RELA
 export const BASE_PRIVACY_RELAYER_URL = serviceUrl(env.VITE_PRIVACY_RELAYER_URL_8453, null);
 export const BASE_PRIVACY_ASP_URL = serviceUrl(env.VITE_PRIVACY_ASP_URL_8453, BASE_PRIVACY_RELAYER_URL);
 
+/**
+ * The next networks (Arbitrum One 42161, OP Mainnet 10, Ethereum 1): each its own relayer + ASP instance, no default.
+ * VITE_PRIVACY_RELAYER_URL_<chainId> and VITE_PRIVACY_ASP_URL_<chainId> (default: the relayer). Unset = none, and
+ * production builds then do not offer that network's privacy pools (@omega/domain liveWhen privacy_relayer_<chainId>).
+ * Written out one by one so the build replaces each variable.
+ */
+const NEXT_RELAYERS: Readonly<Record<number, { relayerUrl: string | null; aspUrl: string | null }>> = (() => {
+  const pair = (relayer: string | undefined, asp: string | undefined) => {
+    const relayerUrl = serviceUrl(relayer, null);
+    return { relayerUrl, aspUrl: serviceUrl(asp, relayerUrl) };
+  };
+  return {
+    42161: pair(env.VITE_PRIVACY_RELAYER_URL_42161, env.VITE_PRIVACY_ASP_URL_42161),
+    10: pair(env.VITE_PRIVACY_RELAYER_URL_10, env.VITE_PRIVACY_ASP_URL_10),
+    130: pair(env.VITE_PRIVACY_RELAYER_URL_130, env.VITE_PRIVACY_ASP_URL_130),
+    1: pair(env.VITE_PRIVACY_RELAYER_URL_1, env.VITE_PRIVACY_ASP_URL_1),
+  };
+})();
+
 /** The relayer and ASP serving `chainId`'s pools (never another chain's instance). */
 export function privacyServices(chainId: number): { relayerUrl: string | null; aspUrl: string | null } {
   if (chainId === 8453) return { relayerUrl: BASE_PRIVACY_RELAYER_URL, aspUrl: BASE_PRIVACY_ASP_URL };
+  const next = NEXT_RELAYERS[chainId];
+  if (next) return next;
   return { relayerUrl: PRIVACY_RELAYER_URL, aspUrl: PRIVACY_ASP_URL };
 }
 

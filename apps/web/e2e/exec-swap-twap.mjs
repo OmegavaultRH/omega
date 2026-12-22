@@ -236,25 +236,22 @@ export const twapExecTests = {
     expect(pct >= 2, `deviation shown ${pct}%`);
     const row2 = t2.match(/Average price \(30 min\)\s*(Moved: [^·]*?average)/)?.[1] ?? '';
     expect(/^Moved: [\d.]+% worse for you/.test(row2), `row: "${row2}"`);
-    const btn = page.getByRole('button', { name: 'Review swap' });
+    // One-click swap (no review screen): the Swap button stays off until "Continue anyway" is ticked. It is not
+    // pressed here, so nothing goes to the wallet.
+    const btn = page.getByTestId('swap-review-btn');
     await btn.waitFor({ timeout: 30_000 });
-    expect(await btn.isDisabled(), 'Review swap is disabled until the warning is confirmed');
+    expect(await btn.isDisabled(), 'Swap is disabled until the warning is confirmed');
     const why = await page.getByTestId('twap-gate-reason').innerText();
     expect(/Continue anyway/.test(why), `gate reason: ${why}`);
     await page.getByTestId('twap-ack').check();
-    await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Review swap') && !b.disabled), null, { timeout: 30_000 });
-    await btn.click();
-    const reviewNote = page.getByTestId('twap-review-note');
-    await reviewNote.waitFor({ timeout: 30_000 });
-    const rv = (await reviewNote.innerText()).replace(/\s+/g, ' ');
-    expect(/worse for you than its 30-minute average/.test(rv), `review repeats the warning: ${rv}`);
+    await page.waitForFunction(() => { const b = document.querySelector('[data-testid="swap-review-btn"]'); return !!b && !b.disabled; }, null, { timeout: 30_000 });
     const sent = await page.evaluate(() => window.__sentTx ?? []);
     expect(sent.length === 0, 'nothing was sent by the app');
     expect(errors.length === 0, `page errors: ${errors}`);
     env.results.push({
       name: 'exec_swap_price_pushed:detail',
       ok: true,
-      note: `v3 WETH/USDG pools (fee: ticks before → after push, 30-min mean, observations): ${ps.map((p) => `${p.fee}: ${before[p.fee].tick} → ${after[p.fee].tick}, mean ${after[p.fee].mean}, card ${before[p.fee].card}`).join('; ')}; v4 ETH/WETH–USDG pools pushed: ${v4s.filter((v) => v.sqrt > target).length}/${v4s.length}. Before: "${row1}", no warning. After: "${row2}"; warning "${noteText.slice(0, 160)}…"; Review gated until Continue anyway; review repeats it; nothing sent`,
+      note: `v3 WETH/USDG pools (fee: ticks before → after push, 30-min mean, observations): ${ps.map((p) => `${p.fee}: ${before[p.fee].tick} → ${after[p.fee].tick}, mean ${after[p.fee].mean}, card ${before[p.fee].card}`).join('; ')}; v4 ETH/WETH–USDG pools pushed: ${v4s.filter((v) => v.sqrt > target).length}/${v4s.length}. Before: "${row1}", no warning. After: "${row2}"; warning "${noteText.slice(0, 160)}…"; Swap gated until Continue anyway; nothing sent`,
     });
     if (!env.noShots) await env.tallShot(page, `${env.shots}/state-swap-price-pushed-1440.png`);
     await c.close();

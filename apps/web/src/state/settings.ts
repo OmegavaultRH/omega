@@ -60,7 +60,7 @@ export const SettingsSchema = z.object({
   demoDataset: z.boolean().default(false),
   revealAddresses: z.boolean().default(false),
   /** Wallet network view (flows/multichain.ts). Robinhood Chain by default; other networks are read only when chosen. */
-  networkView: z.enum(['robinhood', 'base', 'arbitrum', 'optimism', 'ethereum', 'all']).default('robinhood'),
+  networkView: z.enum(['robinhood', 'base', 'arbitrum', 'optimism', 'unichain', 'ethereum', 'all']).default('robinhood'),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

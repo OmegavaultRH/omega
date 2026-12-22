@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { dataVersion, schemaVersion, type Db } from '@omega/indexer';
 import { codeVersion } from '@omega/settlement';
 import * as D from './data.ts';
+import * as AW from './agentWallets.ts';
 import { HttpError, RateLimiter, Router, jsonBody, newRequestId, parseParams, parseQuery, toCsv, type Ctx, type Reply } from './http.ts';
 import { openApiDocument } from './openapi.ts';
 import { TokenLogoBusyError, type TokenLogoService } from './tokenLogo.ts';
@@ -399,6 +400,36 @@ export function buildRouter(db: Db, cfg: ApiConfig): Router {
       searchMemo.set(key, hit);
     }
     return { body: { chainId: q.chain, query: q.q, items: hit.res.items.slice(0, q.limit), index: hit.res.index }, cache: 30 };
+  });
+
+  // Agent wallets (src/agentWallets.ts): pointers to on-chain events for clients whose RPC refuses log searches. Items
+  // carry the transaction hash; clients verify each one by its receipt. Wallet-specific: no-store, path never logged.
+  const agentQ = z.object({ limit: limitQ, cursor: cursorQ }).strict();
+  const agentReply = (chain: number, body: unknown): Reply => {
+    const f = D.freshness(db, chain);
+    return { body, cache: 'no-store', headers: f.indexedTo ? { 'x-data-freshness': `indexedTo=${f.indexedTo}; finalized=${f.finalizedBlock ?? 'unknown'}; ageSeconds=${f.ageSeconds ?? 'unknown'}` } : {} };
+  };
+  const notIndexedWallet = (chain: number) => new HttpError(404, 'not_found', `not an indexed v2 agent wallet on chain ${chain} (v1 wallet, unknown wallet, or created after the last indexer run)`, { reason: 'not_indexed' });
+  r.get('/v1/agent-wallets/:chain/owner/:owner', (ctx) => {
+    const p = parseParams(z.object({ chain: chainOnly, owner: ADDRESS }).strict(), ctx.params);
+    const q = parseQuery(agentQ, ctx.url);
+    const res = AW.agentWalletsOf(db, p.chain, p.owner, q.limit, after(q.cursor));
+    if (!res) throw new HttpError(404, 'not_found', `agent wallets are not indexed on chain ${p.chain}`, { reason: 'not_indexed' });
+    return agentReply(p.chain, res);
+  });
+  r.get('/v1/agent-wallets/:chain/:wallet/proposals', (ctx) => {
+    const p = parseParams(z.object({ chain: chainOnly, wallet: ADDRESS }).strict(), ctx.params);
+    const q = parseQuery(agentQ, ctx.url);
+    const res = AW.agentWalletProposals(db, p.chain, p.wallet, q.limit, after(q.cursor));
+    if (!res) throw notIndexedWallet(p.chain);
+    return agentReply(p.chain, res);
+  });
+  r.get('/v1/agent-wallets/:chain/:wallet/notes', (ctx) => {
+    const p = parseParams(z.object({ chain: chainOnly, wallet: ADDRESS }).strict(), ctx.params);
+    const q = parseQuery(agentQ, ctx.url);
+    const res = AW.agentWalletNotes(db, p.chain, p.wallet, q.limit, after(q.cursor));
+    if (!res) throw notIndexedWallet(p.chain);
+    return agentReply(p.chain, res);
   });
 
   r.get('/v1/openapi.json', () => ({ body: openApiDocument(cfg), cache: 300 }));

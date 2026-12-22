@@ -12,6 +12,7 @@ import { Onboarding } from './screens/Onboarding.tsx';
 import { openSideView, SIDE_VIEW_LABEL } from './lib/compat.ts';
 import { blockedOnChain } from './lib/networks.ts';
 import { NotOnNetwork } from './NotOnNetwork.tsx';
+import { lockNotes, notesIdleLock } from './privacy/notesLock.ts';
 
 // Home and onboarding load with the popup; every other screen is a separate chunk fetched on first visit (and
 // prefetched when the browser is idle) so the popup's cold start only parses what the first screen needs.
@@ -127,6 +128,7 @@ function useTheme() {
 }
 
 export async function lockAll() {
+  lockNotes();
   await Promise.allSettled([send('vault.lock'), send('wallet.lock' as never)]);
 }
 
@@ -247,6 +249,26 @@ function Shell({ surface }: { surface: Surface }) {
       document.removeEventListener('keydown', t);
     };
   }, [anyUnlocked]);
+
+  // Privacy notes lock with the wallet (auto-lock, Lock now from another page) and after the same idle time.
+  const wasUnlocked = useRef(anyUnlocked);
+  useEffect(() => {
+    if (wasUnlocked.current && !anyUnlocked) lockNotes();
+    wasUnlocked.current = anyUnlocked;
+  }, [anyUnlocked]);
+  const idleMinutes = snap?.settings.idleLockMinutes ?? 5;
+  useEffect(() => {
+    const idle = notesIdleLock(idleMinutes * 60_000);
+    const t = () => idle.touch();
+    document.addEventListener('pointerdown', t);
+    document.addEventListener('keydown', t);
+    const iv = setInterval(() => idle.check(), 15_000);
+    return () => {
+      clearInterval(iv);
+      document.removeEventListener('pointerdown', t);
+      document.removeEventListener('keydown', t);
+    };
+  }, [idleMinutes]);
 
   const nav: Nav = useMemo(() => ({ route, go, back, full, surface, canBack: stack.length > 1 && !(surface === 'dashboard' && stack.length > 1 && TAB_IDS.has(route.name)) }), [route, go, back, full, surface, stack.length]);
 

@@ -4,7 +4,7 @@
  * deployments file, proofs made in this browser with the pinned proving keys, the relayer when it is reachable and
  * self-relay (with a warning) otherwise. Until the add-on and the keys exist, the honest "not deployed" state shows.
  */
-import { PRIVACY_ADDON_LIVE } from '@omega/domain';
+import { NEXT_NETWORKS, PRIVACY_ADDON_LIVE, networkByChainId } from '@omega/domain';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { encodeFunctionData, formatUnits, getAddress, isAddress, parseAbi, parseUnits, type Address, type Hex } from 'viem';
 import { AmountInput, Button, Field, QR, Row, RuledList, Stamp, Tabs, type AmountParse } from '@omega/design';
@@ -63,10 +63,10 @@ export function usePrivacyNet(chainId: number): ShieldedNetwork | null {
 }
 
 /** Chain label for reviews. */
-export const chainLabelOf = (net: ShieldedNetwork) => (net.live ? (net.chainId === 4663 ? 'Robinhood Chain (4663)' : net.chainId === 8453 ? 'Base (8453)' : `Chain ${net.chainId}`) : `Local devnet ${net.chainId}`);
+export const chainLabelOf = (net: ShieldedNetwork) => (net.live ? (net.chainId === 4663 ? 'Robinhood Chain (4663)' : net.chainId === 8453 ? 'Base (8453)' : networkByChainId(net.chainId) ? `${networkByChainId(net.chainId)!.name} (${net.chainId})` : `Chain ${net.chainId}`) : `Local devnet ${net.chainId}`);
 
 /** The network's pools belong to the chosen environment: its own chain, or Base (a mainnet network) in the Mainnet environment. */
-export const netInEnvironment = (net: ShieldedNetwork, v: { chainId: number; env: string }) => net.chainId === v.chainId || (net.chainId === 8453 && v.env === 'mainnet');
+export const netInEnvironment = (net: ShieldedNetwork, v: { chainId: number; env: string }) => net.chainId === v.chainId || ((net.chainId === 8453 || NEXT_NETWORKS.some((n) => n.chainId === net.chainId)) && v.env === 'mainnet');
 
 export const fmt = (v: bigint | string, p: Pick<PoolInfo, 'decimals' | 'symbol'>) => `${formatUnits(BigInt(v), p.decimals)} ${p.symbol}`;
 const errText = (e: unknown) => (e instanceof ServiceError ? `${e.service}: ${RELAYER_ERROR_TEXT[e.code] ?? e.message}` : ((e as Error).message ?? String(e)).slice(0, 300));
@@ -1138,6 +1138,15 @@ function BridgeTab({ net, c }: { net: ShieldedNetwork; c: VaultContents }) {
       Sends your private money to an Ethereum address through the official bridge, without your account showing up on Robinhood Chain. The Ethereum address and the amount are public. You can collect it after the safety period (about {days} days); track it on the <Link to="/bridge">Bridge page</Link>.
     </p>
   );
+  // Off Robinhood Chain (and the local devnet) private bridge-out is not offered in the app: Base and OP Mainnet have no
+  // Arbitrum bridge, and on Arbitrum One it would leave for Ethereum through Arbitrum's own bridge, not wired here.
+  const offChain = net.chainId !== 4663 && net.chainId !== 31337 && net.chainId !== 46630;
+  if (net.deployed && offChain && net.chainId !== 8453)
+    return (
+      <div className="w-stack">
+        <Note k={`Not on ${networkByChainId(net.chainId)?.name ?? `chain ${net.chainId}`}`}>Private bridge-out works from Robinhood Chain only. Withdraw to a fresh address and use the Bridge page instead.</Note>
+      </div>
+    );
   if (!net.deployed || !net.adapters.bridge)
     return (
       <div className="w-stack">

@@ -17,6 +17,7 @@ import {
   toUniversalQuoteStruct,
   UNISWAP_V3_DEPLOYMENTS,
   type AnyTokenRoute,
+  remoteFeatureDeployed,
 } from '@omega/chain';
 import { verifyUniversalSwapCall, type UniversalSwapVerification } from './universalSwapVerify.ts';
 
@@ -43,8 +44,24 @@ export const OMEGA_PINNED_VENUES_8453: readonly Address[] = [
   '0x8909dc15e40173ff4699343b6eb8132c65e18ec6', // Uniswap v2 factory (Base)
 ];
 
+/**
+ * The next networks: each swap router's constructor venues (contracts/deploy/<chain>.config.json swapRouter.venues:
+ * Uniswap v3 SwapRouter02, v4 PoolManager, v2 factory; codehashes read on chain 2026-12-21). No Pons. Pinned only once
+ * that network's swap router is in its deployments file: before that, nothing routes there.
+ */
+export const OMEGA_PINNED_VENUES_NEXT: Readonly<Record<number, readonly Address[]>> = {
+  42161: ['0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45', '0x360e68faccca8ca495c1b759fd9eee466db9fb32', '0xf1d7cc64fb4452f05c498126312ebe29f30fbcf9'],
+  10: ['0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45', '0x9a13f98cb987694c9f086b1f5eb990eea8264ec3', '0x0c3c1c532f1e39edf36be9fe0be1410313e074bf'],
+  130: ['0x73855d06de49d0fe4a9c42636ba96c62da12ff9c', '0x1f98400000000000000000000000000000000004', '0x1f98400000000000000000000000000000000002'],
+  1: ['0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45', '0x000000000004444c5dc75cb358380d2e3de08a90', '0x5c69bee701ef814a2b6a3edd4b1652cb9cc5aa6f'],
+};
+
+/** The same table under the name the MCP and agent code use. */
+export const OMEGA_PINNED_VENUES_REMOTE = OMEGA_PINNED_VENUES_NEXT;
+
 export function omegaPinnedVenues(chainId: number): Address[] {
   if (chainId === 8453) return [...OMEGA_PINNED_VENUES_8453];
+  if (OMEGA_PINNED_VENUES_NEXT[chainId]) return remoteFeatureDeployed(chainId, 'swap') ? [...OMEGA_PINNED_VENUES_NEXT[chainId]!] : [];
   if (chainId !== 4663) return [];
   const pons = [omegaDeployment(chainId, 'ponsV2Venue'), omegaDeployment(chainId, 'swapRouterPonsV2Venue')].filter((x): x is Address => !!x).map((x) => x.toLowerCase() as Address);
   return [...new Set([...OMEGA_PINNED_VENUES_4663, ...pons])];

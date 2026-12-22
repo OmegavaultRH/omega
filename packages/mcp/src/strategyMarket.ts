@@ -1,14 +1,15 @@
 /**
- * Prices and swaps for agent strategies, on Robinhood Chain (4663) and Base (8453), through the Omega swap router of
+ * Prices and swaps for agent strategies, on Robinhood Chain (4663) and Base (8453), and on Arbitrum One (42161), OP
+ * Mainnet (10) and Ethereum (1) once Omega's swap router is in their deployments file, through the Omega swap router of
  * the chain. Built for the agent WALLET (it pays and receives: the router rule pins the recipient to the wallet), as
  * the inner calls of one `execute`: an exact approval when the input is a token (the wallet requires it to be used up
  * in the same batch), then the swap.
  *
- * Strategies trade only pinned tokens: ETH, WETH and the chain's dollar (USDC on Base, USDG on 4663), plus $OMEGA on
+ * Strategies trade only pinned tokens: ETH, WETH and the chain's dollar (Circle's USDC on the remote chains, USDG on 4663), plus $OMEGA on
  * 4663. No other token can be named, so no token risk check is needed and no look-alike can slip in.
  */
 import { encodeFunctionData, erc20Abi, getAddress, type Address } from 'viem';
-import { NoRouteError, quoteAnyTokenRoute, readUniversalFeeBps, universalAdapterFor, UNISWAP_V3_DEPLOYMENTS, USDC_8453, USDG_4663, type AnyTokenRoute, type ReadClient } from '@omega/chain';
+import { NoRouteError, quoteAnyTokenRoute, readUniversalFeeBps, remoteChain, REMOTE_CHAINS, universalAdapterFor, UNISWAP_V3_DEPLOYMENTS, USDC_8453, USDG_4663, type AnyTokenRoute, type ReadClient } from '@omega/chain';
 import { OMEGA_TOKEN } from '@omega/domain/omegaToken';
 import { buildOmegaRouterSwap } from '@omega/security';
 import { AgentWalletError, ETH_ASSET, type Call } from './agentWallet.ts';
@@ -42,16 +43,21 @@ export interface Market {
   balance(chainId: number, wallet: Address, token: MarketToken): Promise<bigint>;
 }
 
-export const STRATEGY_TOKENS: Readonly<Record<number, readonly string[]>> = { 4663: ['ETH', 'WETH', 'USDG', 'OMEGA'], 8453: ['ETH', 'WETH', 'USDC'] };
+export const STRATEGY_TOKENS: Readonly<Record<number, readonly string[]>> = { 4663: ['ETH', 'WETH', 'USDG', 'OMEGA'], ...Object.fromEntries(REMOTE_CHAINS.filter((c) => UNISWAP_V3_DEPLOYMENTS[c.chainId]).map((c) => [c.chainId, ['ETH', 'WETH', 'USDC']])) };
+
+/** `Robinhood Chain (4663), Base (8453), …`: chains strategies know, for messages. */
+export const strategyChainList = (): string => ['Robinhood Chain (4663)', ...REMOTE_CHAINS.filter((c) => STRATEGY_TOKENS[c.chainId]).map((c) => `${c.name} (${c.chainId})`)].join(', ');
 
 export function strategyToken(chainId: number, symbol: string): MarketToken {
   const s = String(symbol ?? '').trim().replace(/^\$/, '').toUpperCase();
   const d = UNISWAP_V3_DEPLOYMENTS[chainId];
   const list = STRATEGY_TOKENS[chainId];
-  if (!d || !list) throw new AgentWalletError(`Strategies run on Robinhood Chain (4663) and Base (8453); not chain ${chainId}.`);
+  if (!d || !list) throw new AgentWalletError(`Strategies run on ${strategyChainList()}; not chain ${chainId}.`);
   if (s === 'ETH') return { symbol: 'ETH', address: 'native', decimals: 18 };
   if (s === 'WETH') return { symbol: 'WETH', address: getAddress(d.weth), decimals: 18 };
   if (s === 'USDC' && chainId === 8453) return { symbol: 'USDC', address: getAddress(USDC_8453), decimals: 6 };
+  const remote = remoteChain(chainId);
+  if (s === 'USDC' && remote && chainId !== 8453) return { symbol: 'USDC', address: getAddress(remote.usdc.address), decimals: remote.usdc.decimals };
   if (s === 'USDG' && chainId === 4663) return { symbol: 'USDG', address: getAddress(USDG_4663), decimals: 6 };
   const o = OMEGA_TOKEN[chainId];
   if (s === 'OMEGA' && o) return { symbol: 'OMEGA', address: getAddress(o.address), decimals: o.decimals };
@@ -71,7 +77,7 @@ export function createLiveMarket(o: { readClientFor: (chainId: number) => ReadCl
   }
   function adapter(chainId: number): Address {
     const a = universalAdapterFor(chainId);
-    if (!a) throw new AgentWalletError(`The Omega swap router is not deployed on chain ${chainId}.`);
+    if (!a) throw new AgentWalletError(`The Omega swap router is not deployed on ${remoteChain(chainId)?.name ?? 'chain'} (${chainId}) yet.`);
     return getAddress(a);
   }
 
@@ -89,7 +95,7 @@ export function createLiveMarket(o: { readClientFor: (chainId: number) => ReadCl
 
   return {
     token: strategyToken,
-    stable: (chainId) => strategyToken(chainId, chainId === 8453 ? 'USDC' : 'USDG'),
+    stable: (chainId) => strategyToken(chainId, remoteChain(chainId) ? 'USDC' : 'USDG'),
     async quote(chainId, a, b, amountIn, slippageBps) {
       const r = await route(chainId, a, b, amountIn, slippageBps);
       return { amountIn, expectedOut: r.route.expectedOut, minOut: r.route.minAmountOut };

@@ -3,7 +3,8 @@
  * reads, the local policy check and the owner transaction builders are shared with the web app in @omega/chain
  * (agentWallet.ts) and re-exported here under the names the MCP tools use. Here only: the factory override from the
  * environment and the agent-side check of a batch (prepareExecute) before the agent key signs it.
- * Chain-agnostic: Robinhood Chain (4663) and Base (8453).
+ * Chain-agnostic: Robinhood Chain (4663), Base (8453), and Arbitrum One (42161), OP Mainnet (10) and Ethereum (1) once
+ * the factory is in their deployments file (or set with OMEGA_AGENT_WALLET_FACTORY_<chainId>).
  */
 import { BaseError, ContractFunctionRevertedError, getAddress, isAddress, type Address, type Hex, type PublicClient } from 'viem';
 import {
@@ -15,10 +16,12 @@ import {
   AGENT_WALLET_ABI,
   AGENT_WALLET_FACTORY_ABI,
   AgentWalletError,
+  agentChainList,
   agentExpectedOutflow,
   agentPeriodSeconds,
   agentSaltFor,
   agentWalletFactory,
+  agentWalletFactoryV2,
   checkAgentCall,
   decodeAgentExecute,
   defaultAgentRules,
@@ -27,13 +30,28 @@ import {
   formatAgentAsset,
   parseAgentAmount,
   readAgentWallet,
+  remoteChain,
   type AgentCall,
   type AgentPolicy,
   type AgentRule,
   type AgentWalletState,
 } from '@omega/chain';
 
-export { AGENT_CHAINS, AGENT_GAS_LIMIT_CAP, AGENT_WALLET_ABI, AGENT_WALLET_FACTORY_ABI, AgentWalletError, readAgentWallet, type AgentWalletState };
+export { AGENT_CHAINS, AGENT_GAS_LIMIT_CAP, AGENT_WALLET_ABI, AGENT_WALLET_FACTORY_ABI, AgentWalletError, agentChainList, readAgentWallet, type AgentWalletState };
+
+/** The environment variable that sets a dedicated RPC for a remote chain: OMEGA_BASE_RPC_URL, OMEGA_ARBITRUM_RPC_URL, OMEGA_OPTIMISM_RPC_URL, OMEGA_ETHEREUM_RPC_URL. */
+export function remoteRpcEnv(chainId: number): string {
+  const c = remoteChain(chainId);
+  if (!c) throw new AgentWalletError(`Chain ${chainId} is not a remote chain.`);
+  return `OMEGA_${c.slug.toUpperCase()}_RPC_URL`;
+}
+
+/** The RPC for a remote chain: its OMEGA_<SLUG>_RPC_URL, else the chain's public RPC. */
+export function remoteRpcUrl(chainId: number, env: Record<string, string | undefined> = process.env): string {
+  const c = remoteChain(chainId);
+  if (!c) throw new AgentWalletError(`Chain ${chainId} is not a remote chain.`);
+  return env[remoteRpcEnv(chainId)] || c.rpc;
+}
 export const ETH_ASSET = AGENT_ETH_ASSET;
 export const CHECK = AGENT_CHECK;
 export const MAX_CALLS = AGENT_MAX_CALLS;
@@ -59,6 +77,17 @@ export function agentWalletFactoryFor(chainId: number, env: Record<string, strin
   const o = env[`OMEGA_AGENT_WALLET_FACTORY_${chainId}`];
   if (o && isAddress(o, { strict: false })) return getAddress(o);
   return agentWalletFactory(chainId);
+}
+
+/**
+ * The v2 factory on a chain: OMEGA_AGENT_WALLET_FACTORY_V2_<chainId> (before the deployments file has it), else the
+ * deployments file (contracts/deployments/<chainId>/agentwalletv2.json, key agentWalletFactoryV2). Undefined: not
+ * deployed, so new wallets are created with v1.
+ */
+export function agentWalletFactoryV2For(chainId: number, env: Record<string, string | undefined> = process.env): Address | undefined {
+  const o = env[`OMEGA_AGENT_WALLET_FACTORY_V2_${chainId}`];
+  if (o && isAddress(o, { strict: false })) return getAddress(o);
+  return agentWalletFactoryV2(chainId);
 }
 
 function revertData(e: unknown): Hex | undefined {
@@ -88,14 +117,18 @@ export interface RefusedExecute {
   ok: false;
   refused: string;
   reason: string;
+  /** The wallet's version, once it was read (an over-cap batch on a v2 wallet can be proposed to the owner instead). */
+  version?: 1 | 2;
 }
 
 /** Checks a batch for `agent` on `wallet`: factory origin, agent active, every call allowed, caps, then a simulation. */
-export async function prepareExecute(client: PublicClient, i: { chainId: number; wallet: Address; agent: Address; calls: Call[]; factory: Address | undefined; requireFactory?: boolean }, fmtAsset?: (a: string, v: bigint) => string): Promise<PreparedExecute | RefusedExecute> {
-  const refuse = (refused: string, reason: string): RefusedExecute => ({ ok: false, refused, reason });
+export async function prepareExecute(client: PublicClient, i: { chainId: number; wallet: Address; agent: Address; calls: Call[]; factory: Address | undefined; factoryV2?: Address | undefined; requireFactory?: boolean }, fmtAsset?: (a: string, v: bigint) => string): Promise<PreparedExecute | RefusedExecute> {
+  let version: 1 | 2 | undefined;
+  const refuse = (refused: string, reason: string): RefusedExecute => ({ ok: false, refused, reason, ...(version ? { version } : {}) });
   if (i.calls.length === 0 || i.calls.length > MAX_CALLS) return refuse('bad batch', `An agent batch has 1 to ${MAX_CALLS} calls.`);
-  const s = await readAgentWallet(client, i.chainId, i.wallet, i.factory);
-  if (i.requireFactory !== false && s.fromFactory !== true) return refuse('not an Omega agent wallet', s.fromFactory === null ? `The Omega agent wallet factory is not deployed on chain ${i.chainId} yet.` : `${i.wallet} was not created by the Omega agent wallet factory.`);
+  const s = await readAgentWallet(client, i.chainId, i.wallet, i.factory, 'factoryV2' in i ? { factoryV2: i.factoryV2 } : {});
+  version = s.version;
+  if (i.requireFactory !== false && s.fromFactory !== true) return refuse('not an Omega agent wallet', s.fromFactory === null ? `The Omega agent wallet factory${s.version === 2 ? ' (v2)' : ''} is not deployed on chain ${i.chainId} yet.` : `${i.wallet} was not created by the Omega agent wallet factory.`);
   if (s.paused) return refuse('wallet paused', 'The owner paused this agent wallet. Ask the owner.');
   const ag = s.agents.find((a) => same(a.agent, i.agent));
   if (!ag) return refuse('not an agent', `${i.agent} is not an agent of ${i.wallet}. The owner adds it with omega_agent_wallet_build (setAgent).`);
@@ -110,7 +143,8 @@ export async function prepareExecute(client: PublicClient, i: { chainId: number;
     const c = s.caps.find((x) => lc(x.asset) === asset);
     if (!c || (asset !== lc(ETH_ASSET) && c.perPeriod === 0n)) return refuse('asset not capped', `${asset === lc(ETH_ASSET) ? 'ETH' : asset} has no cap on this wallet, so the agent cannot move it.`);
     if (expected > c.remainingPerTx || expected > c.remainingInWindow) {
-      const over = expected > c.perTx ? `the per-transaction cap is ${f(c.asset, c.perTx)}` : `only ${f(c.asset, c.remainingInWindow)} is left in this window${c.resetsAt > 0n ? ` (resets ${new Date(Number(c.resetsAt) * 1000).toISOString()})` : ''}`;
+      const when = c.resetsAt > 0n ? ` (${s.version === 2 ? 'more frees up from' : 'resets'} ${new Date(Number(c.resetsAt) * 1000).toISOString()})` : '';
+      const over = expected > c.perTx ? `the per-transaction cap is ${f(c.asset, c.perTx)}` : `only ${f(c.asset, c.remainingInWindow)} is left in ${s.version === 2 ? 'the rolling window' : 'this window'}${when}`;
       return refuse('over the cap', `This moves ${f(c.asset, expected)}; ${over}.`);
     }
     if (expected > c.balance) return refuse('insufficient balance', `The agent wallet holds ${f(c.asset, c.balance)}, this needs ${f(c.asset, expected)}.`);

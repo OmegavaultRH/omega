@@ -5,11 +5,12 @@
 import { z } from 'zod';
 import { createStore } from '../lib/store.ts';
 import { load, save } from '../lib/persist.ts';
+import { networkByChainId } from '@omega/domain';
 export { VAULT_FACTORY_ABI, VAULT_ABI, VAULT_TRANSFER_ABI, RECOVERY_DELAY_PRESETS_DAYS, recoveryDelaySeconds, buildCreateVaultTx, predictVault, buildNativeDepositTx, txMaterial, readVault, newPairingOffer, PAIRING_SECONDS, fingerprint, randomHex32, saltedDigest, planVaultWithdraw, vaultStepsGate, vaultCreateFeeText, vaultFactoryFor, vaultFactoriesFor, vaultCreationMode, allowsNoDelay, delayText, vaultWithdrawFee, buildVaultTransferTx, checkVaultTransferTx, resolveVaultCreation, type CreateVaultInput, type OnchainVaultState, type PairingDisplay, type VaultBuiltTx, type VaultCheck, type VaultCreationOutcome, type VaultStepsGate, type VaultWithdrawInput, type VaultWithdrawPlan } from '@omega/security';
 
 /** The network a vault lives on, for labels ("Robinhood Chain 4663", "Base 8453", "Local devnet 31337"). */
 export function vaultNetworkName(chainId: number): string {
-  return chainId === 31337 ? 'Local devnet' : chainId === 4663 ? 'Robinhood Chain' : chainId === 46630 ? 'Robinhood Chain Testnet' : chainId === 8453 ? 'Base' : `Chain ${chainId}`;
+  return chainId === 31337 ? 'Local devnet' : chainId === 4663 ? 'Robinhood Chain' : chainId === 46630 ? 'Robinhood Chain Testnet' : chainId === 8453 ? 'Base' : networkByChainId(chainId)?.name ?? `Chain ${chainId}`;
 }
 
 // ---- local devnet manifest ----

@@ -13,6 +13,11 @@ const env = z
     // Robinhood Chain RPC (a keyed URL is a secret: set it from stdin). Default: the public RPC.
     OMEGA_RPC_URL: z.string().url().optional(),
     OMEGA_BASE_RPC_URL: z.string().url().optional(),
+    // Arbitrum One, OP Mainnet, Ethereum and Unichain (agent wallets there once Omega's factory is deployed). Default: public RPCs.
+    OMEGA_ARBITRUM_RPC_URL: z.string().url().optional(),
+    OMEGA_OPTIMISM_RPC_URL: z.string().url().optional(),
+    OMEGA_ETHEREUM_RPC_URL: z.string().url().optional(),
+    OMEGA_UNICHAIN_RPC_URL: z.string().url().optional(),
     MCP_MAX_BODY_BYTES: z.coerce.number().int().min(1024).max(1024 * 1024).default(128 * 1024),
     MCP_RATE_LIMIT_RPS: z.coerce.number().positive().max(1000).default(2),
     MCP_RATE_LIMIT_BURST: z.coerce.number().int().min(1).max(10_000).default(60),
@@ -43,6 +48,14 @@ for (const k of ['OMEGA_AGENT_SIGNER', 'OMEGA_AGENT_PASSPHRASE', 'OMEGA_AGENT_KE
 const server = createMcpHttpServer({
   ...(env.OMEGA_RPC_URL ? { rpcUrl: env.OMEGA_RPC_URL } : {}),
   ...(env.OMEGA_BASE_RPC_URL ? { baseRpcUrl: env.OMEGA_BASE_RPC_URL } : {}),
+  remoteRpcUrls: Object.fromEntries(
+    [
+      [42161, env.OMEGA_ARBITRUM_RPC_URL],
+      [10, env.OMEGA_OPTIMISM_RPC_URL],
+      [1, env.OMEGA_ETHEREUM_RPC_URL],
+      [130, env.OMEGA_UNICHAIN_RPC_URL],
+    ].filter(([, u]) => !!u),
+  ),
   maxBodyBytes: env.MCP_MAX_BODY_BYTES,
   rateLimitRps: env.MCP_RATE_LIMIT_RPS,
   rateLimitBurst: env.MCP_RATE_LIMIT_BURST,

@@ -4,6 +4,7 @@
  */
 import {
   createPublicClient,
+  fallback,
   http,
   keccak256,
   type Hex,
@@ -27,6 +28,63 @@ export interface ReadClientOptions {
   retryCount?: number;
   /** How long a verified `eth_chainId` answer is trusted before it is asked again. Default 5 minutes. */
   chainIdTtlMs?: number;
+  /**
+   * Endpoints tried, in order, when `rpcUrl` fails (rate limit, quota, outage). A keyed provider URL ships in the web
+   * bundle, so anyone can exhaust its quota; without a fallback that took every read on the chain down (red team
+   * WEB-B1).
+   */
+  fallbackRpcUrls?: readonly string[];
+}
+
+/**
+ * An RPC URL safe to show: path segments that look like API keys (16+ characters of key alphabet) become `***`, the
+ * query and credentials are dropped. viem's error messages carry the full URL, and the app shows error text.
+ */
+export function redactRpcUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    const path = u.pathname.split('/').map((seg) => (/^[A-Za-z0-9_-]{16,}$/.test(seg) ? '***' : seg)).join('/');
+    return `${u.protocol}//${u.host}${path}`;
+  } catch {
+    return '(rpc)';
+  }
+}
+
+/** Replace every given URL in an error's text fields (and its causes) with its redacted form. */
+export function scrubRpcUrls<E>(e: E, urls: readonly string[]): E {
+  const pairs = urls.filter((u) => redactRpcUrl(u) !== u).map((u) => [u, redactRpcUrl(u)] as const);
+  if (!pairs.length) return e;
+  const fix = (v: unknown) => (typeof v === 'string' ? pairs.reduce((s, [a, b]) => s.split(a).join(b), v) : v);
+  let cur: unknown = e;
+  for (let i = 0; i < 8 && cur && typeof cur === 'object'; i++) {
+    const o = cur as Record<string, unknown>;
+    for (const k of ['message', 'shortMessage', 'details', 'url', 'stack']) {
+      if (typeof o[k] === 'string') {
+        try {
+          o[k] = fix(o[k]);
+        } catch {
+          /* read-only field */
+        }
+      }
+    }
+    if (Array.isArray(o.metaMessages)) o.metaMessages = o.metaMessages.map(fix);
+    cur = o.cause;
+  }
+  return e;
+}
+
+function scrubbedTransport(inner: Transport, urls: readonly string[]): Transport {
+  return (params) => {
+    const t = inner(params);
+    const request = (async (args: unknown, opts?: unknown) => {
+      try {
+        return await (t.request as (a: unknown, o?: unknown) => Promise<unknown>)(args, opts);
+      } catch (e) {
+        throw scrubRpcUrls(e, urls);
+      }
+    }) as typeof t.request;
+    return { ...t, request };
+  };
 }
 
 /** The RPC endpoint answered for a different chain than the one it is configured for (threat model G-R3). */
@@ -86,9 +144,12 @@ export function createReadClient(chainId: number, opts: ReadClientOptions = {}):
   const chain = requireReadable(chainId);
   const url = opts.rpcUrl ?? chain.rpcUrls[0];
   if (!url) throw new Error(`no RPC url for chain ${chainId}`);
+  const urls = [url, ...(opts.fallbackRpcUrls ?? []).filter((u) => u && u !== url)];
+  const one = (u: string) => http(u, { timeout: opts.timeoutMs ?? 15_000, retryCount: opts.retryCount ?? 2 });
+  const inner = urls.length > 1 ? fallback(urls.map(one)) : one(url);
   const client = createPublicClient({
     chain: toViemChain(chain),
-    transport: chainCheckedTransport(http(url, { timeout: opts.timeoutMs ?? 15_000, retryCount: opts.retryCount ?? 2 }), chain.id, opts.chainIdTtlMs),
+    transport: chainCheckedTransport(scrubbedTransport(inner, urls), chain.id, opts.chainIdTtlMs),
   }) as PublicClient;
   let provider = url;
   try {

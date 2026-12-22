@@ -14,13 +14,15 @@ the Railway project `omega`, from `railway list` or the dashboard).
 | `relayer` | web, always on | `relayer/` | `/data` (replay store) | `relay.omegavault.tech` |
 | `relayer-base` | web, always on: the Base (8453) relay + ASP, not created yet | `relayer/` (same build) | `/data` | `relay-base.omegavault.tech` |
 | `mcp-http` | web, always on: the hosted MCP server (read and unsigned-build tools only), not created yet | `mcp-http/` | none | `mcp.omegavault.tech` |
+| `x402-facilitator` | web, always on: x402 verify/settle (USDC on Base, USDG on Robinhood Chain), not created yet | `x402-facilitator/` | `/data` (used direct-transfer hashes) | `x402.omegavault.tech` |
 
 Railway volumes belong to one service, so `settlement` and `monitoring` each keep their own index of the chain on
 their own volume. That is deliberate: settlement recomputes every reward root from data the API did not produce and
 compares it with `/v1/epochs` (`SETTLEMENT_API_URL`), and monitoring can watch through a different RPC provider.
 
 Env templates (placeholders only): `env/api.env.example`, `env/settlement.env.example`, `env/monitoring.env.example`,
-`env/relayer.env.example`, `env/relayer-base.env.example`, `env/mcp-http.env.example`.
+`env/relayer.env.example`, `env/relayer-base.env.example`, `env/mcp-http.env.example`,
+`env/x402-facilitator.env.example`.
 
 ## How an upload is built
 
@@ -325,13 +327,59 @@ railway variable set --service mcp-http --skip-deploys $P \
 # pbpaste | railway variable set --service mcp-http --stdin OMEGA_RPC_URL $P
 D=$(infra/railway/stage.sh mcp-http) && railway up "$D" --path-as-root --service mcp-http --detach -m "hosted mcp" $P
 railway domain mcp.omegavault.tech --service mcp-http $P   # DNS: CNAME mcp → the domain it prints
-curl -s https://mcp.omegavault.tech/health                    # {"status":"ok","version":"0.2.1","tools":18}
+curl -s https://mcp.omegavault.tech/health                    # {"status":"ok","version":"0.3.0","tools":21}
 ```
 
 Check with any MCP client that supports remote servers (URL `https://mcp.omegavault.tech/mcp`, no authentication):
 it must list 18 tools and no `omega_agent_*` signing tool. Then run the client-IP edge test above against
 `mcp.omegavault.tech` (the same `X-Real-IP` probe) and only after it passes set `MCP_CLIENT_IP_HEADER=x-real-ip`;
 until then every client shares the edge's rate-limit bucket.
+
+## x402 facilitator (`x402-facilitator`, x402.omegavault.tech)
+
+**Status: not created yet (founder action).** `services/x402-facilitator` is an x402 facilitator (versions 1 and 2,
+scheme `exact`): `POST /verify`, `POST /settle`, `GET /supported`, `GET /health`, for USDC on Base (8453) and USDG on
+Robinhood Chain (4663) only. Two transfer methods: `eip3009` (the payer signs a TransferWithAuthorization, EOA or
+ERC-1271 contract wallet; the facilitator's settlement account sends it and pays the gas) and `direct-transfer` (the
+payer already sent the token; settle marks the transaction hash as used, no key needed). Sellers use it through
+`@omega/x402-seller`. Details and the full variable list: `services/x402-facilitator/README.md`,
+`env/x402-facilitator.env.example`.
+
+The settlement account needs ETH for gas **on both chains** (Base and Robinhood Chain) and holds nothing else: it
+never receives payments (they go from the payer straight to the seller's `payTo`). Its address is printed at start
+and listed under `signers` in `/supported`. The used-hash file must be on the volume: without
+`X402_CONSUMED_STORE_PATH` the service warns at start and keeps them in memory, so a redeploy would let a recent
+direct transfer pay a second time.
+
+```sh
+P="-p $RAILWAY_PROJECT_ID -e production"
+railway add --service x402-facilitator $P
+railway service link x402-facilitator $P
+railway volume add --mount-path /data $P
+railway variable set --service x402-facilitator --skip-deploys $P \
+  X402_CHAINS=8453,4663 X402_CONSUMED_STORE_PATH=/data/x402-consumed.jsonl X402_ALLOWED_HOSTS=x402.omegavault.tech \
+  X402_MIN_CONFIRMATIONS=1 X402_MAX_TRANSFER_AGE_SECONDS=3600 X402_SETTLE_RECEIPT_TIMEOUT_MS=30000 \
+  X402_RATE_LIMIT_RPS=5 X402_RATE_LIMIT_BURST=100 X402_SETTLE_COST=4 X402_MAX_BODY_BYTES=65536
+# the founder, from their own machine (secrets: typed without echo, piped on stdin, never in argv or shell history):
+read -rs K && printf %s "$K" | railway variable set --service x402-facilitator --stdin X402_FACILITATOR_PRIVATE_KEY $P; unset K
+# before public traffic, one of these two (otherwise anyone can spend the settlement account's gas, X402-05):
+# railway variable set --service x402-facilitator --skip-deploys $P X402_ALLOWED_PAY_TO=0x<seller payTo>,0x<another>
+# only sellers holding this token may call /verify and /settle (at least 24 characters)
+# read -rs T && printf %s "$T" | railway variable set --service x402-facilitator --stdin X402_SETTLE_TOKEN $P; unset T
+# optional: keyed RPCs
+# pbpaste | railway variable set --service x402-facilitator --stdin X402_RPC_8453 $P
+# pbpaste | railway variable set --service x402-facilitator --stdin X402_RPC_4663 $P
+# without a key yet: run verify-only (direct-transfer settles still work)
+# railway variable set --service x402-facilitator --skip-deploys $P X402_VERIFY_ONLY=1
+D=$(infra/railway/stage.sh x402-facilitator) && railway up "$D" --path-as-root --service x402-facilitator --detach -m "x402 facilitator" $P
+railway domain x402.omegavault.tech --service x402-facilitator $P   # DNS: CNAME x402 → the domain it prints
+curl -s https://x402.omegavault.tech/health      # {"status":"ok","version":"0.1.0","verifyOnly":false}
+curl -s https://x402.omegavault.tech/supported   # 4 kinds (v1 base/robinhood, v2 eip155:8453/eip155:4663), signers
+```
+
+Check: the deploy log line `omega x402 facilitator listening` shows `settlementAddress` (fund it with a little ETH on
+Base and on Robinhood Chain) and `consumedStore: "file"`. Then run the client-IP edge test above against
+`x402.omegavault.tech` and only after it passes set `X402_CLIENT_IP_HEADER=x-real-ip`.
 
 ## Ceremony (not needed: do not create this service)
 

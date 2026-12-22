@@ -243,7 +243,7 @@ export function createActionTools(sdk: OmegaSdk, opts: { fetchFn?: FetchLike } =
   const ASSETS = ['ETH', 'WETH', 'USDG'] as const;
   type BridgeAsset = (typeof ASSETS)[number];
 
-  async function acrossQuoteFor(i: { account: string; destinationChainId: number; asset: string; amount: string; recipient?: string }) {
+  async function acrossQuoteFor(i: { account: string; destinationChainId: number; asset: string; amount: string; recipient?: string; openFill?: boolean }) {
     const account = parseAddress(i.account, 'account');
     const dest = PARTNER_DESTINATIONS.find((d) => d.chainId === i.destinationChainId);
     if (!dest) throw new ToolError(`Across from Robinhood Chain goes to: ${PARTNER_DESTINATIONS.map((d) => `${d.name} (${d.chainId})`).join(', ')}. Chain ${i.destinationChainId} is not one of them.`);
@@ -263,6 +263,9 @@ export function createActionTools(sdk: OmegaSdk, opts: { fetchFn?: FetchLike } =
     } catch (e) {
       throw new ToolError(`Across: ${(e as Error).message.slice(0, 300)}`);
     }
+    // An agent wallet only makes deposits any relayer may fill (its Across rules require exclusiveRelayer = 0, security
+    // review 2026-12 SEC-A2-01): drop the quote's exclusive window. The fill may take a little longer; nothing else changes.
+    if (i.openFill) q = { ...q, exclusiveRelayer: '0x0000000000000000000000000000000000000000', exclusivityDeadline: 0 };
     return { account, dest, asset, decimals, amount, recipient, q, omegaFeeRate: f };
   }
 
@@ -299,7 +302,7 @@ export function createActionTools(sdk: OmegaSdk, opts: { fetchFn?: FetchLike } =
       return toJson({ ...describeAcross(x), quotedAt: new Date(x.q.fetchedAt).toISOString(), note: 'A quote only. Call omega_bridge_build with the same inputs to get the transactions.' });
     },
 
-    async bridgeBuild(i: { account: string; destinationChainId: number; asset: string; amount: string; recipient?: string }) {
+    async bridgeBuild(i: { account: string; destinationChainId: number; asset: string; amount: string; recipient?: string; openFill?: boolean }) {
       const account = parseAddress(i.account, 'account');
       // A smart account (Safe, contract wallet) usually has no account at the same address on another chain: the app
       // requires an explicit recipient for it. EIP-7702 delegated EOAs keep their key everywhere.
@@ -460,7 +463,9 @@ export function createActionTools(sdk: OmegaSdk, opts: { fetchFn?: FetchLike } =
       if (!scan) {
         const blocks = BigInt(Math.min(Math.max(Math.floor(i.blocks ?? 250_000), 1_000), 6_000_000));
         const latest = await rc.client.getBlockNumber();
-        scan = await sdk.security.scanAllowances(lc(owner), { fromBlock: latest > blocks ? latest - blocks : 0n, pageSize: 25_000n, maxPages: Number(blocks / 25_000n) + 4 });
+        // Up to the latest block, not the finalized one (about 20 minutes behind on Robinhood Chain): an approval signed
+        // minutes ago is exactly what this scan is for. Each pair is read on chain, so a log from a dropped block adds nothing.
+        scan = await sdk.security.scanAllowances(lc(owner), { fromBlock: latest > blocks ? latest - blocks : 0n, toBlock: latest, includeUnfinalized: true, pageSize: 25_000n, maxPages: Number(blocks / 25_000n) + 4 });
         source = `${explorerError ? `The explorer could not be read (${explorerError}), so only recent blocks were scanned: ` : ''}RPC eth_getLogs over blocks ${scan.scannedFrom}..${scan.scannedTo} (about ${Math.round(Number(blocks) / 36_000)} hours; older approvals are NOT included)`;
       }
       const tokenMeta = new Map<string, { symbol: string; decimals: number | null }>();

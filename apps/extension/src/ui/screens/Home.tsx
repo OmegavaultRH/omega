@@ -12,11 +12,12 @@ import { OmegaLogo } from '../logo.tsx';
 import { TokenMark } from '../tokens.tsx';
 import { AreaChart, ConfirmTicks, Pulse, type ChartPoint } from '@omega/design/glass';
 import { Unreadable } from './Unreadable.tsx';
+import { AgentRequests } from './AgentRequests.tsx';
 import { useBalanceHistory, useDemoHistory } from '../lib/history.ts';
 import { effectiveDark, lockAll, openSidePanel } from '../App.tsx';
 import { SIDE_VIEW_LABEL } from '../lib/compat.ts';
 import { networkChoices, networkSub } from '../lib/networks.ts';
-import { BASE_CHAIN_ID } from '../../shared/baseNetwork.ts';
+import { BASE_CHAIN_ID, isNextChain } from '../../shared/baseNetwork.ts';
 
 const IN_TRANSIT = new Set(['authorizing', 'submitted', 'confirming', 'source_submitted', 'source_finalized', 'relaying', 'destination_submitted', 'claim_required']);
 
@@ -153,7 +154,7 @@ export function Home() {
           <QA icon="send" label="Send" onClick={() => nav.go('send')} ink testId="qa-send" />
           <QA icon="receive" label="Receive" onClick={() => nav.go('receive')} testId="qa-receive" />
           <QA icon="swap" label="Swap" onClick={() => nav.go('swap')} testId="qa-swap" />
-          {chainId === BASE_CHAIN_ID ? null : <QA icon="bridge" label="Bridge" onClick={() => nav.go('bridge')} testId="qa-bridge" />}
+          {chainId === BASE_CHAIN_ID || isNextChain(chainId) ? null : <QA icon="bridge" label="Bridge" onClick={() => nav.go('bridge')} testId="qa-bridge" />}
         </div>
       ) : s.unreadable?.includes('wallet') ? (
         <div style={{ marginTop: 12 }}><Unreadable what="wallet" /></div>
@@ -208,6 +209,8 @@ export function Home() {
           </div>
         </>
       ) : null}
+
+      {!demo && watch ? <AgentRequests chainId={chainId} owner={watch as `0x${string}`} /> : null}
 
       {!demo && recent.length ? (
         <>

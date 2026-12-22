@@ -26,7 +26,9 @@ WETH balances, receives, sends and swaps through Omega's swap contract on Base (
 the usual review. Sends get a test run (eth_call), a gas estimate and Base's data fee before the review; the sign sheet's
 maximum network fee includes the data fee (read from the GasPriceOracle), and the worker refuses to sign above it. No
 Base transaction is signed with a gas limit above 2^24 (16,777,216). Websites and WalletConnect apps stay on Robinhood
-Chain; Base jobs are not handed to the website. Bridge, vaults, privacy, HoodLock and permission checks say they are not
+Chain. A Base job can also be signed with "My other wallet" (the web app handoff) in builds that offer Base jobs: the
+web app's `/handoff` page test-runs it from the reviewed sender and gives the wallet an explicit gas limit below 2^24;
+the hash comes back for chain 8453 and the extension tracks it like any Base job. Bridge, vaults, privacy, HoodLock and permission checks say they are not
 on Base and offer to switch back.
 
 What a build offers comes from the capability matrix (`packages/domain/src/networks.ts`, client `extension`): dev and

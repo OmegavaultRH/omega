@@ -22,7 +22,7 @@ status: Live
 
 | Artifact | Scheme |
 | --- | --- |
-| SDK packages (`@omegavaultrh/*` on npm) | Semantic versioning, all six released together with one version. `0.x` means unstable APIs |
+| SDK and agent packages (`@omegavaultrh/*` on npm) | Semantic versioning, all released together with one version. `0.x` means unstable APIs |
 | Internal packages (`@omega/*` in the repository) | Not published; versioned with the repository |
 | Web app, extension, mobile | Semantic versioning, shown in Settings → About |
 | Public API | Path major version (`/v1`). See [API](api.md) |
@@ -32,17 +32,20 @@ status: Live
 
 ## SDK releases
 
-The six SDK packages (`@omegavaultrh/domain`, `crypto`, `chain`, `security`, `sdk`, `privacy`, see [SDK](sdk.md)) are
-published from the repository by `scripts/publish-sdk.sh`, which:
+The six SDK packages (`@omegavaultrh/domain`, `crypto`, `chain`, `security`, `sdk`, `privacy`, see [SDK](sdk.md)) and
+the three agent packages (`@omegavaultrh/mcp`, `agent-tools`, `x402-seller`, see [AI agents](agents.md)) are published
+together, with one version, from the repository by `scripts/publish-sdk.sh`, which:
 
-1. installs from the lockfile, type-checks and tests the six packages;
+1. checks that every package, `SDK_VERSION` and the MCP server's version are the same version, then installs from the
+   lockfile, type-checks and tests the packages;
 2. builds them (ES modules and TypeScript declarations), stages each one under its npm name and checks what would be
    published: only built files, README and LICENSE; every import a declared dependency; no proving keys or key
    files;
-3. packs the tarballs and installs them into a fresh project outside the repository, runs the examples there and
-   type-checks against the published declarations;
-4. publishes in dependency order (domain, crypto, chain, security, sdk, privacy). Without `--publish` it only runs
-   `npm publish --dry-run`.
+3. packs the tarballs and installs them into a fresh project outside the repository, runs the examples and the x402
+   seller middleware there and type-checks against the published declarations;
+4. publishes in dependency order (domain, crypto, chain, security, sdk, privacy, mcp, agent-tools, x402-seller),
+   skipping any package already on npm at that version, so a run that stopped half-way can be repeated. Without
+   `--publish` it only runs `npm publish --dry-run`.
 
 Releases are made by the founder's npm account with two-factor authentication. Every version is tagged in git as
 `sdk-v<version>` and has a [changelog](../changelog.md) entry. A broken release is deprecated with `npm deprecate` and

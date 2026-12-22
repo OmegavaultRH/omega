@@ -7,7 +7,7 @@
  * then the mined transaction is read back and compared field by field (sender, nonce, recipient, data, value), the
  * created address must equal the prediction and its runtime code must match the plan's (masked) code hash.
  */
-import { addressLabel, checkRuntimeCode, decodeStepCall, sameAddress, type DeployPlan, type PlanPhase, type PlanStep, type VerificationRead } from '@omega/chain';
+import { REMOTE_CHAINS, addressLabel, checkRuntimeCode, decodeStepCall, sameAddress, type DeployPlan, type PlanPhase, type PlanStep, type VerificationRead } from '@omega/chain';
 import type { Eip1193Provider } from '@omega/chain';
 import { decodeFunctionResult, encodeAbiParameters, encodeFunctionData, formatEther, keccak256, numberToHex, parseAbi, type Hex } from 'viem';
 import { z } from 'zod';
@@ -99,7 +99,7 @@ export async function readChainState(rpc: Rpc, plan: DeployPlan): Promise<ChainS
 }
 
 /** The network a plan deploys to, by name: Robinhood Chain plans, the Ethereum plans, Base and the next networks. */
-const DEPLOY_CHAIN_NAMES: Readonly<Record<number, string>> = { 1: 'Ethereum', 8453: 'Base', 42161: 'Arbitrum One', 10: 'OP Mainnet' };
+const DEPLOY_CHAIN_NAMES: Readonly<Record<number, string>> = { 1: 'Ethereum', ...Object.fromEntries(REMOTE_CHAINS.map((c) => [c.chainId, c.name])) };
 export const deployChainName = (chainId: number): string => DEPLOY_CHAIN_NAMES[chainId] ?? 'Robinhood Chain';
 
 export interface PreCheck {

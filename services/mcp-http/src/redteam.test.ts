@@ -28,7 +28,7 @@ describe('MCP-HTTP-01 signing tools are never offered or run by the hosted serve
       const base = await start();
       const list = await text(await post(base, rpc('tools/list')));
       const names = list.result!.tools!.map((t) => t.name);
-      expect(names).toHaveLength(18);
+      expect(names).toHaveLength(21);
       expect(names).not.toContain('omega_agent_key_create');
       expect(names).not.toContain('omega_agent_execute');
       for (const name of ['omega_agent_key_create', 'omega_agent_execute']) {

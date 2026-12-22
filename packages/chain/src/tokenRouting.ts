@@ -7,6 +7,7 @@
 import { decodeFunctionResult, encodeAbiParameters, encodeFunctionData, getAddress, keccak256, parseAbi, parseAbiItem, type Address, type Hex } from 'viem';
 import type { ReadClient } from './read.ts';
 import { UNISWAP_V3_DEPLOYMENTS, UNISWAP_V3_FEE_TIERS, FACTORY_ABI, POOL_ABI, minimumReceived } from './uniswap.ts';
+import { REMOTE_CHAINS, remoteChain } from './remoteChains.ts';
 import { UNISWAP_V4_DEPLOYMENTS, V4_POOL_PARAMS } from './aggregators.ts';
 import { ERC20_META_ABI } from './anyToken.ts';
 import { APPROVED_V4_HOOKS, PONS_4663, PONS_POOL_PARAMS, PONS_V2_VENUE_DEPLOYMENTS, UNISWAP_V2_DEPLOYMENTS, ponsCurveBlocker, ponsCurveBuyOut, ponsCurveSellOut, ponsV3HookOf, quoteV2Path, readPonsV2Launch, readV2Pair, v4PoolAllowed } from './launchpads.ts';
@@ -34,8 +35,18 @@ export const USDC_8453 = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' as const;
  * Fee assets the deployment config lists: 4663 deploy/mainnet.config.template.json economics.erc20FeeAssets + WETH;
  * 8453 deploy/base.config.json (DeployOmegaBase lists ETH, WETH and swapRouter.stableAssets = USDC as fee assets).
  */
-export const DEFAULT_FEE_ASSETS: Readonly<Record<number, readonly Address[]>> = { 4663: [UNISWAP_V3_DEPLOYMENTS[4663]!.weth, USDG_4663], 8453: [UNISWAP_V3_DEPLOYMENTS[8453]!.weth, USDC_8453] };
-export const DEFAULT_STABLE_ASSETS: Readonly<Record<number, readonly Address[]>> = { 4663: [USDG_4663], 8453: [USDC_8453] };
+export const DEFAULT_FEE_ASSETS: Readonly<Record<number, readonly Address[]>> = {
+  4663: [UNISWAP_V3_DEPLOYMENTS[4663]!.weth, USDG_4663],
+  8453: [UNISWAP_V3_DEPLOYMENTS[8453]!.weth, USDC_8453],
+  // Arbitrum One, OP Mainnet, Ethereum: the same remote-chain phase as Base (DeployOmegaRemote lists ETH, WETH and
+  // swapRouter.stableAssets = Circle's USDC as fee assets; contracts/deploy/<chain>.config.json).
+  ...Object.fromEntries(REMOTE_CHAINS.filter((c) => c.chainId !== 8453).map((c) => [c.chainId, [c.weth.toLowerCase() as Address, c.usdc.address.toLowerCase() as Address]])),
+};
+export const DEFAULT_STABLE_ASSETS: Readonly<Record<number, readonly Address[]>> = {
+  4663: [USDG_4663],
+  8453: [USDC_8453],
+  ...Object.fromEntries(REMOTE_CHAINS.filter((c) => c.chainId !== 8453).map((c) => [c.chainId, [c.usdc.address.toLowerCase() as Address]])),
+};
 
 /** Display symbol of a fee asset ("WETH", "USDG", "USDC"); a short address for anything else. */
 export function feeAssetSymbol(chainId: number, a: Address): string {
@@ -43,6 +54,8 @@ export function feeAssetSymbol(chainId: number, a: Address): string {
   if (x === lc(UNISWAP_V3_DEPLOYMENTS[chainId]?.weth ?? ZERO_ADDR)) return 'WETH';
   if (x === USDG_4663 && chainId === 4663) return 'USDG';
   if (x === USDC_8453 && chainId === 8453) return 'USDC';
+  const remote = remoteChain(chainId);
+  if (remote && x === lc(remote.usdc.address)) return remote.usdc.symbol;
   return `${x.slice(0, 6)}…${x.slice(-4)}`;
 }
 

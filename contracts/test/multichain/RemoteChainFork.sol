@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 
 /// @title RemoteChainFork — selects the remote chain the multichain fork suites run against and reads its addresses from
 ///        the same deploy configs the deployment plans use (docs/multichain/next-chains.md).
-/// @notice OMEGA_REMOTE_CHAIN = base (default) | arbitrum | optimism | ethereum. RPC: OMEGA_FORK_RPC, else (Base only)
+/// @notice OMEGA_REMOTE_CHAIN = base (default) | arbitrum | optimism | ethereum | unichain. RPC: OMEGA_FORK_RPC, else (Base only)
 ///         OMEGA_BASE_FORK_RPC, else the config's chain.rpc (Base: the base_mainnet endpoint of foundry.toml).
 ///         Example: OMEGA_FORK=1 OMEGA_REMOTE_CHAIN=arbitrum OMEGA_FORK_RPC=http://127.0.0.1:8742 \
 ///                    forge test --match-path 'test/multichain/*Fork.t.sol' -vv
@@ -47,6 +47,8 @@ abstract contract RemoteChainFork is Test {
     function _quoterV2(uint256 chainId) internal pure returns (address) {
         if (chainId == 8453) return 0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a;
         if (chainId == 42161 || chainId == 10 || chainId == 1) return 0x61fFE014bA17989E743c5F6cB21bF9697530B21e;
+        // Unichain: Uniswap's own address (developers.uniswap.org), factory() and WETH9() read on chain 2026-12-22.
+        if (chainId == 130) return 0x385A5cf5F83e99f7BB2852b6A19C3538b9FA7658;
         revert("no QuoterV2 for this chain");
     }
 

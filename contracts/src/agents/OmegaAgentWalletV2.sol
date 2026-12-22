@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 /// @title OmegaAgentWalletV2 — an account an AI agent can operate within hard limits set by its owner.
-/// @notice Same model as OmegaAgentWallet (v1), with four changes (docs/agents/agent-wallets.md, "Version 2"):
+/// @notice Same model as OmegaAgentWallet (v1), with these changes (docs/agents/agent-wallets.md, "Version 2"):
 ///           1. A ROLLING spend limit: the period is split into 12 buckets; a spend is accepted only if the bucket it
 ///              falls in plus the 12 buckets before it stay within `perPeriod`. Guarantee: the agent's outflow of an
 ///              asset in ANY closed time interval of length `period` never exceeds `perPeriod` (v1's fixed window
@@ -17,11 +17,19 @@ pragma solidity 0.8.28;
 ///              must be 0, e.g. the length of a bridge message). This allows a direct Across SpokePool deposit with
 ///              depositor = the wallet, recipient = an allowlisted address and no message, and privacy-pool deposits
 ///              whose notes only the owner can withdraw.
-///           4. Everything else as v1: the OWNER (a wallet, a Safe or any contract, e.g. an Omega vault) has full
+///           4. Pay-per-request (x402) with a standard signed authorization: an agent REGISTERS an EIP-3009
+///              transferWithAuthorization on chain (`authorizePayment`: a capped token, an allowlisted payee, valid
+///              at most until the end of the current spend bucket and for at most 1 hour); it is charged against the
+///              token's caps at once, exactly like a transfer, in the bucket it can be settled in, so the rolling
+///              guarantee holds for the real settlement times too. ERC-1271
+///              `isValidSignature` then answers yes ONLY for the EIP-712 digest of such a registered, uncancelled,
+///              unexpired authorization, with a signature by the agent that registered it, while that agent is active
+///              and the wallet is not paused. Every other digest (permits, Permit2, Across speed-ups, anything else)
+///              is refused, so no signature can move more than the caps allow.
+///           5. Everything else as v1: the OWNER (a wallet, a Safe or any contract, e.g. an Omega vault) has full
 ///              control; an AGENT can only run policy-checked batches; outflows are MEASURED from balances; assets
 ///              without a cap cannot be moved by an agent; no delegatecall, no self-calls by the agent, allowances set
-///              by the agent must be back to 0, two-step ownership, per-agent expiry, pause. No admin, no upgrade, no
-///              ERC-1271 (nothing can pull with a signature, and nobody can sign an Across speed-up for the wallet).
+///              by the agent must be back to 0, two-step ownership, per-agent expiry, pause. No admin, no upgrade.
 ///         The initial policy is applied by `initialize`, which only the creator can call, once (the factory calls it
 ///         in the creation transaction; the CREATE2 salt binds the policy).
 contract OmegaAgentWalletV2 {
@@ -41,6 +49,17 @@ contract OmegaAgentWalletV2 {
     uint64 public constant MAX_PROPOSAL_TTL = 7 days;
     bytes4 internal constant APPROVE = 0x095ea7b3;
     bytes4 internal constant TRANSFER = 0xa9059cbb;
+    /// EIP-3009 TransferWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256
+    /// validBefore,bytes32 nonce): the same type hash in USDC (FiatToken) and USDG (Paxos).
+    bytes32 public constant TRANSFER_WITH_AUTHORIZATION_TYPEHASH =
+        0x7c7c6cdb67a18743f49ec6fa9b35f50d52ed05cbed4cc592e13b44501c1a2267;
+    /// Longest validity of a registered payment authorization (it also ends with the current spend bucket).
+    uint64 public constant MAX_PAYMENT_TTL = 1 hours;
+    bytes4 internal constant ERC1271_MAGIC = 0x1626ba7e;
+    uint256 internal constant HALF_N = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0;
+
+    uint8 public constant PAYMENT_ACTIVE = 1;
+    uint8 public constant PAYMENT_CANCELLED = 2;
 
     /// Check kinds. SELF: the address is this wallet. RECIPIENT: this wallet or an allowlisted recipient (v1).
     /// LISTED: an allowlisted recipient (never this wallet). NOTE: the word is a one-time value the owner registered
@@ -114,6 +133,14 @@ contract OmegaAgentWalletV2 {
         uint128 amount;
     }
 
+    /// A registered EIP-3009 authorization (by its EIP-712 digest). It was charged against the caps when registered.
+    struct Payment {
+        address agent;
+        uint64 validBefore;
+        uint8 status;
+        address token;
+    }
+
     struct Proposal {
         address agent;
         uint64 expiresAt;
@@ -155,6 +182,8 @@ contract OmegaAgentWalletV2 {
 
     mapping(bytes32 hash => Proposal) public proposals;
 
+    mapping(bytes32 digest => Payment) public payments;
+
     // ------------------------------------------------------------------------------------------------ events
     event Executed(address indexed agent, uint256 calls, bytes32 callsHash);
     event Spent(address indexed asset, uint256 amount, uint256 usedInWindow);
@@ -179,6 +208,18 @@ contract OmegaAgentWalletV2 {
     event ProposalApproved(bytes32 indexed hash, address indexed agent);
     event ProposalRejected(bytes32 indexed hash);
     event ProposalCancelled(bytes32 indexed hash);
+    /// A signed payment the agent registered (x402): `digest` is what isValidSignature accepts until validBefore.
+    event PaymentAuthorized(
+        bytes32 indexed digest,
+        address indexed agent,
+        address indexed token,
+        address to,
+        uint256 amount,
+        uint256 validAfter,
+        uint256 validBefore,
+        bytes32 nonce
+    );
+    event PaymentCancelled(bytes32 indexed digest);
 
     // ------------------------------------------------------------------------------------------------ errors
     error NotOwner();
@@ -208,6 +249,8 @@ contract OmegaAgentWalletV2 {
     error ProposalNotPending(bytes32 hash);
     error ProposalExpired(bytes32 hash, uint64 expiresAt);
     error ProposalMismatch(bytes32 hash);
+    error PaymentExists(bytes32 digest);
+    error PaymentNotActive(bytes32 digest);
 
     // ------------------------------------------------------------------------------------------------ setup
     /// @dev The policy is applied by `initialize`, called once by the creator (the factory, in the same transaction),
@@ -294,6 +337,58 @@ contract OmegaAgentWalletV2 {
         if (msg.sender != p.agent) revert NotAgent(msg.sender);
         p.status = PROPOSAL_CANCELLED;
         emit ProposalCancelled(hash);
+    }
+
+    /// @notice Register an EIP-3009 transferWithAuthorization from this wallet (x402 `exact`): `token` must be capped,
+    ///         `to` allowlisted, validBefore at most `paymentDeadline(token)` (the end of the current spend bucket,
+    ///         and at most MAX_PAYMENT_TTL away). The amount is charged against the caps NOW, exactly like a
+    ///         transfer, and stays charged even if the payment is never settled or is cancelled (it releases with the
+    ///         rolling window). Since a settlement can only happen in the bucket that was charged, the rolling
+    ///         guarantee (any interval of length `period`) holds for the real transfer times. Afterwards isValidSignature accepts this digest, signed by the
+    ///         calling agent, until validBefore or until it is cancelled, the agent is revoked or the wallet paused.
+    function authorizePayment(
+        address token,
+        address to,
+        uint256 amount,
+        uint256 validAfter,
+        uint256 validBefore,
+        bytes32 nonce
+    ) external returns (bytes32 digest) {
+        _onlyActiveAgent();
+        if (!isCapped[token]) revert AssetNotCapped(0, token);
+        if (!isRecipient[to]) revert RecipientNotAllowed(0, to);
+        if (amount == 0) revert BadConfig();
+        if (validBefore <= block.timestamp || validBefore > paymentDeadline(token) || validAfter >= validBefore) {
+            revert BadExpiry();
+        }
+        digest = paymentDigest(token, to, amount, validAfter, validBefore, nonce);
+        if (payments[digest].agent != address(0)) revert PaymentExists(digest);
+        _spend(token, amount);
+        payments[digest] = Payment(msg.sender, uint64(validBefore), PAYMENT_ACTIVE, token);
+        emit PaymentAuthorized(digest, msg.sender, token, to, amount, validAfter, validBefore, nonce);
+    }
+
+    /// @notice The registering agent or the owner withdraws a registered payment: isValidSignature refuses it from now
+    ///         on. What was charged stays charged (a settlement may already have happened).
+    function cancelPayment(bytes32 digest) external {
+        Payment storage p = payments[digest];
+        if (p.status != PAYMENT_ACTIVE) revert PaymentNotActive(digest);
+        if (msg.sender != p.agent && msg.sender != owner) revert NotAgent(msg.sender);
+        p.status = PAYMENT_CANCELLED;
+        emit PaymentCancelled(digest);
+    }
+
+    /// @notice ERC-1271. The magic value only for the digest of a registered, active, unexpired payment, with a
+    ///         65-byte low-s signature of that digest by the agent that registered it, while that agent is active, the
+    ///         token still capped and the wallet not paused. 0xffffffff for everything else.
+    function isValidSignature(bytes32 hash, bytes calldata signature) external view returns (bytes4) {
+        Payment memory p = payments[hash];
+        uint64 until = agentValidUntil[p.agent];
+        if (
+            p.status != PAYMENT_ACTIVE || block.timestamp >= p.validBefore || paused || until == 0
+                || block.timestamp > until || !isCapped[p.token] || _recover(hash, signature) != p.agent
+        ) return 0xffffffff;
+        return ERC1271_MAGIC;
     }
 
     function _onlyActiveAgent() private view {
@@ -600,6 +695,34 @@ contract OmegaAgentWalletV2 {
         return keccak256(abi.encode(block.chainid, address(this), id, calls));
     }
 
+    /// The latest validBefore `authorizePayment` accepts for `token` now: the end of the current spend bucket of its
+    /// cap, at most MAX_PAYMENT_TTL from now (0 for an uncapped token).
+    function paymentDeadline(address token) public view returns (uint256 deadline) {
+        uint32 period = _caps[token].period;
+        if (period == 0) return 0;
+        uint256 w = _width(period);
+        deadline = (block.timestamp / w + 1) * w;
+        if (deadline > block.timestamp + MAX_PAYMENT_TTL) deadline = block.timestamp + MAX_PAYMENT_TTL;
+    }
+
+    /// The EIP-712 digest `token` checks for transferWithAuthorization(from = this wallet, ...), with the token's own
+    /// DOMAIN_SEPARATOR (USDC, USDG and other EIP-3009 tokens).
+    function paymentDigest(
+        address token,
+        address to,
+        uint256 amount,
+        uint256 validAfter,
+        uint256 validBefore,
+        bytes32 nonce
+    ) public view returns (bytes32) {
+        (bool ok, bytes memory ret) = token.staticcall(abi.encodeWithSignature("DOMAIN_SEPARATOR()"));
+        if (!ok || ret.length != 32) revert BadConfig();
+        bytes32 sh = keccak256(
+            abi.encode(TRANSFER_WITH_AUTHORIZATION_TYPEHASH, address(this), to, amount, validAfter, validBefore, nonce)
+        );
+        return keccak256(abi.encodePacked(hex"1901", abi.decode(ret, (bytes32)), sh));
+    }
+
     function agents() external view returns (address[] memory a, uint64[] memory validUntil) {
         a = _agents;
         validUntil = new uint64[](a.length);
@@ -770,6 +893,16 @@ contract OmegaAgentWalletV2 {
 
     function _key(address target, bytes4 selector) private pure returns (bytes32) {
         return keccak256(abi.encodePacked(target, selector));
+    }
+
+    /// ecrecover of a 65-byte (r, s, v) signature; address(0) for anything malformed or with a high s.
+    function _recover(bytes32 hash, bytes calldata sig) private pure returns (address) {
+        if (sig.length != 65) return address(0);
+        bytes32 r = bytes32(sig[0:32]);
+        bytes32 s = bytes32(sig[32:64]);
+        uint8 v = uint8(sig[64]);
+        if (uint256(s) > HALF_N || (v != 27 && v != 28)) return address(0);
+        return ecrecover(hash, v, r, s);
     }
 
     function _balanceOf(address token) private view returns (uint256) {

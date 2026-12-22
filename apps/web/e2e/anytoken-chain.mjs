@@ -16,6 +16,11 @@ const FEE_ADMIN = '0x000000000000000000000000000000000000e2fe'; // synthetic own
 
 export const WETH = '0x0bd7d308f8e1639fab988df18a8011f41eacad73';
 export const USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
+// The app's other registry tokens on 4663 (apps/web/src/flows/tokens.ts): home reads their balances (0 here).
+const REGISTRY_OTHERS = new Map([
+  ['0xd5bf43f29bf7aa5bb42ae9e217b84b86eb7a4b94', { symbol: 'LOCK', name: 'HoodLock' }],
+  ['0xb08efb3599b2fab3df19cef1009524fd168a8fa4', { symbol: 'OMEGA', name: 'Omega' }],
+]);
 export const ROUTER = '0xcaf681a66d020601342297493863e78c959e5cb2';
 const V3_FACTORY = '0x1f7d7550b1b028f7571e69a784071f0205fd2efa';
 const QUOTER_V2 = '0x33e885ed0ec9bf04ecfb19341582aadcb4c8a9e7';
@@ -119,7 +124,7 @@ export function syntheticChain({ user, nowMs = Date.now() }) {
         case 'pendingFee': return encodeAbiParameters([{ type: 'uint16' }, { type: 'uint64' }], [0, 0n]);
       }
     }
-    const tok = BY_TOKEN.get(to);
+    const tok = BY_TOKEN.get(to) ?? REGISTRY_OTHERS.get(to);
     if (tok || to === WETH || to === USDG) {
       const meta = tok ?? (to === WETH ? { symbol: 'WETH', name: 'Wrapped Ether' } : { symbol: 'USDG', name: 'USDG' });
       const d = decodeFunctionData({ abi: ERC20, data });
@@ -223,7 +228,7 @@ export function syntheticChain({ user, nowMs = Date.now() }) {
       case 'eth_blockNumber': return ok(toHex(HEAD));
       case 'eth_getBlockByNumber': return ok(block(p[0]));
       case 'eth_getBalance': return ok(lc(p[0]) === lc(user) ? '0xde0b6b3a7640000' : '0x0');
-      case 'eth_getCode': return ok(BY_TOKEN.has(lc(p[0])) || lc(p[0]) === WETH || lc(p[0]) === USDG || lc(p[0]) === SWAP_ROUTER || lc(p[0]) === FEE_CONFIG ? TOKEN_CODE : '0x');
+      case 'eth_getCode': return ok(BY_TOKEN.has(lc(p[0])) || REGISTRY_OTHERS.has(lc(p[0])) || lc(p[0]) === WETH || lc(p[0]) === USDG || lc(p[0]) === SWAP_ROUTER || lc(p[0]) === FEE_CONFIG ? TOKEN_CODE : '0x');
       case 'eth_getStorageAt': return ok('0x' + '00'.repeat(32));
       case 'eth_getTransactionCount': return ok('0x0');
       case 'eth_gasPrice': return ok('0x989680');

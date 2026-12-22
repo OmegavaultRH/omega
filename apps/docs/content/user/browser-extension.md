@@ -43,7 +43,9 @@ contracts, and arrives with a later release. Version 0.1.4 does not have it. Onc
   through the Omega swap contract on Base and pay the Omega fee shown (0.30%; 0.10% between stablecoins).
 - Every Base transaction is checked before you sign: a test run, the gas, and Base's small Ethereum data fee, which is
   part of the maximum network fee you approve. OMEGA never signs above that maximum.
-- Base transactions are signed with the built-in wallet. Sites you connect to the extension stay on Robinhood Chain.
+- Base transactions are signed with the built-in wallet, or with your own wallet (MetaMask, Rabby, …) through the Omega
+  website: pick **My other wallet** when you sign. The website test-runs the transaction again before your wallet
+  opens. Sites you connect to the extension stay on Robinhood Chain.
 - The bridge, vaults, privacy pools and HoodLock stay on Robinhood Chain in the extension; their screens say so and
   switch you back in one tap. Vaults on Base are in the [web app](vaults-vs-wallet-balances.md#vaults-on-base).
 

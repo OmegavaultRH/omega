@@ -18,7 +18,7 @@ import { WalletCta } from '../components/OmegaWallet.tsx';
 import { AnyTokenField } from '../components/AnyTokenField.tsx';
 import { TokenRiskSummary } from '../components/TokenRiskSummary.tsx';
 import { BASE, capabilityCell, cellUsable } from '@omega/domain';
-import { BUILD } from '../flows/multichain.ts';
+import { BUILD, VIEW_NETWORK, isRemoteView, nextViewsFor, viewOfChain, type NetworkView } from '../flows/multichain.ts';
 import { NetworkSwitch, NotOnNetwork, multichainOffered, useNetworkView } from '../components/Networks.tsx';
 import { ANY_CHAIN, ANY_TOKEN_TEXT, anyQuoteKey, fetchAnyTokenQuote, fetchPastedToken, needsRiskCheck, omegaOpensText, parseSwapLink, planDirectSwap, planOmegaSwap, riskGate, universalAdapter, unwrapStep, usesAnyTokenRoute, wethReceived, type AnyTokenMode, type AnyTokenQuote, type RiskSideState } from '../flows/anyToken.ts';
 import { useDebounced } from '../lib/useDebounced.ts';
@@ -62,16 +62,22 @@ const dropUnsent = (ids: readonly string[]) => {
   }
 };
 
-/** Swap: Robinhood Chain or, where this build offers it AND Omega's swap contract is deployed there, Base. */
+/**
+ * Swap: Robinhood Chain or, where this build offers it AND Omega's swap contract is deployed there, Base; and each next
+ * network (Arbitrum One, OP Mainnet, Ethereum) whose swap cell is usable in this build (its swap router is in its
+ * deployments file).
+ */
 export default function Swap() {
   const saved = useNetworkView();
+  const views: NetworkView[] = ['robinhood', 'base', ...nextViewsFor('swap').filter((x) => !!universalAdapter(VIEW_NETWORK[x].chainId))];
   // Deep links (extension, phone app) are for Robinhood Chain: they always open there.
-  const [pick, setPick] = useState<'robinhood' | 'base'>(() => (saved === 'base' && !hasSwapLink() ? 'base' : 'robinhood'));
+  const [pick, setPick] = useState<NetworkView>(() => (views.includes(saved) && saved !== 'robinhood' && !hasSwapLink() ? saved : 'robinhood'));
   if (!multichainOffered()) return <ChainSwap chainId={ANY_CHAIN} />;
+  const net = isRemoteView(pick) && pick !== 'base' ? VIEW_NETWORK[pick] : null;
   return (
     <>
       <div className="w-page">
-        <NetworkSwitch views={['robinhood', 'base']} value={pick} onChange={(x) => setPick(x === 'base' ? 'base' : 'robinhood')} label="Network to swap on" />
+        <NetworkSwitch views={views} value={pick} onChange={(x) => setPick(views.includes(x) ? x : 'robinhood')} label="Network to swap on" />
       </div>
       {pick === 'base' && baseSwapOpen() ? (
         <ChainSwap chainId={BASE.chainId} key="base" />
@@ -88,6 +94,8 @@ export default function Swap() {
             <NotOnNetwork network={BASE} op="swap" />
           )}
         </div>
+      ) : net ? (
+        <ChainSwap chainId={net.chainId} key={pick} />
       ) : (
         <ChainSwap chainId={ANY_CHAIN} key="robinhood" />
       )}
@@ -119,7 +127,7 @@ function ChainSwap({ chainId: CHAIN }: { chainId: number }) {
   const allJobs = useJobs();
   const registry = tokensFor(CHAIN);
   const onHome = CHAIN === ANY_CHAIN;
-  const chainName = onHome ? 'Robinhood Chain' : BASE.name;
+  const chainName = onHome ? 'Robinhood Chain' : CHAIN === BASE.chainId ? BASE.name : (viewOfChain(CHAIN) ? VIEW_NETWORK[viewOfChain(CHAIN)!].name : `Chain ${CHAIN}`);
   const [inId, setIn] = useState(() => defaultPair(CHAIN).inId);
   const [outId, setOut] = useState(() => defaultPair(CHAIN).outId);
   // Tokens picked by address or from discovery join the page's list (the registry stays first and unchanged).
@@ -417,7 +425,7 @@ function ChainSwap({ chainId: CHAIN }: { chainId: number }) {
             <OmegaRoutesWord adapter={!!adapterAddr} status={venue.data} />
           </>
         }
-        lede={onHome ? 'Trade tokens on Robinhood Chain. Swaps are public on chain.' : 'Trade tokens on Base. Every swap goes through Omega’s swap contract and pays the Omega fee shown (no fee-free direct route here). Swaps are public on chain.'}
+        lede={onHome ? 'Trade tokens on Robinhood Chain. Swaps are public on chain.' : `Trade tokens on ${chainName}. Every swap goes through Omega’s swap contract and pays the Omega fee shown (no fee-free direct route here). Swaps are public on chain.`}
       />
       <div className={`sw-grid${reviewing ? ' is-reviewing' : ''}`}>
         <section className="sw-card" aria-label="What you swap">

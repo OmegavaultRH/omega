@@ -23,8 +23,12 @@ const dist = process.env.OMEGA_EXT_DIST ? resolve(root, process.env.OMEGA_EXT_DI
 const shots = process.env.OMEGA_EXT_E2E_SHOTS ? resolve(root, process.env.OMEGA_EXT_E2E_SHOTS) : join(root, 'shots');
 const videoTmp = join(shots, '.video');
 const WATCH = '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73'; // WETH contract on 4663: public contract, holds ETH, no individual's wallet (engineering rule 9)
+// The Omega swap check refuses a recipient that is a contract on the route (WETH is one), so the swap review watches
+// another public contract that holds ETH and is not on any route: the Relay depository on 4663.
+const SWAP_WATCH = '0x4cD00E387622C35bDDB9b4c962C136462338BC31';
 const DEVICE_PASS = 'e2e device passphrase 2026';
 const KIT_PASS = 'e2e recovery kit passphrase!';
+const NOTES_PASS = 'e2e notes file passphrase';
 // Local WalletConnect relay (e2e/wc-relay.mjs); the build gets a synthetic project id so the client is bundled.
 const WC_RELAY_PORT = Number(process.env.OMEGA_WC_RELAY_PORT ?? PORT + 2);
 const WC_RELAY_URL = `ws://127.0.0.1:${WC_RELAY_PORT}`;
@@ -199,6 +203,8 @@ await step('swap: live price through the Omega swap router on 4663 (W key)', asy
 });
 
 await step('review: swap through the Omega swap router, stable TxReview with every field, then Authorize → handoff', async () => {
+  await send(P, 'watch.set', { address: SWAP_WATCH, label: 'Relay depository' });
+  await P.getByTestId('x-via-omega').waitFor({ timeout: 25_000 });
   await P.getByTestId('x-swap-review-omega').click();
   await P.waitForSelector('.om-review', { timeout: 30_000 });
   await P.waitForTimeout(250);
@@ -273,6 +279,7 @@ await step('kill the service worker (CDP ServiceWorker.stopAllWorkers) → state
   const left = await sw.evaluate(() => globalThis.__omegaPollNow());
   const alarms = await sw.evaluate(() => chrome.alarms.getAll().then((a) => a.map((x) => x.name)));
   assert(alarms.includes('omega.poll'), 'poll alarm re-armed');
+  await send(P, 'watch.set', { address: WATCH, label: 'WETH contract' });
   return { statusTransitions: [...new Set(status)], pendingAfterPoll: left, alarms };
 });
 
@@ -510,7 +517,7 @@ await step('privacy screen', async () => {
   await shot(P, '13-privacy');
 });
 
-await step('privacy: receive, send privately (receive code → web app; meta-address → 1 reviewed job through Omega), incoming scan', async () => {
+await step('privacy: receive, send privately (receive code → private balance Send; meta-address → 1 reviewed job through Omega), incoming scan', async () => {
   // Synthetic stealth keys (no funds, never used on any network).
   const keys = stealthKeysFromSecrets(new Uint8Array(32).fill(0x31), new Uint8Array(32).fill(0x32));
   const v = viewerOf(keys);
@@ -520,20 +527,55 @@ await step('privacy: receive, send privately (receive code → web app; meta-add
   await P.getByText('Receive privately').waitFor();
   assert(await P.getByTestId('x-privacy-full').isVisible(), 'popup offers the full privacy flows');
   assert((await P.getByTestId('x-ps-to').count()) === 0, 'popup stays compact');
+  // Popup → Send privately → a receive code is paid from the private balance: the full page opens with the code in its
+  // own route (base64url, inside the extension), never the website.
+  await P.getByTestId('privacy-send').click();
+  await P.getByTestId('pay-send-mode').getByRole('radio', { name: 'Privately' }).click();
+  await P.getByTestId('x-ps-to').fill(rc);
+  await P.getByText('Receive code · new note in a pool').waitFor();
+  await P.getByText(/Receive codes are paid from your private balance/).waitFor();
+  const go = P.getByTestId('x-ps-go');
+  assert((await go.innerText()).includes('Pay from my private balance'), `button says where the money comes from (${await go.innerText()})`);
+  const [full] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }), go.click()]);
+  watchErrors(full, 'dashboard-privacy-handoff');
+  await full.waitForLoadState('domcontentloaded').catch(() => undefined);
+  const fullUrl = full.url();
+  const param = fullUrl.split('#/privacy/')[1] ?? '';
+  assert(fullUrl.startsWith(U('dashboard.html#/privacy/')) && Buffer.from(param, 'base64url').toString('utf8') === rc, `full page opened with the code in its route: ${fullUrl.slice(0, 80)}`);
+  assert(!fullUrl.includes(rc) && !fullUrl.includes(`127.0.0.1:${PORT}`), 'the code stays inside the extension (no website, not in clear text)');
+  // Private balance → Send opens with the code filled in, once the notes file is open (made here: synthetic
+  // passphrase, no money in it).
+  const pool = full.getByTestId('privacy-pool');
+  await pool.getByTestId('x-notes-new').waitFor({ timeout: 30_000 });
+  await pool.getByTestId('x-notes-new').fill(NOTES_PASS);
+  await pool.getByTestId('x-notes-new2').fill(NOTES_PASS);
+  await pool.getByTestId('x-notes-create').click();
+  await pool.getByTestId('x-psend-to').waitFor({ timeout: 30_000 });
+  assert((await pool.getByTestId('x-psend-to').inputValue()) === rc, 'private balance Send pre-filled with the code from the popup');
+  await pool.getByText('Receive code: private money in a pool').waitFor();
+  await full.close();
+  await P.keyboard.press('Escape');
   const D = await ctx.newPage();
   watchErrors(D, 'dashboard-privacy');
   await D.setViewportSize({ width: 1280, height: 900 });
   await D.goto(U('dashboard.html#/privacy'));
   await D.getByTestId('x-ps-to').waitFor();
-  await D.waitForFunction(() => /Not registered for this account|Could not read|Registered publicly/.test(document.body.innerText), null, { timeout: 20_000 });
-  // receive code → opens the web app with the code in the fragment
+  await D.waitForFunction(() => /Not set up for this account|Could not read|\(not published\)|st:eth:0x/.test(document.body.innerText), null, { timeout: 20_000 });
+  // On the full page the code goes to Private balance → Send on the same page: no new tab, nothing to the website.
   await D.getByTestId('x-ps-to').fill(rc);
   await D.getByText('Receive code · new note in a pool').waitFor();
-  const [web] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }), D.getByTestId('x-ps-go').click()]);
-  await web.waitForLoadState('domcontentloaded').catch(() => undefined);
-  const webUrl = web.url();
-  assert(webUrl.startsWith(`http://127.0.0.1:${PORT}/privacy#send=`) && decodeURIComponent(webUrl.split('#send=')[1]) === rc, `web app opened with the code in the fragment: ${webUrl.slice(0, 80)}`);
-  await web.close();
+  const pagesBefore = ctx.pages().length;
+  const dashUrl = D.url();
+  await D.getByTestId('x-ps-go').click();
+  await D.waitForTimeout(1500);
+  assert(ctx.pages().length === pagesBefore, `no page opened (${ctx.pages().length - pagesBefore} new)`);
+  assert(D.url() === dashUrl, `stays on the privacy page (${D.url()})`);
+  const dpool = D.getByTestId('privacy-pool');
+  await dpool.getByTestId('x-notes-pass').waitFor({ timeout: 30_000 });
+  await dpool.getByTestId('x-notes-pass').fill(NOTES_PASS);
+  await dpool.getByTestId('x-notes-unlock').click();
+  await dpool.getByTestId('x-psend-to').waitFor({ timeout: 30_000 });
+  assert((await dpool.getByTestId('x-psend-to').inputValue()) === rc, 'private balance Send on the same page pre-filled with the code');
   // wrong-chain code: shown as a problem, nothing opens
   await D.getByTestId('x-ps-to').fill(rc.replace(':4663:', ':31337:'));
   await D.getByText(/This code is for chain 31337/).waitFor();
@@ -558,7 +600,7 @@ await step('privacy: receive, send privately (receive code → web app; meta-add
   const scanned = await D.getByTestId('x-scan-result').count();
   await D.screenshot({ path: join(shots, '13b-privacy-dashboard.png'), fullPage: true });
   await D.close();
-  return `rc2 → ${webUrl.split('#')[0]}#send=…; st: → 1 job via Omega's transfer router (pay + announce + fee); scan ${scanned ? 'completed (live 4663)' : 'reported an RPC error'}`;
+  return `rc2 → popup opens dashboard.html#/privacy/<code> → private balance Send pre-filled; on the full page Send is pre-filled in place (no tab); st: → 1 job via Omega's transfer router (pay + announce + fee); scan ${scanned ? 'completed (live 4663)' : 'reported an RPC error'}`;
 });
 
 await step('rewards & proof: HoodLock locks for watched address (live read-only)', async () => {

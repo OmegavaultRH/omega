@@ -20,13 +20,14 @@ import { keccak256, type Hex } from 'viem';
 import { HANDOFF_REPORT_GRACE_MS, HANDOFF_TTL_MS } from './constants.ts';
 import { MessageError } from './messages.ts';
 import { JobsSchema, KEYS, type JobsState, type TypedStore } from './store.ts';
+import { isNextChain } from './baseNetwork.ts';
 
 export type FinalityProbe = (chainId: number, hash: `0x${string}`) => Promise<{ status: 'pending' | 'soft' | 'safe' | 'finalized' | 'not_found'; blockNumber?: bigint; reverted?: boolean }>;
 
 const hexId = (n: number) => Array.from(randomBytes(n), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export interface CreateJobInput {
-  kind: 'swap' | 'approve' | 'revoke' | 'transfer' | 'bridge' | 'bridge_claim' | 'bridge_redeem' | 'hoodlock_lock' | 'hoodlock_extend' | 'hoodlock_withdraw' | 'vault_deposit' | 'vault_withdraw' | 'vault_action' | 'privacy_deposit' | 'privacy_withdraw';
+  kind: 'swap' | 'approve' | 'revoke' | 'transfer' | 'bridge' | 'bridge_claim' | 'bridge_redeem' | 'hoodlock_lock' | 'hoodlock_extend' | 'hoodlock_withdraw' | 'vault_deposit' | 'vault_withdraw' | 'vault_action' | 'privacy_deposit' | 'privacy_withdraw' | 'agent_wallet';
   idempotencyKey: string;
   material: Material;
   tx: { to: string; data: string; value: string; chainId: number };
@@ -102,14 +103,20 @@ export class JobStore {
     });
   }
 
-  /** Create (or return the live) single-use handoff token for a confirmed job. */
-  async handoff(jobId: string): Promise<{ token: string; expiresAt: number }> {
+  /**
+   * Create (or return the live) single-use handoff token for a confirmed job. `baseChains` lists the Base chain when this
+   * build offers Base jobs (baseJobChains): the website's handoff page signs on Robinhood Chain, its parent chain and
+   * Base; a Base job in a build that does not offer Base is refused.
+   */
+  async handoff(jobId: string, baseChains: readonly number[] = []): Promise<{ token: string; expiresAt: number }> {
     return this.local.update(KEYS.jobs, JobsSchema, (s) => {
       const job = s.jobs[jobId];
       if (!job) throw new MessageError('not_found', 'job not found');
       if (job.state !== 'authorizing') throw new MessageError('conflict', job.txHash ? 'already submitted; nothing to sign' : 'confirm the review first');
-      // The website's handoff page signs only on Robinhood Chain and its parent chain; Base jobs sign in the Omega wallet.
-      if (job.material.chainId === 8453) throw new MessageError('unavailable', 'Base transactions are signed with the Omega wallet in the extension, not on the website');
+      if (job.material.chainId === 8453 && !baseChains.includes(8453)) throw new MessageError('unavailable', 'Base is not offered in this build of the extension');
+      // The next networks (Arbitrum One, OP Mainnet, Ethereum): the same rule. Ethereum jobs for the canonical bridge
+      // (the parent chain) are not remote jobs and keep their own path.
+      if (isNextChain(job.material.chainId) && job.material.chainId !== 1 && !baseChains.includes(job.material.chainId)) throw new MessageError('unavailable', 'This network is not offered in this build of the extension');
       const t = this.now();
       if (job.quote && t >= job.quote.expiresAt) throw new MessageError('expired', 'quote expired; review a fresh quote');
       const cur = s.handoffs[jobId];

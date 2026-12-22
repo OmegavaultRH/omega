@@ -20,6 +20,7 @@ describe('agent wallet v2 default rules', () => {
           { kind: AGENT_WALLET_V2_CHECK.self, inTuple: false, arg: 0, field: 0 },
           { kind: AGENT_WALLET_V2_CHECK.listed, inTuple: false, arg: 1, field: 0 },
           { kind: AGENT_WALLET_V2_CHECK.zero, inTuple: true, arg: 11, field: 0 },
+          { kind: AGENT_WALLET_V2_CHECK.zero, inTuple: false, arg: 7, field: 0 },
         ]);
       }
       expect(spenders.map(lc)).toContain(lc(spoke));
@@ -53,7 +54,10 @@ describe('agent wallet v2 default rules', () => {
     expect(router).toHaveLength(2);
     for (const r of router) expect(r.checks).toEqual([{ kind: AGENT_WALLET_V2_CHECK.self, inTuple: true, arg: 0, field: 8 }]);
     const across = r4663.rules.find((r) => lc(r.target) === lc('0x4925669B7F9eF4B11FaB16e80d25d1768b10990B'));
-    expect(across?.checks).toEqual([{ kind: AGENT_WALLET_V2_CHECK.listed, inTuple: false, arg: 0, field: 0 }]);
+    expect(across?.checks).toEqual([
+      { kind: AGENT_WALLET_V2_CHECK.listed, inTuple: false, arg: 0, field: 0 },
+      { kind: AGENT_WALLET_V2_CHECK.zero, inTuple: false, arg: 6, field: 0 },
+    ]);
     const send = r4663.rules.find((r) => lc(r.target) === lc('0xF18d216AEF44a8694242787539A1e3BBFB1Ff30b'));
     expect(send?.checks).toEqual([{ kind: AGENT_WALLET_V2_CHECK.recipient, inTuple: false, arg: 2, field: 0 }]);
     expect(r4663.rules.length).toBeLessThanOrEqual(32);

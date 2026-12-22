@@ -16,7 +16,7 @@ describe('buildOmegaRouterSwap (shared by extension and phone)', () => {
   it('pins the router to 0x87fAC6d1… and the venue list', () => {
     expect(SR.toLowerCase()).toBe('0x87fac6d157bbbfa79ff2eaa1e09122e4cbb1058b');
     expect(omegaPinnedVenues(4663)).toContain(D.swapRouter02.toLowerCase());
-    expect(omegaPinnedVenues(1)).toEqual([]);
+    expect(omegaPinnedVenues(137)).toEqual([]);
   });
   it('ETH in: sends value, no approval, every check passes', () => {
     const r = buildOmegaRouterSwap({ chainId: 4663, adapter: SR, account: USER, route: route(D.weth, USDG, D.weth), tokenIn: 'native', tokenOut: USDG, amountIn: 10n ** 16n, feeBps: 30, deadline: nowS + 300n, nowSeconds: nowS, nonce: 7n });
@@ -62,6 +62,6 @@ describe('buildOmegaRouterSwap on Base (8453)', () => {
     expect(bad.ok).toBe(false);
   });
   it('refuses a chain with no Omega swaps', () => {
-    expect(() => buildOmegaRouterSwap({ chainId: 1, adapter: SR_B, account: USER, route: routeB([]), tokenIn: 'native', tokenOut: USDC, amountIn: 1n, feeBps: 30, deadline: nowS + 300n, nowSeconds: nowS })).toThrow(/not offered on chain 1/);
+    expect(() => buildOmegaRouterSwap({ chainId: 137, adapter: SR_B, account: USER, route: routeB([]), tokenIn: 'native', tokenOut: USDC, amountIn: 1n, feeBps: 30, deadline: nowS + 300n, nowSeconds: nowS })).toThrow(/not offered on chain 137/);
   });
 });

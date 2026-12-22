@@ -19,6 +19,11 @@ export const PRIVACY_KEYS_PIN = (env.VITE_PRIVACY_KEYS_SHA256 ?? '').trim().toLo
  */
 const CHAIN_KEYS: Readonly<Record<number, { manifest: string; pin: string }>> = {
   8453: { manifest: 'manifest.8453.json', pin: (env.VITE_PRIVACY_KEYS_SHA256_8453 ?? '').trim().toLowerCase() },
+  // The next networks: manifest.<chainId>.json (privacy-keys.mjs --chain <chainId>), pinned by VITE_PRIVACY_KEYS_SHA256_<chainId>.
+  42161: { manifest: 'manifest.42161.json', pin: (env.VITE_PRIVACY_KEYS_SHA256_42161 ?? '').trim().toLowerCase() },
+  10: { manifest: 'manifest.10.json', pin: (env.VITE_PRIVACY_KEYS_SHA256_10 ?? '').trim().toLowerCase() },
+  130: { manifest: 'manifest.130.json', pin: (env.VITE_PRIVACY_KEYS_SHA256_130 ?? '').trim().toLowerCase() },
+  1: { manifest: 'manifest.1.json', pin: (env.VITE_PRIVACY_KEYS_SHA256_1 ?? '').trim().toLowerCase() },
 };
 export function privacyKeysFor(chainId: number): { manifest: string; pin: string } {
   return CHAIN_KEYS[chainId] ?? { manifest: 'manifest.json', pin: PRIVACY_KEYS_PIN };

@@ -6,7 +6,8 @@ import { checkHopsTwap, createReadClient, estimateFees, opStackDataFee, createHo
 import { scanAllowances, type AllowanceScan } from '@omega/security';
 import { formatEther } from 'viem';
 import { omegaToken, type Quote } from '@omega/domain';
-import { BASE_CHAIN_ID, BASE_TOKENS, gasCapFor, rpcUrlFor } from '../../shared/baseNetwork.ts';
+import { BASE_CHAIN_ID, BASE_TOKENS, gasCapFor, isNextChain, nextTokens, remoteOffers, rpcUrlFor } from '../../shared/baseNetwork.ts';
+const FLAVOUR_CHAIN: 'dev' | 'prod' = typeof __OMEGA_BUILD__ !== 'undefined' ? __OMEGA_BUILD__.flavour : 'dev';
 
 const clients = new Map<number, ReadClient>();
 const BUILD_CFG: { baseRpcUrl?: string } = typeof __OMEGA_BUILD__ !== 'undefined' ? __OMEGA_BUILD__ : {};
@@ -31,6 +32,8 @@ export interface TokenDef {
 export function tokensFor(chainId: number): TokenDef[] {
   // Base: ETH, USDC and WETH, the same list as the web app (src/shared/baseNetwork.ts BASE_TOKENS).
   if (chainId === BASE_CHAIN_ID) return [{ id: `${chainId}:native`, symbol: 'ETH', name: 'Ether', decimals: 18, address: 'native', evidence: 'Base native asset (docs.base.org)' }, ...BASE_TOKENS.map((t) => ({ id: `${chainId}:${t.address}`, symbol: t.symbol, name: t.name, decimals: t.decimals, address: t.address, evidence: t.evidence }))];
+  // The next networks: ETH, USDC and WETH from the remote chain registry (src/shared/baseNetwork.ts nextTokens).
+  if (isNextChain(chainId)) return [{ id: `${chainId}:native`, symbol: 'ETH', name: 'Ether', decimals: 18, address: 'native', evidence: 'native asset' }, ...nextTokens(chainId).map((t) => ({ id: `${chainId}:${t.address}`, ...t }))];
   const ch = getChain(chainId);
   if (!ch) return [];
   const out: TokenDef[] = [{ id: `${chainId}:native`, symbol: ch.nativeCurrency.symbol, name: ch.nativeCurrency.name, decimals: ch.nativeCurrency.decimals, address: 'native', evidence: 'native' }];
@@ -88,12 +91,12 @@ export function swapTx(chainId: number, quote: Quote, fee: FeeTier) {
   return buildExactInputSingleTx(chainId, quote, fee);
 }
 
-export const swapSupported = (chainId: number) => !!UNISWAP_V3_DEPLOYMENTS[chainId];
+export const swapSupported = (chainId: number) => !!UNISWAP_V3_DEPLOYMENTS[chainId] && (!isNextChain(chainId) || remoteOffers(chainId, 'swap', FLAVOUR_CHAIN));
 /**
  * Networks where a swap runs only through Omega's swap contract (no plain Uniswap route, no website hand-off): Base,
  * like the web app (apps/web/src/flows/anyToken.ts). Robinhood Chain keeps its direct Uniswap fallback.
  */
-export const omegaOnlySwaps = (chainId: number) => chainId === BASE_CHAIN_ID;
+export const omegaOnlySwaps = (chainId: number) => chainId === BASE_CHAIN_ID || isNextChain(chainId);
 
 export async function ownedLocks(chainId: number, owner: `0x${string}`) {
   const c = rc(chainId);

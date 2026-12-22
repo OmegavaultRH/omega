@@ -232,3 +232,29 @@ describe('proving in the extension', () => {
     ]);
   });
 });
+
+describe('EXT-N1 decrypted notes lock with the wallet and after the idle time', () => {
+  it('lockNotes (Lock now, wallet auto-lock) and the idle timer lock an open notes file', async () => {
+    const { lockNotes, notesIdleLock } = await import('../ui/privacy/notesLock.ts');
+    setNotesBackend(storageSealedBackend(new MemArea()), FAST);
+    await notes.load();
+    await notes.create('a long notes passphrase', 1);
+    expect(notesStore.get().status).toBe('unlocked');
+    // Before the fix only the manual button on the Privacy screen locked them; Lock now left them open.
+    lockNotes();
+    expect(notesStore.get().status).toBe('locked');
+
+    await notes.unlock('a long notes passphrase');
+    let t = 0;
+    const idle = notesIdleLock(60_000, () => t);
+    t = 59_000;
+    expect(idle.check()).toBe(false);
+    idle.touch();
+    t = 118_000;
+    expect(idle.check()).toBe(false);
+    expect(notesStore.get().status).toBe('unlocked');
+    t = 120_000;
+    expect(idle.check()).toBe(true);
+    expect(notesStore.get().status).toBe('locked');
+  });
+});

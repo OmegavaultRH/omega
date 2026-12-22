@@ -1,6 +1,6 @@
 {
   "name": "@omega/privacy",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "OMEGA privacy pools: shielded action builders, pool reads, note maths, the encrypted notes file, on-device PLONK proving inputs with proving keys downloaded and pinned by sha256, and the relayer client.",
   "keywords": [

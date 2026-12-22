@@ -1,6 +1,6 @@
 {
   "name": "@omega/crypto",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "OMEGA client-side cryptography: ML-DSA-65 post-quantum vault keys, canonical vault auth payloads, pairing, sealed key containers, stealth address keys (ERC-5564) and Poseidon.",
   "keywords": [

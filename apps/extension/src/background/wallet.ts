@@ -23,7 +23,7 @@ import type { SenderInfo } from '../shared/sender.ts';
 import { JobsSchema, KEYS, ProfileSchema, SettingsSchema, WALLET_KEYS, WalletConnectionsSchema, WalletRequestsSchema, WalletSigningSchema, type WalletRequestRecord, type WcVia } from '../shared/store.ts';
 import { WalletStore } from '../shared/wallet.ts';
 import { RpcError, WalletRpc, dataFee, fillTx, type FetchLike } from '../shared/walletRpc.ts';
-import { baseJobChains, rpcUrlFor } from '../shared/baseNetwork.ts';
+import { remoteJobChains, rpcUrlFor } from '../shared/baseNetwork.ts';
 
 export const WALLET_INTERNAL_TYPES: ReadonlySet<RequestType> = new Set<RequestType>([
   'wallet.create', 'wallet.import', 'wallet.unlock', 'wallet.lock', 'wallet.revealPhrase', 'wallet.backupVerify', 'wallet.addAccount', 'wallet.importKey',
@@ -75,7 +75,8 @@ export class WalletService {
    * against signChains().
    */
   jobChains(): number[] {
-    return [...this.signChains(), ...baseJobChains(this.app.env.build.flavour)];
+    // Base and the next networks (Arbitrum One, OP Mainnet, Ethereum) where this build offers their sends or swaps.
+    return [...new Set([...this.signChains(), ...remoteJobChains(this.app.env.build.flavour)])];
   }
 
   private rpcFor(chainId: number): WalletRpc {

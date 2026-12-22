@@ -42,5 +42,17 @@ describe('Base proving-key manifest', () => {
   it('each chain has its own relayer: Base never falls back to the Robinhood Chain relayer', () => {
     expect(privacyServices(4663).relayerUrl).toBe('https://relay.omegavault.tech');
     expect(privacyServices(8453)).toEqual({ relayerUrl: null, aspUrl: null });
+    // Nor do the next networks: no relayer until the build sets VITE_PRIVACY_RELAYER_URL_<chainId>.
+    for (const id of [42161, 10, 130, 1]) expect(privacyServices(id)).toEqual({ relayerUrl: null, aspUrl: null });
+  });
+
+  it('the next networks: the same files, a manifest bound to each chain, pinned by the production build', () => {
+    const home = JSON.parse(text('manifest.json')) as { chainId: number };
+    for (const id of [42161, 10, 130, 1]) {
+      const m = JSON.parse(text(`manifest.${id}.json`)) as { chainId: number };
+      expect(m.chainId).toBe(id);
+      expect({ ...m, chainId: 4663 }).toEqual(home);
+      expect(prodEnv[`VITE_PRIVACY_KEYS_SHA256_${id}`]).toBe(sha(text(`manifest.${id}.json`)));
+    }
   });
 });

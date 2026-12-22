@@ -384,7 +384,17 @@
       "label": "Agent wallet factory (agent accounts with owner-set spend caps)",
       "address": "0xB388A3E05E052eaa1341B77E15a5cE6c83981515",
       "contract": "src/agents/OmegaAgentWalletFactory.sol:OmegaAgentWalletFactory",
-      "creationTx": "0xc2f49b3f5f73c82d3639c317026f59c54c146b4d6d5bdf4126f96a824529c76b"
+      "creationTx": "0xc2f49b3f5f73c82d3639c317026f59c54c146b4d6d5bdf4126f96a824529c76b",
+      "sourcify": "exact_match"
+    },
+    {
+      "key": "agentWalletFactoryV2",
+      "area": "agents",
+      "label": "Agent wallet factory v2 (rolling spend limits, owner-approved requests, signed x402 payments)",
+      "address": "0x396d40bFE294d2be2002d31DC8C7bC285E4480E6",
+      "contract": "src/agents/OmegaAgentWalletFactoryV2.sol:OmegaAgentWalletFactoryV2",
+      "creationTx": "0x8718df6c2a43351ae1f5ff36fac9113e416881aeb0632cd52a14eb939cd72442",
+      "sourcify": "exact_match"
     }
   ],
   "notVerifiable": [

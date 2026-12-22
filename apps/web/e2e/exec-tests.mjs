@@ -60,6 +60,15 @@ export async function waitFor(fn, ms = 30_000, what = 'condition') {
 }
 
 /** Decode the adapter's swap event and the fee transfer to the FeeCollector from a receipt. */
+/**
+ * The Omega swap contract the app sends swaps to on the fork, and where its fee lands: the swap router add-on and its
+ * fee sink once deployed (contracts/deployments/4663/swaprouter.json), the core adapter and the FeeCollector before.
+ */
+export function swapContract(fork) {
+  const c = fork.contracts;
+  return c.swapRouter ? { adapter: c.swapRouter, collector: c.swapRouterFeeSink } : { adapter: c.universalSwapAdapter, collector: c.feeCollector };
+}
+
 export function swapFacts(receipt, adapter, collector) {
   let ev = null;
   const toCollector = [];
@@ -122,9 +131,40 @@ async function pickToken(page, field, query) {
   const box = page.getByRole('combobox', { name: 'Search by symbol, name or address' });
   await box.waitFor();
   await box.fill(query);
-  await page.waitForTimeout(400);
-  await box.press('Enter');
+  // Search results come in after a short pause; the checked token is ranked first.
+  const row = page.locator('.br-tpd__row').first();
+  await page.waitForFunction((q) => { const r = document.querySelector('.br-tpd__row'); return !!r && r.textContent.toUpperCase().includes(q.toUpperCase()); }, query, { timeout: 30_000 });
+  await row.click();
   await box.waitFor({ state: 'detached' });
+}
+
+/** Waits for a price through the Omega swap contract and returns the price box text (route details opened). */
+async function omegaPrice(page, label, details = false) {
+  const receipt = page.getByLabel('Swap price');
+  await page.locator('[data-route-mode="omega"]').waitFor({ timeout: 180_000 }).catch(async () => {
+    throw new Error(`${label}: no price through the Omega swap contract: ${(await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(-500)}`);
+  });
+  await receipt.getByText('Omega fee').first().waitFor({ timeout: 60_000 });
+  if (details) {
+    await page.evaluate(() => { const d = document.querySelector('[aria-label="Swap price"] details.sw-more'); if (d && !d.open) d.open = true; });
+    await page.waitForTimeout(300);
+  }
+  return (await receipt.textContent()).replace(/\s+/g, ' ');
+}
+
+/** One-click swap: the Swap button asks the wallet straight away (approval first when needed); waits for the swap on the fork. */
+async function swapNow(page, url, to, label) {
+  const before = Number(await rpc(url, 'eth_blockNumber'));
+  await page.getByTestId('swap-review-btn').click();
+  const r = await waitFor(async () => {
+    const x = await lastReceiptTo(url, EXEC_USER, to);
+    return x && Number(x.blockNumber) > before ? x : null;
+  }, 120_000, `${label} mined`).catch(async (e) => {
+    const sent = await page.evaluate(() => (window.__sentTx ?? []).map((t) => `${t.to}:${String(t.data).slice(0, 10)}`)).catch(() => []);
+    throw new Error(`${e.message} | sent ${JSON.stringify(sent)} | screen: ${(await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(-400)}`);
+  });
+  expect(r.status === '0x1', `${label}: transaction succeeded on the fork`);
+  return { receipt: r };
 }
 
 
@@ -164,83 +204,65 @@ export async function reviewSwap(page) {
 }
 
 export const execTests = {
-  /** ETH → USDG and USDG → WETH (exact approval of the adapter) through OmegaUniversalSwapAdapter; fee to FeeCollector. */
+  /** ETH → USDG and USDG → WETH (exact approval) through the Omega swap contract; the fee to its fee destination. */
   async exec_swap_omega(browser, env) {
     const { fork } = env;
-    const adapter = fork.contracts.universalSwapAdapter;
-    const collector = fork.contracts.feeCollector;
+    const { adapter, collector } = swapContract(fork);
     await rpc(fork.url, 'anvil_setBalance', [EXEC_USER, toHex(5n * 10n ** 18n)]);
     const { c, page, errors } = await openFork(browser, env);
     await page.goto(`${env.base}/swap`);
     await env.connect(page);
-    // Default pair ETH → USDG (registry pair): with the adapter deployed it goes through OMEGA.
+    // Default pair ETH → USDG: through the Omega swap contract, with the fee from the live fee table.
     await fillAmount(page, '0.01');
-    const receipt = page.getByLabel('Swap price');
-    await receipt.waitFor({ timeout: 60_000 });
-    await receipt.getByText('Omega fee').waitFor({ timeout: 60_000 });
-    const text = (await receipt.innerText()).replace(/\s+/g, ' ');
+    const text = await omegaPrice(page, 'ETH → USDG');
     expect(/Omega fee\s*0\.30% \(0\.00003 ETH\)/i.test(text), `fee line from the live table: ${text.slice(0, 600)}`);
     expect(/Minimum you get/i.test(text), 'shows Minimum you get');
     const usdg0 = await tokenBalance(fork.url, USDG, EXEC_USER);
-    const wethCollector0 = await tokenBalance(fork.url, WETH, collector);
-    await reviewSwap(page);
-    const s1 = await authorizeStep(page, fork.url, adapter, 'ETH → USDG');
+    const s1 = await swapNow(page, fork.url, adapter, 'ETH → USDG');
     const sent = await page.evaluate(() => window.__sentTx);
-    expect(sent.length === 1 && sent[0].to.toLowerCase() === adapter, `one request to the adapter: ${JSON.stringify(sent.map((x) => x.to))}`);
+    expect(sent.length === 1 && sent[0].to.toLowerCase() === adapter, `one request to the Omega swap contract: ${JSON.stringify(sent.map((x) => x.to))}`);
     expect(BigInt(sent[0].value) === 10n ** 16n, `value ${sent[0].value}`);
     const f1 = swapFacts(s1.receipt, adapter, collector);
     expect(f1.ev, 'UniversalSwapExecuted emitted');
     expect(f1.ev.feeToken.toLowerCase() === WETH && f1.ev.feeAmount === 3n * 10n ** 13n, `fee 0.30% of 0.01 ETH in WETH: ${f1.ev.feeAmount}`);
-    expect(f1.toCollector.some((t) => t.token === WETH && t.value === f1.ev.feeAmount), 'WETH fee transferred to the FeeCollector');
+    expect(f1.toCollector.some((t) => t.token === WETH && t.value === f1.ev.feeAmount), `WETH fee transferred to ${collector}`);
     const usdg1 = await tokenBalance(fork.url, USDG, EXEC_USER);
     expect(usdg1 - usdg0 === f1.ev.amountOut && usdg1 > usdg0, `USDG received ${usdg1 - usdg0}`);
-    const wethCollector1 = await tokenBalance(fork.url, WETH, collector);
-    expect(wethCollector1 - wethCollector0 >= f1.ev.feeAmount || wethCollector1 >= wethCollector0, 'collector balance moved (or forwarded by the collector)');
     if (!env.noShots) await env.tallShot(page, `${env.shots}/state-swap-omega-done-1440.png`);
 
-    // USDG → WETH: exact approval of the adapter, then the swap; fee taken from the input (USDG).
+    // USDG → WETH: an exact approval, then the swap; the fee taken from the input (USDG).
     await page.goto(`${env.base}/swap`);
     await pickToken(page, 'swap-in', 'USDG');
     await pickToken(page, 'swap-out', 'WETH');
-    const sell = usdg1 - usdg0;
-    const half = sell / 2n;
+    const half = (usdg1 - usdg0) / 2n;
     await fillAmount(page, (Number(half) / 1e6).toFixed(6));
-    await page.locator('[data-route-mode="omega"]').waitFor({ timeout: 60_000 });
-    await reviewSwap(page);
-    await page.getByText('Give permission to spend exactly this much USDG').first().waitFor();
-    await authorizeStep(page, fork.url, USDG, 'approve USDG');
-    const allowance = await call(fork.url, USDG, parseAbi(['function allowance(address,address) view returns (uint256)']), 'allowance', [EXEC_USER, adapter]);
+    await omegaPrice(page, 'USDG → WETH');
     const amountIn = BigInt(Math.round(Number((Number(half) / 1e6).toFixed(6)) * 1e6));
-    expect(allowance === amountIn, `exact allowance ${allowance} == ${amountIn}`);
-    await reviewSwap(page);
-    const s2 = await authorizeStep(page, fork.url, adapter, 'USDG → WETH');
+    const n0 = (await page.evaluate(() => window.__sentTx)).length;
+    const s2 = await swapNow(page, fork.url, adapter, 'USDG → WETH');
+    const sent2 = (await page.evaluate(() => window.__sentTx)).slice(n0).map((t) => ({ to: t.to.toLowerCase(), data: String(t.data).slice(0, 10) }));
+    expect(sent2.length === 2 && sent2[0].to === USDG && sent2[0].data === '0x095ea7b3' && sent2[1].to === adapter, `exact USDG approval, then the swap: ${JSON.stringify(sent2)}`);
     const f2 = swapFacts(s2.receipt, adapter, collector);
-    expect(f2.ev && f2.ev.feeToken.toLowerCase() === USDG && f2.ev.feeAmount === (amountIn * 30n) / 10_000n, `USDG fee ${f2.ev?.feeAmount}`);
-    expect(f2.toCollector.some((t) => t.token === USDG && t.value === f2.ev.feeAmount), 'USDG fee transferred to the FeeCollector');
+    expect(f2.ev && f2.ev.feeToken.toLowerCase() === USDG && f2.ev.amountIn === amountIn && f2.ev.feeAmount === (amountIn * 30n) / 10_000n, `USDG fee ${f2.ev?.feeAmount} on ${f2.ev?.amountIn}`);
+    expect(f2.toCollector.some((t) => t.token === USDG && t.value === f2.ev.feeAmount), `USDG fee transferred to ${collector}`);
     const left = await call(fork.url, USDG, parseAbi(['function allowance(address,address) view returns (uint256)']), 'allowance', [EXEC_USER, adapter]);
     expect(left === 0n, `allowance used up exactly: ${left}`);
     expect(errors.length === 0, `page errors: ${errors}`);
-    env.results.push({ name: 'exec_swap_omega:detail', ok: true, note: `fork ${fork.url}: ETH→USDG 0.01 ETH via adapter ${adapter} (fee ${f1.ev.feeAmount} WETH → FeeCollector, got ${f1.ev.amountOut} USDG); USDG→WETH ${amountIn} with exact approval (fee ${f2.ev.feeAmount} USDG → FeeCollector, allowance back to 0); checks ${s1.checks} / ${s2.checks}` });
+    env.results.push({ name: 'exec_swap_omega:detail', ok: true, note: `fork ${fork.url}: ETH→USDG 0.01 ETH via ${adapter} (fee ${f1.ev.feeAmount} WETH → ${collector}, got ${f1.ev.amountOut} USDG); USDG→WETH ${amountIn} with exact approval (fee ${f2.ev.feeAmount} USDG, allowance back to 0)` });
     await c.close();
   },
 
-  /** A route through a Uniswap v4 pool with an approved Pons hook (or the Pons curve venue), through the adapter. */
+  /** A route through a Uniswap v4 pool with an approved Pons hook (or the Pons curve venue), through the Omega swap contract. */
   async exec_swap_v4_pons(browser, env) {
     const { fork } = env;
-    const adapter = fork.contracts.universalSwapAdapter;
-    const collector = fork.contracts.feeCollector;
+    const { adapter, collector } = swapContract(fork);
     const token = env.fork.v4Token;
     expect(token, 'a token with an approved-hook v4 pool was found on the fork');
     await rpc(fork.url, 'anvil_setBalance', [EXEC_USER, toHex(5n * 10n ** 18n)]);
     const { c, page, errors } = await openFork(browser, env);
     await page.goto(`${env.base}/swap?in=ETH&out=${token.address}&amount=0.001`);
     await env.connect(page);
-    const receipt = page.getByLabel('Swap price');
-    await receipt.getByText('Omega fee').waitFor({ timeout: 90_000 });
-    // Route and the other price details sit under "More details" (rendered once opened).
-    await page.evaluate(() => { const d = document.querySelector('[aria-label="Swap price"] details.sw-more'); if (d && !d.open) d.open = true; });
-    await page.waitForTimeout(300);
-    const text = (await receipt.textContent()).replace(/\s+/g, ' ');
+    const text = await omegaPrice(page, `ETH → ${token.symbol}`, true);
     expect(/Uniswap v4/i.test(text) || /Pons/i.test(text), `route names the v4/Pons venue: ${text.match(/Route[^·]*/i)?.[0]}`);
     expect(/Omega fee\s*0\.30% \(0\.000003 ETH\)/i.test(text), `fee line: ${text.slice(0, 500)}`);
     const risk = page.getByTestId(`risk-${token.address}`);
@@ -250,15 +272,14 @@ export const execTests = {
     expect(level !== 'blocked', `risk level ${level}`);
     if (await page.getByTestId('risk-ack').count()) await page.getByTestId('risk-ack').check();
     const bal0 = await tokenBalance(fork.url, token.address, EXEC_USER);
-    await reviewSwap(page);
-    const s = await authorizeStep(page, fork.url, adapter, `ETH → ${token.symbol}`);
+    const s = await swapNow(page, fork.url, adapter, `ETH → ${token.symbol}`);
     const f = swapFacts(s.receipt, adapter, collector);
     expect(f.ev && f.ev.feeToken.toLowerCase() === WETH && f.ev.feeAmount === 3n * 10n ** 12n, `fee ${f.ev?.feeAmount}`);
-    expect(f.toCollector.some((t) => t.token === WETH && t.value === f.ev.feeAmount), 'fee transferred to the FeeCollector');
+    expect(f.toCollector.some((t) => t.token === WETH && t.value === f.ev.feeAmount), `fee transferred to ${collector}`);
     const bal1 = await tokenBalance(fork.url, token.address, EXEC_USER);
     expect(bal1 - bal0 === f.ev.amountOut && bal1 > bal0, `received ${bal1 - bal0}`);
     expect(errors.length === 0, `page errors: ${errors}`);
-    env.results.push({ name: 'exec_swap_v4_pons:detail', ok: true, note: `ETH→${token.symbol} ${token.address} on ${token.route}; fee ${f.ev.feeAmount} WETH → FeeCollector; got ${f.ev.amountOut}` });
+    env.results.push({ name: 'exec_swap_v4_pons:detail', ok: true, note: `ETH→${token.symbol} ${token.address} on ${token.route}; fee ${f.ev.feeAmount} WETH → ${collector}; got ${f.ev.amountOut}` });
     if (!env.noShots) await env.tallShot(page, `${env.shots}/state-swap-omega-v4-1440.png`);
     await c.close();
   },

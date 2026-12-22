@@ -263,6 +263,8 @@ export class TokenDirectory {
   private lockedAfter = -1;
   private scannedTo: bigint | null = null;
   private sorted: Entry[] = [];
+  /** Cached oldest entry of a full directory (evictOlderThan). */
+  private oldest: { entry: Entry; rank: number } | null = null;
   private view: SearchView = EMPTY_VIEW;
   private dirty = false;
   private sortedAt = 0;
@@ -423,6 +425,7 @@ export class TokenDirectory {
       for (const [k, b] of next) this.nextBlock.set(k, b);
       this.scannedTo = j.scannedTo === null ? null : BigInt(j.scannedTo as string);
       this.lockedAfter = j.lockedAfter as number;
+      this.oldest = null;
       this.dirty = true;
       this.resort(true);
       this.ready = this.entries.size > 0;
@@ -431,6 +434,7 @@ export class TokenDirectory {
       return true;
     } catch (e) {
       this.entries.clear();
+      this.oldest = null;
       this.pending.clear();
       this.rejected.clear();
       for (const s of this.o.launchSources) this.nextBlock.set(s.id, s.startBlock);
@@ -546,10 +550,30 @@ export class TokenDirectory {
       const meta = decodeTokenMeta(out[i * 3]!, out[i * 3 + 1]!, out[i * 3 + 2]!);
       if (!meta) return this.reject(t);
       this.pending.delete(t);
-      if (this.entries.size >= this.o.maxEntries) return;
+      if (this.entries.size >= this.o.maxEntries && !this.evictOlderThan(p.rank)) return;
       this.entries.set(t, { address: t, ...meta, sources: [...p.sources].sort(), symbolL: meta.symbol.toLowerCase(), nameL: meta.name.toLowerCase(), rank: p.rank });
       this.dirty = true;
     });
+  }
+
+  /**
+   * A full directory makes room for a token at `rank` by dropping its oldest entry, when that one is older. Without
+   * this the directory stopped growing once full and no launch after that point could be found.
+   */
+  private evictOlderThan(rank: number): boolean {
+    // The oldest entry is cached (the older launches left in a first pass are each compared with it); it is found
+    // again only when it was dropped or its rank changed (a newer HoodLock lock).
+    let c = this.oldest;
+    if (!c || this.entries.get(c.entry.address) !== c.entry || c.entry.rank !== c.rank) {
+      let o: Entry | null = null;
+      for (const e of this.entries.values()) if (!o || e.rank < o.rank) o = e;
+      c = this.oldest = o ? { entry: o, rank: o.rank } : null;
+    }
+    if (!c || c.rank >= rank) return false;
+    this.entries.delete(c.entry.address);
+    this.oldest = null;
+    this.dirty = true;
+    return true;
   }
 
   private reject(t: string) {
@@ -579,6 +603,7 @@ export class TokenDirectory {
       const name = cleanTokenText(it.name, MAX_NAME);
       this.entries.set(a, { address: a, symbol, name, decimals: it.decimals, sources: [...it.sources].sort(), symbolL: symbol.toLowerCase(), nameL: name.toLowerCase(), rank: it.rank ?? 0 });
     }
+    this.oldest = null;
     this.dirty = true;
     this.resort(true);
   }

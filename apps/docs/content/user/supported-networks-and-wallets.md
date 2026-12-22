@@ -72,6 +72,22 @@ Unichain, Linea, World Chain, Ink, zkSync Era, BNB Chain, Avalanche, HyperEVM, M
 the assets on each. OMEGA does not offer its other features on those networks (apart from Base, above). New networks are added only through a
 dedicated adapter with integration tests and review. We do not infer support from a brand name.
 
+### Next networks: Arbitrum One, OP Mainnet, Unichain, Ethereum
+
+Omega's contracts for Arbitrum One, OP Mainnet, Unichain and Ethereum are prepared and tested on copies of those
+networks, but not deployed yet. Until they are, the app shows nothing new there. Once a network's contracts are
+deployed, it offers what Base offers, feature by feature as each one is deployed:
+
+- balances, receive and sends;
+- swaps through the Omega swap contract on that network (Omega fee 0.30%; 0.10% between stablecoins), with the Omega
+  fees bridged to Robinhood Chain;
+- quantum-resistant vaults. On Arbitrum One a vault is created in one transaction. On OP Mainnet, Unichain and Ethereum
+  it takes two steps, as on Base, because those networks limit the gas of one transaction;
+- privacy pools for ETH and USDC, once that network's relayer runs;
+- agent wallets.
+
+`$OMEGA` stays on Robinhood Chain.
+
 ## Wallets
 
 **EIP-6963 injected wallets; specific wallets listed only after tested.**

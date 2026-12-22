@@ -28,10 +28,11 @@ export const BASE: NetworkInfo = { id: 'eip155:8453', chainId: 8453, name: 'Base
 /** Next networks (docs/multichain/next-chains.md): offered in local builds only until their contracts are deployed. */
 export const ARBITRUM: NetworkInfo = { id: 'eip155:42161', chainId: 42161, name: 'Arbitrum One', short: 'Arbitrum', family: 'evm', testnet: false, home: false };
 export const OPTIMISM: NetworkInfo = { id: 'eip155:10', chainId: 10, name: 'OP Mainnet', short: 'OP', family: 'evm', testnet: false, home: false };
+export const UNICHAIN: NetworkInfo = { id: 'eip155:130', chainId: 130, name: 'Unichain', short: 'Unichain', family: 'evm', testnet: false, home: false };
 export const ETHEREUM: NetworkInfo = { id: 'eip155:1', chainId: 1, name: 'Ethereum', short: 'Ethereum', family: 'evm', testnet: false, home: false };
 
 /** Networks a user can choose in a wallet view, in display order. Home first. */
-export const WALLET_NETWORKS: readonly NetworkInfo[] = [ROBINHOOD, BASE, ARBITRUM, OPTIMISM, ETHEREUM];
+export const WALLET_NETWORKS: readonly NetworkInfo[] = [ROBINHOOD, BASE, ARBITRUM, OPTIMISM, UNICHAIN, ETHEREUM];
 
 export function networkById(id: string): NetworkInfo | undefined {
   return WALLET_NETWORKS.find((n) => n.id === id);
@@ -77,14 +78,18 @@ export interface CapabilityCell {
   evidence: readonly string[];
   owner: 'founder' | 'engineering';
   /**
-   * A `local` cell that becomes `live` in a build where this condition holds (withBuildConditions). The only one today:
-   * `base_privacy_relayer`, a Base privacy relayer URL configured in the build (web: VITE_PRIVACY_RELAYER_URL_8453).
+   * A `local` cell that becomes `live` in a build where this condition holds (withBuildConditions):
+   * `base_privacy_relayer`, a Base privacy relayer URL configured in the build (web: VITE_PRIVACY_RELAYER_URL_8453), or
+   * `privacy_relayer_<chainId>` for the next networks once their privacy pools are deployed.
    */
   liveWhen?: BuildCondition;
 }
 
-/** Build-time facts a cell can depend on (see CapabilityCell.liveWhen). */
-export type BuildCondition = 'base_privacy_relayer';
+/**
+ * Build-time facts a cell can depend on (see CapabilityCell.liveWhen): a Base privacy relayer URL, or a privacy relayer
+ * URL for one of the next networks (`privacy_relayer_<chainId>`, web: VITE_PRIVACY_RELAYER_URL_<chainId>).
+ */
+export type BuildCondition = 'base_privacy_relayer' | `privacy_relayer_${number}`;
 export type BuildConditions = Partial<Record<BuildCondition, boolean>>;
 
 const cell = (state: CellState, reason: string, evidence: readonly string[], restrictions: CapabilityCell['restrictions'] = [], dependsOn: readonly Capability[] = []): CapabilityCell => ({ state, reason, restrictions, dependsOn, evidence, owner: 'engineering' });
@@ -214,50 +219,107 @@ export function withBuildConditions(c: CapabilityCell, conditions: BuildConditio
 }
 
 /**
- * Arbitrum One, OP Mainnet and Ethereum, web app, LOCAL builds only. The Omega contracts for these networks are prepared
- * and rehearsed on local forks (contracts/deploy/<chain>.config.json, docs/multichain/next-chains.md) but not deployed:
- * balances, watch and receive are `local` (read-only, shown in local and e2e builds); sends and swaps need the
- * per-network send checks (fee model, data fee) and the deployed swap router, so they stay `planned`. Production never
- * shows a `local` cell (cellUsable), so production offers exactly Robinhood Chain and Base.
+ * Which Omega contracts a next network's deployments file holds (packages/chain remoteChains.ts remoteFeatureDeployed,
+ * from packages/chain/src/deployments.<chainId>.ts). The domain package cannot read deployments files itself, so the
+ * client passes this in. A deployments file is generated from the record the founder downloads from /admin/deploy and
+ * lands in a reviewed change, so a cell still changes only in a reviewed code change. Missing = not deployed.
+ */
+export interface RemoteDeployed {
+  /** The remote-chain core (fee contracts, Across fee forwarder, OmegaSwapRouter): DeployOmegaRemote. */
+  core?: boolean;
+  /** OmegaSwapRouter with its fee settings. */
+  swap?: boolean;
+  /** The chain's vault factory (staged or single), the ML-DSA-65 verifier and the fee settings. */
+  vaults?: boolean;
+  /** The privacy add-on: registry and at least one pool. */
+  privacy?: boolean;
+}
+
+/**
+ * Arbitrum One, OP Mainnet and Ethereum, web app. The Omega contracts for these networks are prepared and rehearsed on
+ * local forks (contracts/deploy/<chain>.config.json, docs/multichain/next-chains.md). Every cell follows the network's
+ * deployments file (RemoteDeployed), the same way Base went live:
+ *  - before the core is deployed: balances, watch, receive, sends and pre-sign checks are `local` (local and e2e builds
+ *    only; production never shows a `local` cell, so production offers exactly Robinhood Chain and Base);
+ *  - once the core is in the deployments file: balances, watch, receive, sends and checks are `live`; swaps `live`
+ *    through Omega's swap contract; vaults `live` once the vault factory is in the file; privacy pools `local` once
+ *    deployed, `live` in a build that has the network's privacy relayer (liveWhen `privacy_relayer_<chainId>`).
  */
 const NEXT_DOC = 'docs/multichain/next-chains.md';
-function nextNetworkWeb(n: NetworkInfo, configFile: string): Record<Capability, CapabilityCell> {
+/** How each next network creates a vault: one transaction (Arbitrum's ~32M gas cap) or two (2^24 cap). */
+const NEXT_VAULT_STEPS: Readonly<Record<number, string>> = { 130: 'in two steps from your wallet through Omega’s staged vault factory (the network limits the gas of one transaction)', 42161: 'in one transaction from your wallet through Omega’s vault factory, as on Robinhood Chain', 10: 'in two steps from your wallet through Omega’s staged vault factory (the network limits the gas of one transaction)', 1: 'in two steps from your wallet through Omega’s staged vault factory (the network limits the gas of one transaction)' };
+function nextNetworkWeb(n: NetworkInfo, configFile: string, d: RemoteDeployed = {}): Record<Capability, CapabilityCell> {
+  const record = `contracts/deployments/${n.chainId}/${n.chainId === 1 ? 'omega-core' : 'omega'}.json`;
   const prepared = `Omega’s contracts for ${n.name} are prepared (${configFile}) but not deployed yet.`;
   const planned = (what: string) => cell('planned', `${what} on ${n.name} ${what.endsWith('s') ? 'come' : 'comes'} after Omega’s contracts are deployed there. ${prepared}`, [NEXT_DOC, configFile]);
   const notHere = (what: string) => cell('planned', `${what} on ${n.name}: planned. Today ${what.endsWith('s') ? 'they are' : 'it is'} available on Robinhood Chain (and its contracts are prepared for ${n.name}, not deployed).`, [NEXT_DOC, configFile]);
+  const core = !!d.core;
+  const net = core ? 'live' : 'local';
+  const localOnly = core ? '' : ' Local builds only.';
+  const vaultEvidence = ['apps/web/src/flows/writeGate.ts', 'apps/web/src/pages/Vaults.tsx', record];
+  const privacy = (reason: string): CapabilityCell => ({ ...cell('local', `${reason} Opens on ${n.name} once Omega’s ${n.name} relayer is running.`, ['apps/web/src/pages/PrivacyShielded.tsx', 'apps/web/src/privacy/config.ts', record]), liveWhen: `privacy_relayer_${n.chainId}` });
   return {
-    discover: cell('local', `${n.name} ETH, USDC and WETH balances, read from the public ${n.name} RPC. Local builds only.`, ['apps/web/src/flows/multichain.ts', 'apps/web/src/flows/tokens.ts', NEXT_DOC], ['read_only']),
-    watch: cell('local', `Viewing an address on ${n.name}, read-only. Local builds only.`, ['apps/web/src/flows/multichain.ts', NEXT_DOC], ['read_only']),
-    receive: cell('local', `Receiving on ${n.name}: the same address as on Robinhood Chain, shown with the network named. Local builds only.`, ['apps/web/src/pages/Receive.tsx', NEXT_DOC], ['read_only']),
-    send: planned('Sends'),
+    discover: cell(net, `${n.name} ETH, USDC and WETH balances, read from the ${n.name} RPC.${localOnly}`, ['apps/web/src/flows/multichain.ts', 'apps/web/src/flows/tokens.ts', NEXT_DOC], ['read_only']),
+    watch: cell(net, `Viewing an address on ${n.name}, read-only.${localOnly}`, ['apps/web/src/flows/multichain.ts', NEXT_DOC], ['read_only']),
+    receive: cell(net, `Receiving on ${n.name}: the same address as on Robinhood Chain, shown with the network named.${localOnly}`, ['apps/web/src/pages/Receive.tsx', NEXT_DOC], ['read_only']),
+    send: cell(net, `Sending ETH and tokens on ${n.name}, signed in your own wallet after the same checks as on Robinhood Chain (simulation, gas${(n.chainId === 10 || n.chainId === 130) ? ' and the network’s data fee' : ''}).${localOnly}`, ['apps/web/src/pages/Send.tsx', 'apps/web/src/flows/send.ts', NEXT_DOC], [], ['simulation']),
     dapp_sessions: cell('unsupported', `Connecting apps on ${n.name} is not offered.`, []),
-    simulation: planned('Pre-sign checks'),
+    simulation: cell(net, `${n.name} transactions are checked against the ${n.name} RPC before you sign (eth_call and gas estimate${(n.chainId === 10 || n.chainId === 130) ? ', plus the OP Stack data fee' : ''}).${localOnly}`, ['apps/web/src/flows/send.ts', 'packages/chain/src/opStack.ts', NEXT_DOC], ['read_only']),
     approval_management: cell('planned', `Checking token permissions on ${n.name} is planned.`, []),
-    swap: planned('Swaps through Omega’s swap contract'),
+    swap: core && d.swap ? cell('live', `Swaps on ${n.name} run only through Omega’s swap contract on ${n.name} (Omega fee 0.30%, 0.10% between stablecoins), signed in your own wallet after the same checks as on Robinhood Chain. Omega fees on ${n.name} are bridged to Robinhood Chain and split there like every other Omega fee.`, ['apps/web/src/pages/Swap.tsx', 'apps/web/src/flows/anyToken.ts', record], [], ['simulation']) : planned('Swaps through Omega’s swap contract'),
     bridge: cell('unsupported', `Bridging from ${n.name} is not offered yet.`, []),
     buy_omega: cell('unsupported', `$OMEGA exists on Robinhood Chain only. There is no $OMEGA on ${n.name}, and Omega will not create one.`, []),
-    vault_deposit: notHere('Quantum-resistant vaults'),
-    protected_withdrawal: notHere('Protected withdrawals'),
-    recovery: notHere('Vault recovery'),
-    private_receive: notHere('Private receive codes'),
-    private_spend: notHere('Private sends'),
-    private_swap: notHere('Private swaps'),
+    vault_deposit: core && d.vaults ? cell('live', `Quantum-resistant vaults on ${n.name}: the same vault as on Robinhood Chain, created ${NEXT_VAULT_STEPS[n.chainId] ?? NEXT_VAULT_STEPS[10]}. Deposits are plain sends to the vault address.`, vaultEvidence) : notHere('Quantum-resistant vaults'),
+    protected_withdrawal: core && d.vaults ? cell('live', `Protected withdrawals on ${n.name}: signed with your vault’s quantum-safe device key on this device, sent by your wallet. Omega fee 0.10%, paid to Omega’s ${n.name} fee address in the same review.`, vaultEvidence, [], ['vault_deposit']) : notHere('Protected withdrawals'),
+    recovery: core && d.vaults ? cell('live', `Vault recovery on ${n.name}: your 24 words and the waiting time you chose, as on Robinhood Chain.`, vaultEvidence, [], ['vault_deposit']) : notHere('Vault recovery'),
+    private_receive: core && d.privacy ? privacy(`Private receive codes for the ${n.name} ETH and USDC privacy pools. Private addresses (ERC-5564) stay on Robinhood Chain.`) : notHere('Private receive codes'),
+    private_spend: core && d.privacy ? privacy(`${n.name} privacy pools (ETH and USDC, classical and quantum): deposit (0.25% pool fee), private withdrawal and private send through the relayer or your own wallet, emergency exit.`) : notHere('Private sends'),
+    private_swap: core && d.privacy ? privacy(`Shielded swaps between the ${n.name} ETH and USDC pools, through Omega’s swap contract on ${n.name}, once its Uniswap router is switched on.`) : notHere('Private swaps'),
   };
 }
-const NEXT_WEB: Readonly<Record<string, Record<Capability, CapabilityCell>>> = {
-  [ARBITRUM.id]: nextNetworkWeb(ARBITRUM, 'contracts/deploy/arbitrum.config.json'),
-  [OPTIMISM.id]: nextNetworkWeb(OPTIMISM, 'contracts/deploy/optimism.config.json'),
-  [ETHEREUM.id]: nextNetworkWeb(ETHEREUM, 'contracts/deploy/ethereum-core.config.json'),
+const NEXT_CONFIG: Readonly<Record<string, string>> = {
+  [ARBITRUM.id]: 'contracts/deploy/arbitrum.config.json',
+  [OPTIMISM.id]: 'contracts/deploy/optimism.config.json',
+  [UNICHAIN.id]: 'contracts/deploy/unichain.config.json',
+  [ETHEREUM.id]: 'contracts/deploy/ethereum-core.config.json',
 };
+/** The next networks (Arbitrum One, OP Mainnet, Ethereum): not home, not Base. */
+export const NEXT_NETWORKS: readonly NetworkInfo[] = [ARBITRUM, OPTIMISM, UNICHAIN, ETHEREUM];
+export const isNextNetwork = (n: NetworkInfo): boolean => !!NEXT_CONFIG[n.id];
+
+/**
+ * A next network in the browser extension: the same operations as Base in the extension (balances, watch, receive,
+ * sends, checks, swaps through Omega's swap contract), once the network's core is deployed; capped at `local` until the
+ * extension is released, like every extension cell. Before the core is deployed nothing is offered there.
+ */
+function nextExtensionCell(n: NetworkInfo, op: Capability, d: RemoteDeployed): CapabilityCell {
+  const web = nextNetworkWeb(n, NEXT_CONFIG[n.id]!, d);
+  const wired: readonly Capability[] = ['discover', 'watch', 'receive', 'send', 'simulation', 'swap'];
+  if (op === 'buy_omega') return web.buy_omega;
+  if (op === 'dapp_sessions') return cell('unsupported', `Websites connected to the extension stay on Robinhood Chain; connecting apps on ${n.name} is not offered yet.`, []);
+  if (op === 'bridge') return cell('unsupported', `Bridging from ${n.name} is not offered in the extension.`, []);
+  if (!d.core) return cell('planned', `${capabilityLabel(op)} on ${n.name} in the extension comes after Omega’s contracts are deployed there. Omega’s contracts for ${n.name} are prepared (${NEXT_CONFIG[n.id]}) but not deployed yet.`, [NEXT_DOC, NEXT_CONFIG[n.id]!]);
+  if (!wired.includes(op)) return cell('planned', `${capabilityLabel(op)} on ${n.name}: offered in the web app, planned in the extension.`, [NEXT_DOC]);
+  const w = web[op];
+  if (w.state !== 'live') return w;
+  const evidence = ['apps/extension/src/shared/baseNetwork.ts', ...w.evidence, `feature:${CLIENT_FEATURE.extension}`];
+  if (getFeature(CLIENT_FEATURE.extension).availability !== 'Live') return cell('local', `${w.reason} The browser extension is not released yet.`, evidence, w.restrictions, w.dependsOn);
+  return cell('live', w.reason, evidence, w.restrictions, w.dependsOn);
+}
 
 const UNSUPPORTED_CLIENT = (n: NetworkInfo, client: Client) => cell('unsupported', `${n.name} is not offered in the ${client === 'sdk' ? 'SDK' : client} yet.`, []);
 
-export function capabilityCell(client: Client, network: NetworkInfo, op: Capability): CapabilityCell {
+/**
+ * The cell for one client, network and operation. `deployed` says which Omega contracts the network's deployments file
+ * holds; it is read for the next networks only (Robinhood Chain and Base cells are fixed here).
+ */
+export function capabilityCell(client: Client, network: NetworkInfo, op: Capability, deployed: RemoteDeployed = {}): CapabilityCell {
   if (network.home) return robinhoodCell(client, op);
   if (network.id === BASE.id && client === 'web') return BASE_WEB[op];
   if (network.id === BASE.id && client === 'extension') return baseExtensionCell(op);
-  const next = client === 'web' ? NEXT_WEB[network.id] : undefined;
-  if (next) return next[op];
+  const config = NEXT_CONFIG[network.id];
+  if (config && client === 'web') return nextNetworkWeb(network, config, deployed)[op];
+  if (config && client === 'extension') return nextExtensionCell(network, op, deployed);
   return UNSUPPORTED_CLIENT(network, client);
 }
 
@@ -268,6 +330,6 @@ export function cellUsable(c: CapabilityCell, build: 'production' | 'local'): bo
 }
 
 /** Networks a client offers in this build: home always, others when their discover cell is usable. */
-export function offeredNetworks(client: Client, build: 'production' | 'local'): readonly NetworkInfo[] {
-  return WALLET_NETWORKS.filter((n) => n.home || cellUsable(capabilityCell(client, n, 'discover'), build));
+export function offeredNetworks(client: Client, build: 'production' | 'local', deployed: (chainId: number) => RemoteDeployed = () => ({})): readonly NetworkInfo[] {
+  return WALLET_NETWORKS.filter((n) => n.home || cellUsable(capabilityCell(client, n, 'discover', deployed(n.chainId)), build));
 }

@@ -25,6 +25,7 @@ import {
   UNISWAP_V3_DEPLOYMENTS,
   USDG_4663,
   createReadClient,
+  remoteChain,
   type AnyTokenRoute,
   type FetchLike,
 } from '@omega/chain';
@@ -32,11 +33,12 @@ import { formatUnits, parseUnits } from '@omega/domain';
 import { OMEGA_TOKEN } from '@omega/domain/omegaToken';
 import { createActionTools } from './actions.ts';
 import { createAgentTools } from './agentTools.ts';
+import { remoteRpcUrl } from './agentWallet.ts';
 import { createStrategyTools } from './strategyTools.ts';
 import type { KdfParams } from './agentSigner.ts';
 import { buildOmegaRouterSwap, checkTokenRisk, tokenRiskGate, type TokenRiskReport } from '@omega/security';
 
-export const OMEGA_MCP_VERSION = '0.2.1' as const;
+export const OMEGA_MCP_VERSION = '0.3.0' as const;
 export const CHAIN_ID = 4663;
 /** A built swap is valid for this long (the contract refuses more than 30 minutes). */
 export const SWAP_DEADLINE_SECONDS = 600n;
@@ -120,6 +122,13 @@ export interface CreateToolsOptions {
   fetchFn?: FetchLike;
   /** RPC for Base (8453) agent wallets. Default: OMEGA_BASE_RPC_URL, else the public Base RPC. */
   baseRpcUrl?: string;
+  /**
+   * RPCs for the other remote chains (42161 Arbitrum One, 10 OP Mainnet, 1 Ethereum, 130 Unichain), by chain id. Default:
+   * the chain's OMEGA_<SLUG>_RPC_URL (OMEGA_ARBITRUM_RPC_URL, OMEGA_OPTIMISM_RPC_URL, OMEGA_ETHEREUM_RPC_URL,
+   * OMEGA_UNICHAIN_RPC_URL), else its
+   * public RPC. Used only once Omega's agent wallet factory is deployed there.
+   */
+  remoteRpcUrls?: Readonly<Record<number, string>>;
   /** Environment for the agent signer (default process.env). */
   env?: Record<string, string | undefined>;
   /** Keystore scrypt cost (tests only). */
@@ -130,11 +139,18 @@ export function createTools(opts: CreateToolsOptions = {}) {
   const sdk = createOmegaSdk({ chainId: CHAIN_ID, ...(opts.rpcUrl ? { rpcUrl: opts.rpcUrl } : {}) });
   const rc = sdk.readClient;
   const env = opts.env ?? process.env;
-  let baseClient: ReturnType<typeof createReadClient> | undefined;
+  const remoteClients = new Map<number, ReturnType<typeof createReadClient>>();
   const readClientFor = (chainId: number) => {
     if (chainId === CHAIN_ID) return rc;
-    baseClient ??= createReadClient(8453, { rpcUrl: opts.baseRpcUrl ?? env.OMEGA_BASE_RPC_URL ?? 'https://mainnet.base.org' });
-    return baseClient;
+    // Each remote chain reads its own RPC; a chain that is neither Robinhood Chain nor a remote chain is refused.
+    if (!remoteChain(chainId)) throw new ToolError(`Chain ${chainId} is not supported here.`);
+    let c = remoteClients.get(chainId);
+    if (!c) {
+      const url = chainId === 8453 ? (opts.baseRpcUrl ?? env.OMEGA_BASE_RPC_URL ?? 'https://mainnet.base.org') : (opts.remoteRpcUrls?.[chainId] ?? remoteRpcUrl(chainId, env));
+      c = createReadClient(chainId, { rpcUrl: url });
+      remoteClients.set(chainId, c);
+    }
+    return c;
   };
   const agent = createAgentTools({
     clientFor: (chainId) => readClientFor(chainId).client,
@@ -199,7 +215,7 @@ export function createTools(opts: CreateToolsOptions = {}) {
     /** With agentWallet: built for the agent wallet (it pays and receives), then wrapped in one execute from `account`, the agent key. */
     async bridgeBuild(i: Parameters<typeof actions.bridgeBuild>[0] & { agentWallet?: string }) {
       if (!i.agentWallet) return actions.bridgeBuild(i);
-      return agent.agentWrap(CHAIN_ID, i.account, i.agentWallet, await actions.bridgeBuild({ ...i, account: i.agentWallet }));
+      return agent.agentWrap(CHAIN_ID, i.account, i.agentWallet, await actions.bridgeBuild({ ...i, account: i.agentWallet, openFill: true }));
     },
 
     async sendBuild(i: Parameters<typeof actions.sendBuild>[0] & { agentWallet?: string }) {

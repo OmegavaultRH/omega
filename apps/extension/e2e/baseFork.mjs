@@ -11,7 +11,9 @@
  * Steps: import key → choose Base in the network sheet → Base balances (ETH, USDC, WETH) → receive shows the Base
  * note → screens Base does not offer here say so → swap ETH → USDC through the Omega swap router (0.30% to the Base
  * payments sink) → swap USDC → ETH (exact approval, then swapToEth) → send ETH → send USDC → every Base transaction's
- * gas limit is at most 2^24 and the sign sheet's maximum includes Base's data fee. Synthetic random key, fork only.
+ * gas limit is at most 2^24 and the sign sheet's maximum includes Base's data fee → send ETH through "My other wallet"
+ * (the web app handoff gets the Base job; the test plays the user's wallet on the fork, reports the hash for 8453, and
+ * the extension polls the job to inclusion). Synthetic random key, fork only.
  */
 import { chromium } from 'playwright';
 import { execFileSync, spawn } from 'node:child_process';
@@ -174,7 +176,7 @@ const signHere = async (label) => {
   assert(jobs[0].job.material.chainId === 8453, 'job is for chain 8453');
   await P.getByRole('button', { name: 'Authorize' }).click();
   await P.getByTestId('sign-sheet').waitFor({ state: 'visible' });
-  assert(await P.getByTestId('sign-web').isDisabled(), 'website handoff is off for Base jobs');
+  assert(await P.getByTestId('sign-web').isEnabled(), 'My other wallet (the web app handoff) is offered for Base jobs in this build');
   await P.getByTestId('sign-wallet').click();
   await P.getByTestId('sign-fee').waitFor({ timeout: 60_000 });
   const sheet = (await P.getByTestId('sign-sheet').innerText()).replace(/\s+/g, ' ');
@@ -340,6 +342,59 @@ await step('send USDC on Base (token transfer) → recipient receives exactly th
   const after = await bal(USDC, OTHER);
   assert(after - before === 1_500_000n, `recipient +1.5 USDC (${after - before})`);
   return { hash: r.hash, gasUsed: r.gasUsed.toString() };
+});
+
+await step('send ETH on Base through My other wallet: the web app handoff gets the Base job, the hash is reported for 8453 and polled to final', async () => {
+  const before = await pc.getBalance({ address: OTHER });
+  await go('send');
+  await P.getByTestId('x-send-to').fill(OTHER);
+  await P.locator('input[inputmode="decimal"]').first().fill('0.0042');
+  await P.getByTestId('x-send-review').click();
+  await P.waitForSelector('.om-review', { timeout: 120_000 });
+  const id = (await send('state.get')).data.jobs[0].job.id;
+  await P.getByRole('button', { name: 'Authorize' }).click();
+  await P.getByTestId('sign-sheet').waitFor({ state: 'visible' });
+  const hint = (await P.getByTestId('sign-web').innerText()).replace(/\s+/g, ' ');
+  assert(!/Not for Base/.test(hint) && /Opens the Omega website/.test(hint), `the website option is offered (${hint})`);
+  assert(await P.getByTestId('sign-web').isEnabled(), 'My other wallet is enabled for this Base job');
+  // The local web app stand-in (server.mjs /handoff) would report a synthetic hash by itself; with ?auto=0 it only
+  // fetches (the same single-use link the sheet opens), and this test plays the user's own wallet: it sends the fetched
+  // transaction on the FORK (impersonated sender, explicit gas limit below 2^24, as the web app's handoff page does on
+  // Base) and reports the real hash from the page.
+  const h = await send('jobs.handoff', { jobId: id });
+  assert(h.ok, `handoff link for the Base job (${JSON.stringify(h).slice(0, 160)})`);
+  const web = await ctx.newPage();
+  await web.goto(h.data.url.replace('/handoff#', '/handoff?auto=0#'));
+  await web.waitForFunction(() => window.__got !== undefined, null, { timeout: 15_000 });
+  const got = await web.evaluate(() => window.__got);
+  const token = new URLSearchParams(h.data.url.split('#')[1]).get('t');
+  assert(got.ok && got.data.tx.chainId === 8453 && got.data.from.toLowerCase() === ME.toLowerCase() && got.data.tx.to.toLowerCase() === OTHER.toLowerCase(), `the web app received the Base job (${JSON.stringify(got).slice(0, 200)})`);
+  const est = BigInt(await rpc('eth_estimateGas', [{ from: ME, to: got.data.tx.to, data: got.data.tx.data, value: toHex(BigInt(got.data.tx.value)) }]));
+  const gas = (est * 13n) / 10n + 30_000n;
+  assert(gas < GAS_CAP, `gas limit ${gas} < 2^24`);
+  await rpc('anvil_impersonateAccount', [ME]);
+  const hash = await rpc('eth_sendTransaction', [{ from: ME, to: got.data.tx.to, data: got.data.tx.data, value: toHex(BigInt(got.data.tx.value)), gas: toHex(gas) }]);
+  await rpc('anvil_stopImpersonatingAccount', [ME]);
+  const rcpt = await pc.waitForTransactionReceipt({ hash, timeout: 120_000 });
+  assert(rcpt.status === 'success', 'mined on the fork');
+  const wrong = await web.evaluate(([ext, jobId, token, txHash]) => new Promise((r) => chrome.runtime.sendMessage(ext, { v: 1, id: 'web_base_rep_bad', type: 'handoff.report', payload: { jobId, token, txHash, chainId: 4663 } }, r)), [extId, id, token, hash]);
+  assert(!wrong.ok && wrong.error.code === 'invalid_payload', `a report for another chain is refused (${JSON.stringify(wrong)})`);
+  const rep = await web.evaluate(([ext, jobId, token, txHash]) => new Promise((r) => chrome.runtime.sendMessage(ext, { v: 1, id: 'web_base_rep_ok', type: 'handoff.report', payload: { jobId, token, txHash, chainId: 8453 } }, r)), [extId, id, token, hash]);
+  assert(rep.ok && rep.data.state === 'submitted', `reported for chain 8453 (${JSON.stringify(rep)})`);
+  await web.close();
+  await rpc('anvil_mine', ['0x10']);
+  let job;
+  for (let i = 0; i < 120; i++) {
+    await sw.evaluate(() => globalThis.__omegaPollNow?.()).catch(() => undefined);
+    job = (await send('state.get')).data.jobs.find((x) => x.job.id === id)?.job;
+    if (job?.state === 'finalized' || job?.state === 'confirming') break;
+    await P.waitForTimeout(500);
+  }
+  assert(job?.txHash === hash && (job.state === 'finalized' || job.state === 'confirming'), `the Base job is tracked to inclusion (${job?.state})`);
+  const after = await pc.getBalance({ address: OTHER });
+  assert(after - before === 4_200_000_000_000_000n, `recipient +0.0042 ETH (${after - before})`);
+  await P.keyboard.press('Escape').catch(() => undefined);
+  return { hash, state: job.state, gasLimit: gas.toString(), gasUsed: rcpt.gasUsed.toString() };
 });
 
 await step('every Base transaction: chain 8453, gas limit ≤ 2^24; switching back to Robinhood Chain works', async () => {

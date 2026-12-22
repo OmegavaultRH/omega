@@ -13,7 +13,9 @@ import path from 'node:path';
 import { rpc, send, balance, call, WETH } from './omega-exec.mjs';
 
 const USER = '0x000000000000000000000000000000000000e2ed'; // synthetic wallet
-const L1_TO = '0x000000000000000000000000000000000000e2ef'; // synthetic recipient on Ethereum
+// Synthetic recipient on Ethereum. Not 0x…e2ef: that one looks like the wallet (0x…e2ed), and the bridge form now refuses
+// look-alike recipients before it builds anything.
+const L1_TO = '0x5e1d0c2b3a4f6e7d8c9b0a1f2e3d4c5b6a7f8e9d';
 export const BRIDGE_E2E_ACCOUNTS = [USER, L1_TO];
 const ARBSYS = '0x0000000000000000000000000000000000000064';
 const FEE_CONFIG = parseAbi(['function feeBps(bytes32 product) view returns (uint16)']);
@@ -80,9 +82,9 @@ async function flushInto(url, sink, collector) {
 
 /**
  * The 40 / 50 / 10 split on the LIVE RevenueRouter, in an anvil snapshot (reverted afterwards, so later tests keep the
- * real clock): wait out the settlement delay and try to settle the receipt (permissionless). On mainnet today this
- * must REVERT with ExecutorNotBound: the BuybackReserve accepts no credit before its buyback executor is bound, and
- * that executor waits on $LOCK. So fees stay in the FeeCollector until then. Returns the revert reason and splitOf.
+ * real clock): wait out the settlement delay and try to settle the receipt (permissionless). Before the BuybackReserve's
+ * buyback executor is bound this REVERTS with ExecutorNotBound (fees stay in the FeeCollector); after, it goes through.
+ * Returns the revert reason (null when it goes through) and splitOf.
  */
 async function settleInSnapshot(url, c, key, amount) {
   const snap = await rpc(url, 'evm_snapshot');
@@ -121,7 +123,9 @@ export const bridgeExecTests = {
     await sec.getByLabel(/Amount \(ETH\)/).fill('0.01');
     await sec.getByLabel(/Recipient on Ethereum/).fill(L1_TO);
     await sec.getByRole('button', { name: 'Build and review' }).click();
-    await page.getByTestId('tx-flow').waitFor({ timeout: 60_000 });
+    await page.getByTestId('tx-flow').waitFor({ timeout: 60_000 }).catch(async (e) => {
+      throw new Error(`${e.message.split('\n')[0]} · section: ${(await sec.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 600)}`);
+    });
     const flowText = (await page.getByTestId('tx-flow').innerText()).replace(/\s+/g, ' ');
     expect(new RegExp(`${(rate / 100).toFixed(2)}%`).test(flowText), `review shows the live Omega fee: ${flowText.match(/Omega fee.{0,80}/i)?.[0] ?? flowText.slice(0, 300)}`);
     const checks = await page.locator('.w-checks summary, [data-testid="security-summary"] summary').first().innerText().catch(() => '');
@@ -163,13 +167,18 @@ export const bridgeExecTests = {
 
     // 3. Everything at the bridge fee address goes into the FeeCollector.
     const { delta: flushed, key } = await flushInto(url, sink, collector);
-    expect(flushed === aFee, `FeeCollector received ${flushed} wei (the Across fee ${aFee})`);
+    // The fork carries the live bridge fee address, which already holds real fees from mainnet: the flush moves those
+    // plus the Across fee.
+    expect(flushed === sinkA0 + aFee, `FeeCollector received ${flushed} wei (the Across fee ${aFee} + ${sinkA0} already at the bridge fee address)`);
     expect(key, 'Flushed event carries the FeeCollector receipt key');
     const st = await settleInSnapshot(url, fork.contracts, key, flushed);
     const notBound = '0x' + keccak256(new TextEncoder().encode('ExecutorNotBound()')).slice(2, 10);
-    expect(st.error && st.error.includes(notBound), `settle today reverts with ExecutorNotBound (buyback executor not deployed): ${st.error}`);
+    // Before the $LOCK buyback executor is bound, settle reverts with ExecutorNotBound; once it is bound (as on the
+    // fork of 2026-12-22), settle goes through. Any other revert is a failure.
+    expect(st.error === null || st.error.includes(notBound), `settle either goes through (executor bound) or reverts with ExecutorNotBound: ${st.error}`);
+    const settleNote = st.error === null ? 'RevenueRouter.settle (snapshot, after the 1 h delay) goes through: the buyback executor is bound' : 'RevenueRouter.settle (snapshot, after the 1 h delay) reverts ExecutorNotBound (fees stay in the FeeCollector until the $LOCK buyback executor is bound)';
     const [toBuyback, toRewards, toTeam] = st.split;
     expect(toBuyback === (flushed * 4000n) / 10_000n && toRewards === (flushed * 5000n) / 10_000n && toTeam === (flushed * 1000n) / 10_000n, `splitOf 40/50/10: ${toBuyback}/${toRewards}/${toTeam} of ${flushed}`);
-    results.push({ name: 'exec_bridge_fee_wrappers:detail', ok: true, note: `official bridge from /bridge: 0.01 ETH → wrapper ${wrapper} (request built by the app, executed in Foundry's EVM on the fork state: anvil cannot run ArbSys), Omega fee ${rate} bps = ${fee} wei → bridge fee sink ${sink}, ${amount - fee} wei to ArbSys.withdrawEth, checks ${checks}; Across: 0.02 ETH → wrapper ${across} → SpokePool ${spoke}, fee ${acrossRate} bps = ${aFee} wei; flush → FeeCollector +${flushed} wei; RevenueRouter.settle (snapshot, after the 1 h delay) reverts ExecutorNotBound as expected today (fees stay in the FeeCollector until the $LOCK buyback executor is bound); splitOf(${flushed}) = ${toBuyback}/${toRewards}/${toTeam}` });
+    results.push({ name: 'exec_bridge_fee_wrappers:detail', ok: true, note: `official bridge from /bridge: 0.01 ETH → wrapper ${wrapper} (request built by the app, executed in Foundry's EVM on the fork state: anvil cannot run ArbSys), Omega fee ${rate} bps = ${fee} wei → bridge fee sink ${sink}, ${amount - fee} wei to ArbSys.withdrawEth, checks ${checks}; Across: 0.02 ETH → wrapper ${across} → SpokePool ${spoke}, fee ${acrossRate} bps = ${aFee} wei; flush → FeeCollector +${flushed} wei; ${settleNote}; splitOf(${flushed}) = ${toBuyback}/${toRewards}/${toTeam}` });
   },
 };

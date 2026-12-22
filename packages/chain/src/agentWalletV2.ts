@@ -17,6 +17,7 @@ import { getAddress, parseAbi, toFunctionSelector, type Address, type Hex } from
 import { ACROSS_SELECTORS, ACROSS_SPOKE_POOLS } from './across.ts';
 import { omegaDeployment, privacyPoolKeys } from './deployments.ts';
 import { feeWrapperDeployment } from './feeWrappers.ts';
+import { REMOTE_CHAINS } from './remoteChains.ts';
 import { universalAdapterFor } from './universalSwapLive.ts';
 
 export const AGENT_WALLET_V2_CHECK = { self: 1, recipient: 2, listed: 3, note: 4, zero: 5 } as const;
@@ -36,11 +37,13 @@ export interface AgentWalletV2Rule {
 /**
  * Across SpokePools an agent may deposit into directly (the route the bridge builds when the Omega fee is 0):
  * 4663 from ACROSS_SPOKE_POOLS (verified, across.ts); 8453 from contracts/deploy/base.config.json `fees.acrossSpokePool`
- * (the Base SpokePool the Base fee forwarder uses).
+ * (the Base SpokePool the Base fee forwarder uses); the next chains from remoteChains.ts.
  */
 export const AGENT_WALLET_V2_SPOKE_POOLS: Readonly<Record<number, Address>> = {
   4663: getAddress(ACROSS_SPOKE_POOLS[4663]!.address),
-  8453: '0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64',
+  // Base, Arbitrum One, OP Mainnet, Ethereum: the SpokePool of each chain's deploy config (fees.acrossSpokePool), checked
+  // on chain (chainId(), wrappedNativeToken(), deposits not paused; docs/multichain/next-chains.md).
+  ...Object.fromEntries(REMOTE_CHAINS.map((c) => [c.chainId, getAddress(c.acrossSpokePool)])),
 };
 
 const SWAP_SIGS = [
@@ -57,10 +60,15 @@ const lc = (a: string) => a.toLowerCase();
 /**
  * Default rules, spenders and labels for a new v2 wallet on `chainId`:
  *   - Omega swap router `swap` / `swapToEth`: quote.recipient (field 8 of the dynamic quote tuple) = SELF;
- *   - Omega Across contract `deposit`: p.recipient (first word of the static tuple) = LISTED;
+ *   - Omega Across contract `deposit`: p.recipient (first word of the static tuple) = LISTED and p.exclusiveRelayer
+ *     (word 6 of the static tuple) = ZERO;
  *   - Omega send contract `send`: `to` (argument 2) = RECIPIENT;
  *   - Across SpokePool `depositV3` and `deposit` (bytes32 addresses): depositor (arg 0) = SELF, recipient (arg 1) =
- *     LISTED, message (arg 11, a dynamic `bytes`: its length word) = ZERO. Output chain and token as given;
+ *     LISTED, message (arg 11, a dynamic `bytes`: its length word) = ZERO and exclusiveRelayer (arg 7) = ZERO;
+ *   The exclusive-relayer check stops an agent from naming a relayer it controls as the only one allowed to fill
+ *   (security review 2026-12, SEC-A2-01). The rule format cannot bind outputToken, outputAmount or
+ *   destinationChainId to a value: the client refuses bad ones (acrossCallProblem in agentWallet.ts), and on chain the
+ *   caps bound what a misbehaving agent key can lose this way;
  *   - every Omega privacy pool of the chain (classical and quantum, ETH and USDC / USDG) `deposit(asset, value,
  *     precommitment)`: precommitment (arg 2) = NOTE. Deposits are charged against the caps like any outflow.
  * Spenders: the swap router, the Omega Across and send contracts, the SpokePool and the ERC-20 pools.
@@ -82,7 +90,7 @@ export function agentWalletV2DefaultRules(chainId: number): { rules: AgentWallet
   const w = feeWrapperDeployment(chainId);
   if (w.acrossWrapper) {
     const a = getAddress(w.acrossWrapper);
-    rules.push({ target: a, selector: toFunctionSelector(`function ${ACROSS_WRAPPER_DEPOSIT}`), checks: [c(AGENT_WALLET_V2_CHECK.listed, 0)] });
+    rules.push({ target: a, selector: toFunctionSelector(`function ${ACROSS_WRAPPER_DEPOSIT}`), checks: [c(AGENT_WALLET_V2_CHECK.listed, 0), c(AGENT_WALLET_V2_CHECK.zero, 6)] });
     add(a, 'Omega Across contract', true);
   }
   if (w.transferRouter) {
@@ -92,7 +100,7 @@ export function agentWalletV2DefaultRules(chainId: number): { rules: AgentWallet
   }
   const spoke = AGENT_WALLET_V2_SPOKE_POOLS[chainId];
   if (spoke) {
-    const checks = [c(AGENT_WALLET_V2_CHECK.self, 0), c(AGENT_WALLET_V2_CHECK.listed, 1), c(AGENT_WALLET_V2_CHECK.zero, 11, true, 0)];
+    const checks = [c(AGENT_WALLET_V2_CHECK.self, 0), c(AGENT_WALLET_V2_CHECK.listed, 1), c(AGENT_WALLET_V2_CHECK.zero, 11, true, 0), c(AGENT_WALLET_V2_CHECK.zero, 7)];
     rules.push({ target: spoke, selector: ACROSS_SELECTORS.depositV3, checks });
     rules.push({ target: spoke, selector: ACROSS_SELECTORS.deposit, checks });
     add(spoke, 'Across SpokePool', true);
@@ -135,6 +143,61 @@ export const AGENT_WALLET_V2_ABI = parseAbi([
   'event ProposalApproved(bytes32 indexed hash, address indexed agent)',
   'event ProposalRejected(bytes32 indexed hash)',
   'event ProposalCancelled(bytes32 indexed hash)',
+  'event NoteSet(uint256 indexed note, bool allowed)',
+  'event NoteUsed(uint256 indexed note)',
+  'function proposalCount() view returns (uint64)',
+  'function authorizePayment(address token, address to, uint256 amount, uint256 validAfter, uint256 validBefore, bytes32 nonce) returns (bytes32)',
+  'function cancelPayment(bytes32 digest)',
+  'function paymentDigest(address token, address to, uint256 amount, uint256 validAfter, uint256 validBefore, bytes32 nonce) view returns (bytes32)',
+  'function paymentDeadline(address token) view returns (uint256)',
+  'function payments(bytes32 digest) view returns (address agent, uint64 validBefore, uint8 status, address token)',
+  'function isValidSignature(bytes32 hash, bytes signature) view returns (bytes4)',
+  'event PaymentAuthorized(bytes32 indexed digest, address indexed agent, address indexed token, address to, uint256 amount, uint256 validAfter, uint256 validBefore, bytes32 nonce)',
+  'event PaymentCancelled(bytes32 indexed digest)',
   'function createWallet(address owner, bytes32 salt, Policy policy) returns (address)',
   'function predictWallet(address owner, bytes32 salt, Policy policy) view returns (address)',
+  'function isWallet(address) view returns (bool)',
+  'event WalletCreated(address indexed wallet, address indexed owner, bytes32 salt, bytes32 policyHash)',
 ]);
+
+/** Errors only v2 has (the rest are shared with v1, same selectors). */
+export const AGENT_WALLET_V2_ERRORS_ABI = parseAbi([
+  'error NoteNotAllowed(uint256 index, uint256 note)',
+  'error NotZero(uint256 index)',
+  'error BadExpiry()',
+  'error ProposalNotPending(bytes32 hash)',
+  'error ProposalExpired(bytes32 hash, uint64 expiresAt)',
+  'error ProposalMismatch(bytes32 hash)',
+  'error AlreadyExists(address wallet)',
+  'error PaymentExists(bytes32 digest)',
+  'error PaymentNotActive(bytes32 digest)',
+]);
+
+/** Signed payment status as stored (`payments(digest).status`). */
+export const AGENT_PAYMENT_STATUS = { 1: 'active', 2: 'cancelled' } as const;
+/** Longest validity of a registered payment (MAX_PAYMENT_TTL); it also ends with the current spend bucket. */
+export const AGENT_PAYMENT_MAX_TTL_SECONDS = 3_600;
+/** ERC-1271 isValidSignature magic value. */
+export const ERC1271_MAGIC = '0x1626ba7e';
+
+/** Proposal status as stored (`proposals(hash).status`). */
+export const AGENT_PROPOSAL_STATUS = { 1: 'pending', 2: 'executed', 3: 'rejected', 4: 'cancelled' } as const;
+/** Longest a proposal can stay open (MAX_PROPOSAL_TTL). */
+export const AGENT_PROPOSAL_MAX_TTL_SECONDS = 7 * 86_400;
+
+/** The v2 factory in the deployments file of `chainId` (contracts/deployments/<chainId>/agentwalletv2.json), if deployed. */
+export function agentWalletFactoryV2(chainId: number): Address | undefined {
+  const a = omegaDeployment(chainId, 'agentWalletFactoryV2');
+  return a ? getAddress(a) : undefined;
+}
+
+/** Selectors of the v2 owner calls the clients send that v1 does not have. */
+export const AGENT_V2_SELECTORS = {
+  approveProposal: toFunctionSelector('function approveProposal(bytes32,(address,uint256,bytes)[])'),
+  rejectProposal: toFunctionSelector('function rejectProposal(bytes32)'),
+  setNotes: toFunctionSelector('function setNotes(uint256[],bool)'),
+  propose: toFunctionSelector('function propose((address,uint256,bytes)[],uint64)'),
+  authorizePayment: toFunctionSelector('function authorizePayment(address,address,uint256,uint256,uint256,bytes32)'),
+  cancelPayment: toFunctionSelector('function cancelPayment(bytes32)'),
+  createWallet: toFunctionSelector('function createWallet(address,bytes32,((address,uint64)[],(address,uint128,uint128,uint32)[],(address,bytes4,(uint8,bool,uint8,uint8)[])[],address[],address[],uint256[]))'),
+} as const;

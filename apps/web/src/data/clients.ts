@@ -20,7 +20,9 @@ export function readClient(chainId: number): ReadClient {
   const key = `${chainId}|${url}`;
   let rc = clients.get(key);
   if (!rc) {
-    rc = createReadClient(chainId, { rpcUrl: url, timeoutMs: 15_000, retryCount: 1 });
+    // A dedicated provider (key in the bundle) falls back to the public RPC when it refuses (red team WEB-B1).
+    const pub = chainId === 31337 ? [] : (getReadableChain(chainId)?.rpcUrls ?? []).filter((u) => u !== url);
+    rc = createReadClient(chainId, { rpcUrl: url, timeoutMs: 15_000, retryCount: 1, ...(pub.length ? { fallbackRpcUrls: pub } : {}) });
     clients.set(key, rc);
   }
   return rc;
@@ -35,4 +37,10 @@ export function apiClient(): RevenueApiClient {
   const base = settingsStore.get().apiBaseUrl;
   if (!api || api.base !== base) api = { base, client: createRevenueApiClient({ baseUrl: base, timeoutMs: 6_000 }) };
   return api.client;
+}
+
+/** Read client for another mainnet chain the wallet can read (the wrong-chain recipient guard), or undefined. */
+export function otherChainClient(chainId: number): ReadClient | undefined {
+  const c = getReadableChain(chainId);
+  return c && !c.testnet ? readClient(chainId) : undefined;
 }

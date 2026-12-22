@@ -31,6 +31,7 @@ import {
   type PlanPhase,
   type PlanProblem,
   type PlanStep,
+  REMOTE_CHAINS,
 } from '@omega/chain';
 import { analyzeTransaction } from '@omega/security';
 import { PageHeader, Section, Note, Link } from '../app/ui.tsx';
@@ -102,8 +103,13 @@ function AddrName({ l }: { l: LabeledAddress }) {
   );
 }
 
-/** Chains other than Robinhood Chain a deploy plan may target (each checked against its own chain id). */
-const REMOTE_PLAN_CHAINS: readonly number[] = [1, 8453, 42161, 10];
+/**
+ * Chains other than Robinhood Chain a deploy plan may target (each checked against its own chain id): Ethereum and
+ * every remote chain (@omega/chain REMOTE_CHAINS: Base and the next networks), for every phase: the core
+ * (--base / --remote), the privacy add-on and the agent wallet factories v1 and v2. The record goes to
+ * contracts/deployments/<chainId>/<file> (deploymentsFileName).
+ */
+const REMOTE_PLAN_CHAINS: readonly number[] = [...new Set([1, ...REMOTE_CHAINS.map((c) => c.chainId)])];
 
 export default function AdminDeploy() {
   const [plan, setPlan] = useState<DeployPlan | null>(null);
@@ -112,7 +118,7 @@ export default function AdminDeploy() {
 
   const accept = useCallback((raw: unknown, from: string) => {
     // Robinhood Chain plans, the Ethereum plans (plan.mjs --ethereum / --remote, chain 1), the Base plan (plan.mjs
-    // --base, chain 8453) and the next networks' plans (plan.mjs --remote: Arbitrum One 42161, OP Mainnet 10).
+    // --base, chain 8453) and the next networks' plans (plan.mjs --remote, --privacy, --agentwallet on REMOTE_CHAINS).
     const cid = (raw as { chainId?: unknown } | null)?.chainId;
     const target = typeof cid === 'number' && REMOTE_PLAN_CHAINS.includes(cid) ? cid : undefined;
     const v = validatePlan(raw, target ? { chainId: target } : {});

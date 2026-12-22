@@ -8,6 +8,7 @@ import { Icon } from '../glass/icons.tsx';
 import { ConnectWalletPrompt } from '../components/ConnectWalletPrompt.tsx';
 import { NetworkSwitch, useNetworkView } from '../components/Networks.tsx';
 import { VIEW_NETWORK, isRemoteView, remoteViews, type RemoteView } from '../flows/multichain.ts';
+import { baseVaultsOpen } from '../flows/writeGate.ts';
 
 const NET_NAME: Record<number, string> = { 4663: 'Robinhood Chain', 46630: 'Robinhood Chain Testnet', 31337: 'the local test network', 8453: BASE.name, 42161: ARBITRUM.name, 10: OPTIMISM.name, 1: ETHEREUM.name };
 
@@ -39,7 +40,7 @@ export default function Receive() {
                   <Note k="Network" tone="warn" testId="receive-base-warning">
                     Ask the sender to choose Base (chain 8453). ETH and tokens sent on another network arrive on that network, not on Base. Your address looks the same on many networks, but that doesn’t mean an exchange or app supports Base: check before you withdraw to it.
                   </Note>
-                  <Note k="On Base">Omega shows your Base balances, and you can send and swap on Base. Vaults, privacy and $OMEGA are on Robinhood Chain only.</Note>
+                  <Note k="On Base">{baseVaultsOpen() ? 'Omega shows your Base balances, and you can send, swap and keep a quantum-resistant vault on Base. Privacy and $OMEGA are on Robinhood Chain only.' : 'Omega shows your Base balances, and you can send and swap on Base. Vaults, privacy and $OMEGA are on Robinhood Chain only.'}</Note>
                 </>
               ) : remote ? (
                 <>

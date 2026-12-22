@@ -20,9 +20,9 @@ describe('tool definitions', () => {
   it('one table: unique names, every tool has a kind, only the local signer tools are kind sign', () => {
     const names = OMEGA_TOOL_DEFINITIONS.map((d) => d.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(names).toHaveLength(25);
-    expect(OMEGA_TOOL_DEFINITIONS.filter((d) => d.kind === 'sign').map((d) => d.name)).toEqual(['omega_agent_key_create', 'omega_agent_execute', 'omega_strategy_create', 'omega_strategy_list', 'omega_strategy_status', 'omega_strategy_cancel', 'omega_pay_request']);
-    expect(UNSIGNED_TOOL_NAMES).toHaveLength(18);
+    expect(names).toHaveLength(30);
+    expect(OMEGA_TOOL_DEFINITIONS.filter((d) => d.kind === 'sign').map((d) => d.name)).toEqual(['omega_agent_key_create', 'omega_agent_execute', 'omega_agent_propose', 'omega_agent_proposal_cancel', 'omega_strategy_create', 'omega_strategy_list', 'omega_strategy_status', 'omega_strategy_cancel', 'omega_pay_request']);
+    expect(UNSIGNED_TOOL_NAMES).toHaveLength(21);
     // Local reads of the strategy file are offered only with the signer, but do not sign or touch the chain.
     const localReads = ['omega_strategy_list', 'omega_strategy_status'];
     for (const d of OMEGA_TOOL_DEFINITIONS) {
@@ -30,7 +30,7 @@ describe('tool definitions', () => {
       expect(d.annotations.readOnlyHint, d.name).toBe(d.kind !== 'sign' || localReads.includes(d.name));
     }
     expect(omegaToolDefinitions().map((d) => d.name)).toEqual(UNSIGNED_TOOL_NAMES);
-    expect(omegaToolDefinitions({ signer: true })).toHaveLength(25);
+    expect(omegaToolDefinitions({ signer: true })).toHaveLength(30);
   });
 
   it('the MCP server registers exactly the table', async () => {

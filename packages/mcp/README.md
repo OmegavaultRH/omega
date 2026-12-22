@@ -9,8 +9,9 @@ wallet signs and sends them. OMEGA never holds keys.
 
 **Spend caps for agents.** An Omega agent wallet is an on-chain account the agent operates within limits its owner set:
 per-asset caps per transaction and per period, an allowlist of contracts and recipients, an expiry on the agent key and
-an owner kill switch, all enforced by the contract (Robinhood Chain and Base). See
-[docs/agents/agent-wallets.md](../../docs/agents/agent-wallets.md).
+an owner kill switch, all enforced by the contract (Robinhood Chain and Base). Version 2 wallets add rolling limits,
+requests above the caps that the owner approves, and x402 payments. See
+[docs.omegavault.tech/developers/agents](https://docs.omegavault.tech/developers/agents#agent-wallets-with-spend-caps).
 
 ## Install
 
@@ -46,21 +47,27 @@ Set `OMEGA_RPC_URL` to use your own Robinhood Chain RPC instead of the public on
 | `omega_hoodlock_build` | Unsigned HoodLock lock (with exact approval and the Omega fee), extend or withdraw, with the terms and every pre-flight check |
 | `omega_stealth_send_build` | Unsigned private send to a fresh stealth address (ERC-5564) from a meta-address or a registered account, announced so only the recipient finds it |
 | `omega_vault_read` | An Omega vault's state: factory, balances, devices, recovery delay, pending recovery, withdrawal fee and how withdrawals are signed |
-| `omega_agent_wallet_read` | An agent wallet's owner, agents and expiry, pause state, caps with what is left now, allowed calls, spenders and recipients (4663 or 8453) |
-| `omega_agent_wallet_build` | Unsigned OWNER transactions: create a wallet (agent key, caps, recipients; default allowed calls are the Omega swap router, Across and send contracts), set or remove caps, add or revoke agents, pause, withdraw |
+| `omega_agent_wallet_read` | An agent wallet's owner, agents and expiry, pause state, caps with what is left now, allowed calls, spenders and recipients (4663 or 8453, both versions; 42161, 10, 1 and 130 once deployed there) |
+| `omega_agent_wallet_build` | Unsigned OWNER transactions: create a wallet (agent key, caps, recipients; default allowed calls are the Omega swap router, Across and send contracts), set or remove caps, add or revoke agents, pause, withdraw, and privacy notes (version 2) |
+| `omega_agent_wallet_proposals` | Open requests an agent made above the caps of a version 2 agent wallet, each call in plain words and what would leave |
+| `omega_agent_proposal_build` | The OWNER's unsigned approve or reject of one of those requests, checked and simulated first |
+| `omega_agent_proposal_status` | One request's status (pending, executed, rejected, cancelled, expired) and its calls, by request hash or transaction |
 
 `omega_swap_build`, `omega_bridge_build` and `omega_send_build` take an optional `agentWallet`: the transaction is built
 for the wallet (it pays and receives) and wrapped in one `execute` that `account`, the agent key, signs. It is checked
-against the wallet's allowlist and remaining caps and simulated first, so an over-cap request is a clear refusal.
+against the wallet's allowlist and remaining caps and simulated first, so an over-cap request is a clear refusal. On a
+version 2 wallet the refusal also carries `proposal`: an unsigned request the owner can approve.
 
 ### Optional: the agent's own key
 
-Off by default. With `OMEGA_AGENT_SIGNER=1` and `OMEGA_AGENT_PASSPHRASE` (12+ characters) two more tools appear:
+Off by default. With `OMEGA_AGENT_SIGNER=1` and `OMEGA_AGENT_PASSPHRASE` (12+ characters) four more tools appear:
 
 | Tool | What it does |
 | --- | --- |
 | `omega_agent_key_create` | Generates the agent's key on this machine, encrypted at rest (keystore v3, scrypt, file mode 600, `~/.omega-agent/keystore` or `OMEGA_AGENT_KEYSTORE_DIR`). Returns only the address |
 | `omega_agent_execute` | Signs and sends ONE `execute` transaction to an Omega agent wallet that lists the key as an active agent, after the policy, cap and simulation checks. Signs nothing else |
+| `omega_agent_propose` | Version 2 wallets: signs and sends ONE request above the caps (the `proposal` from a build) after the same checks; refused when the batch fits the caps. Requests are kept in `proposals.json` next to the keystore (or `OMEGA_AGENT_PROPOSALS_FILE`) |
+| `omega_agent_proposal_cancel` | Version 2 wallets: withdraws a request this key made that is still open |
 
 With the signer on, five more tools let the agent run strategies and pay for APIs from its agent wallet:
 
@@ -68,13 +75,21 @@ With the signer on, five more tools let the agent run strategies and pay for API
 | --- | --- |
 | `omega_strategy_create` | DCA, limit order or rebalance (ETH / USDC on Base, ETH / USDG / OMEGA on 4663) run by this server while it runs; every run is checked against the caps and simulated before it is signed, and recorded before it is sent so a restart never sends it twice |
 | `omega_strategy_list` / `omega_strategy_status` / `omega_strategy_cancel` | Progress, the last runs with hashes and refusals; stop one |
-| `omega_pay_request` | Fetches an https URL; on a 402 with x402 requirements (USDC on Base) pays an owner-allowlisted payee with a direct USDC transfer, within `maxAmount` and the caps, and retries with the transaction hash as proof. APIs that accept only signed authorizations (EIP-3009) will not accept it |
+| `omega_pay_request` | Fetches an https URL; on a 402 with x402 requirements (scheme `exact`, USDC on Base or USDG on Robinhood Chain) pays an owner-allowlisted payee from the agent wallet, within `maxAmount` and the caps, and asks again with the payment. Version 2 wallets send the standard signed payment (EIP-3009, registered on chain first and confirmed by the wallet with ERC-1271); version 1 wallets, or servers that ask for it, get a direct transfer with the transaction hash as proof |
 
 State: `~/.omega-agent/strategies.json` (or `OMEGA_AGENT_STRATEGY_FILE`), mode 600, no keys.
+
+To charge agents for your own API, put [@omegavaultrh/x402-seller](https://www.npmjs.com/package/@omegavaultrh/x402-seller)
+in front of it.
 
 A stolen key file and passphrase give exactly the agent's on-chain rights: allowed calls, up to the remaining caps,
 until the key expires or the owner revokes it or pauses the wallet. Set `OMEGA_AGENT_WALLET_FACTORY_<chainId>` only
 before the factory is in the deployments file; `OMEGA_BASE_RPC_URL` picks the Base RPC.
+
+Arbitrum One (42161), OP Mainnet (10), Ethereum (1) and Unichain (130) are known to every agent tool (`chainId`) but open only once
+Omega's agent wallet factory is in that chain's deployments file; until then the tools answer "Omega agent wallets are
+not deployed on <name> (<id>) yet." Their RPCs: `OMEGA_ARBITRUM_RPC_URL`, `OMEGA_OPTIMISM_RPC_URL`,
+`OMEGA_ETHEREUM_RPC_URL`, `OMEGA_UNICHAIN_RPC_URL` (default: public RPCs). `omega_pay_request` reads USDC options there as well.
 
 ## Rules the tools follow
 
@@ -109,8 +124,8 @@ const b = await omega.swapBuild({ account: '0xYourAgentWallet', tokenIn: 'ETH', 
 
 The same tools are served over MCP Streamable HTTP at `https://mcp.omegavault.tech/mcp` (once deployed), for MCP
 clients that connect to remote servers: add it as a remote server with that URL, no authentication. The hosted
-server offers only the read and unsigned-build tools: never `omega_agent_key_create` or `omega_agent_execute`, and it
-holds no key. To run your own, embed `createOmegaMcpServer({ hosted: true })` behind an HTTP transport; the OMEGA
+server offers only the read and unsigned-build tools: never the signing tools (agent key, execute, requests,
+strategies, paid requests), and it holds no key. To run your own, embed `createOmegaMcpServer({ hosted: true })` behind an HTTP transport; the OMEGA
 deployment is `services/mcp-http` in the repository.
 
 ## Tool definitions

@@ -35,6 +35,12 @@ abstract contract OmegaAgentWalletFactoryV2DeployBase is OmegaDeployBase {
             "OmegaAgentWalletFactoryV2.predictWallet == CREATE2(compiled OmegaAgentWalletV2, salt binds the policy)"
         );
         _check(f.code.length <= 24_576, "OmegaAgentWalletFactoryV2 runtime within the 24,576-byte limit");
+        address wc = v.walletCode();
+        _check(
+            wc == vm.computeCreateAddress(f, 1)
+                && keccak256(wc.code) == keccak256(abi.encodePacked(hex"00", type(OmegaAgentWalletV2).creationCode)),
+            "OmegaAgentWalletFactoryV2.walletCode == CREATE(factory, 1) holding 0x00 ++ the compiled wallet creation code"
+        );
         if (f.balance == 0) {
             _check(true, "OmegaAgentWalletFactoryV2 holds no ETH");
         } else {

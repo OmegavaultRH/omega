@@ -62,6 +62,10 @@ describe('host security headers (infra/vercel/*/vercel.json)', () => {
     expect(h('Cross-Origin-Resource-Policy')).toBe('same-origin');
     expect(h('Cross-Origin-Opener-Policy')).toBe('same-origin');
     expect(h('X-Frame-Options')).toBe('DENY');
+    // Only features browsers know: an unknown one (interest-cohort, removed from Chrome) logs a console error on every page.
+    const features = (h('Permissions-Policy') ?? '').split(',').map((d) => d.trim().split('=')[0]);
+    expect(features.length).toBeGreaterThan(0);
+    for (const f of features) expect(['camera', 'microphone', 'geolocation', 'payment', 'usb']).toContain(f);
   });
 });
 

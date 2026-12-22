@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BASE } from '@omega/domain';
-import { VIEW_NETWORK, isRemoteView } from '../flows/multichain.ts';
+import { VIEW_NETWORK, isRemoteView, type NetworkView, type RemoteView } from '../flows/multichain.ts';
 import { NetworkSwitch, NotOnNetwork, multichainOffered, useNetworkView } from '../components/Networks.tsx';
-import { baseVaultsOpen } from '../flows/writeGate.ts';
+import { baseVaultsOpen, nextNetwork, remoteVaultsOpen } from '../flows/writeGate.ts';
 import { StagedCreate } from '../components/StagedCreate.tsx';
 import { newMnemonic } from '@omega/crypto/hdwallet';
 import { setupWordsVault, markWordsChecked, fromHex, importWordsVault } from '../vault/wordsVault.ts';
@@ -64,8 +64,10 @@ async function readFile(f: File): Promise<Uint8Array> {
 export default function Vaults() {
   const view = useNetworkView();
   const v = useView();
-  // Other single-network views (local builds: Arbitrum One, OP Mainnet, Ethereum): say where vaults are.
-  if (isRemoteView(view) && view !== 'base') {
+  // The next networks (Arbitrum One, OP Mainnet, Ethereum) whose vaults are open in this build (vault factory in the
+  // deployments file, cells usable) join the switch; the others say where vaults are.
+  const open = (Object.keys(VIEW_NETWORK) as RemoteView[]).filter((x) => x !== 'base' && remoteVaultsOpen(VIEW_NETWORK[x].chainId));
+  if (isRemoteView(view) && view !== 'base' && !open.includes(view)) {
     const n = VIEW_NETWORK[view];
     return (
       <div className="w-page">
@@ -74,11 +76,13 @@ export default function Vaults() {
       </div>
     );
   }
+  const views: NetworkView[] = ['robinhood', 'base', ...open];
   const pick = multichainOffered() ? (
     <div className="w-page" data-testid="vaults-network">
-      <NetworkSwitch views={['robinhood', 'base']} value={view === 'base' ? 'base' : 'robinhood'} label="Network for vaults" />
+      <NetworkSwitch views={views} value={views.includes(view) ? view : 'robinhood'} label="Network for vaults" />
     </div>
   ) : null;
+  if (isRemoteView(view) && view !== 'base') return <>{pick}<VaultsHome chainId={VIEW_NETWORK[view].chainId} key={view} /></>;
   if (view !== 'base') return <>{pick}<VaultsHome chainId={v.chainId} /></>;
   if (baseVaultsOpen()) return <>{pick}<VaultsHome chainId={BASE.chainId} key="base" /></>;
   return (
@@ -124,11 +128,13 @@ function VaultsHome({ chainId }: { chainId: number }) {
   }, [chainId]);
   const liveFactory = chainId === 31337 ? undefined : vaultFactoryFor(chainId, null);
   const onBase = chainId === BASE.chainId;
+  const remote = onBase ? BASE : nextNetwork(chainId);
+  const staged = !!remote && vaultCreationMode(chainId) === 'staged';
 
   return (
     <div className="w-page" {...(liveFactory ? { 'data-vault-factory': liveFactory } : {})}>
       <PageHeader
-        kicker={onBase ? 'Protect · 02 · Base' : `Protect · 02 · ${ENV_INFO[v.env].short}`}
+        kicker={remote ? `Protect · 02 · ${remote.short}` : `Protect · 02 · ${ENV_INFO[v.env].short}`}
         title="Quantum Vaults"
         stamps={
           <>
@@ -148,10 +154,16 @@ function VaultsHome({ chainId }: { chainId: number }) {
           </Note>
         ) : null
       ) : liveFactory ? null : (
-        <Note k="Launching soon">Vaults are not live on {onBase ? 'Base' : ENV_INFO[v.env].label} yet. You can already make your device key and 24 words here; they stay encrypted in this browser. Creating the vault itself opens when the vault contracts are deployed on Robinhood Chain.</Note>
+        <Note k="Launching soon">Vaults are not live on {remote ? remote.name : ENV_INFO[v.env].label} yet. You can already make your device key and 24 words here; they stay encrypted in this browser. Creating the vault itself opens when the vault contracts are deployed on Robinhood Chain.</Note>
       )}
       {onBase && liveFactory ? (
         <Note k="Vaults on Base">The same quantum-resistant vault as on Robinhood Chain, on Base. Activating it takes two steps from your wallet (Base limits how much one transaction can do): first your device key, then your 24-word backup key, which also creates the vault.</Note>
+      ) : remote && liveFactory ? (
+        <Note k={`Vaults on ${remote.name}`}>
+          {staged
+            ? `The same quantum-resistant vault as on Robinhood Chain, on ${remote.name}. Activating it takes two steps from your wallet (${remote.name} limits how much one transaction can do): first your device key, then your 24-word backup key, which also creates the vault.`
+            : `The same quantum-resistant vault as on Robinhood Chain, on ${remote.name}. Activating it is one transaction from your wallet.`}
+        </Note>
       ) : null}
       {creating && signedIn ? <CreateVault chainId={chainId} manifest={manifest ?? null} onDone={() => setCreating(false)} /> : null}
       {importing && signedIn ? <ImportVault chainId={chainId} keys={keys.keys} factory={((chainId === 31337 ? manifest?.factory : liveFactory) ?? null) as `0x${string}` | null} onDone={() => setImporting(false)} /> : null}

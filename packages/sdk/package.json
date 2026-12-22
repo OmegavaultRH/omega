@@ -1,6 +1,6 @@
 {
   "name": "@omega/sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "The OMEGA SDK for Robinhood Chain: one typed client for reads, unsigned transaction building and analysis, Omega swaps with their fee, vault authorizations, stealth addresses and privacy-pool calldata.",
   "keywords": [

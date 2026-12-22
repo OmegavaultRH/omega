@@ -116,7 +116,10 @@ prefix, which `node contracts/script/verify-sourcify.mjs --status` checks. The g
 
 | Contract | Address | Code | Source | Status |
 | --- | --- | --- | --- | --- |
-| Agent wallet factory (agent accounts with owner-set spend caps) · `OmegaAgentWalletFactory` | `0xB388A3E05E052eaa1341B77E15a5cE6c83981515` | [Blockscout](https://robinhoodchain.blockscout.com/address/0xB388A3E05E052eaa1341B77E15a5cE6c83981515?tab=contract) · [Sourcify](https://repo.sourcify.dev/4663/0xB388A3E05E052eaa1341B77E15a5cE6c83981515) | [agents/OmegaAgentWalletFactory.sol](https://github.com/OmegavaultRH/omega/blob/main/contracts/src/agents/OmegaAgentWalletFactory.sol) | Not verified |
+| Agent wallet factory (agent accounts with owner-set spend caps) · `OmegaAgentWalletFactory` | `0xB388A3E05E052eaa1341B77E15a5cE6c83981515` | [Blockscout](https://robinhoodchain.blockscout.com/address/0xB388A3E05E052eaa1341B77E15a5cE6c83981515?tab=contract) · [Sourcify](https://repo.sourcify.dev/4663/0xB388A3E05E052eaa1341B77E15a5cE6c83981515) | [agents/OmegaAgentWalletFactory.sol](https://github.com/OmegavaultRH/omega/blob/main/contracts/src/agents/OmegaAgentWalletFactory.sol) | Verified (exact match) |
+| Agent wallet factory v2 (rolling spend limits, owner-approved requests, signed x402 payments) · `OmegaAgentWalletFactoryV2` | `0x396d40bFE294d2be2002d31DC8C7bC285E4480E6` | [Blockscout](https://robinhoodchain.blockscout.com/address/0x396d40bFE294d2be2002d31DC8C7bC285E4480E6?tab=contract) · [Sourcify](https://repo.sourcify.dev/4663/0x396d40bFE294d2be2002d31DC8C7bC285E4480E6) | [agents/OmegaAgentWalletFactoryV2.sol](https://github.com/OmegavaultRH/omega/blob/main/contracts/src/agents/OmegaAgentWalletFactoryV2.sol) | Verified (exact match) |
+
+The v2 factory keeps the agent wallet's creation code in a small data contract it created itself, `0x48A12bD99Ce46dC8eEe096649b03eD889ff6f5d5` (its `walletCode()`). That account holds a zero byte followed by the compiled `OmegaAgentWalletV2` creation code, as data that is never run, so there is nothing for Sourcify to match: you can check it by comparing its code with `0x00` plus `type(OmegaAgentWalletV2).creationCode` from the verified source.
 
 ## Third-party contracts OMEGA uses
 

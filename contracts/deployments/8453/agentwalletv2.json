@@ -1,0 +1,21 @@
+{
+  "format": "omega-deployments/1",
+  "chainId": 8453,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "planHash": "0xf115f777e556edc0bbf5857b4edba048a7eabfadddb3d17da599a30f87ed753b",
+  "configSha256": "0x649ebf2a1ffd4adf95913891137f56f02b282bf245c034e9ed5f2320dfd95f5f",
+  "deployedAt": "2026-12-22T12:10:49.000Z",
+  "contracts": {
+    "agentWalletFactoryV2": "0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14"
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "nonce": 54,
+      "hash": "0xc9dabf41065a0814b1a2b6af85fddb7b9b2de77f4ba0b92ea0da6c766d744ca0",
+      "block": 73755371,
+      "label": "Create the Omega Agent Wallet Factory V2 contract (OmegaAgentWalletFactoryV2)",
+      "contractAddress": "0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14"
+    }
+  ]
+}

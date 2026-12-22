@@ -56,13 +56,13 @@ describe('refuted: schema migration 4 is idempotent and atomic', () => {
   it('runs once, a second open applies nothing, and a failing migration leaves no partial state', async () => {
     const { migrate, schemaVersion } = await import('@omega/indexer');
     const db = openDb(':memory:');
-    expect(schemaVersion(db)).toBe(4);
+    expect(schemaVersion(db)).toBe(5);
     expect(migrate(db)).toEqual([]);
     const idx = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('events_hoodlock_by_id', 'events_feecollector_by_key')").all();
     expect(idx).toHaveLength(2);
-    // A broken migration 5: the first statement must be rolled back with the failure, version not recorded.
-    expect(() => migrate(db, [{ version: 5, name: 'broken', sql: 'CREATE TABLE t5 (x INTEGER); SELECT * FROM no_such_table;' }])).toThrow();
-    expect(schemaVersion(db)).toBe(4);
-    expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 't5'").get()).toBeUndefined();
+    // A broken next migration: the first statement must be rolled back with the failure, version not recorded.
+    expect(() => migrate(db, [{ version: 6, name: 'broken', sql: 'CREATE TABLE t6 (x INTEGER); SELECT * FROM no_such_table;' }])).toThrow();
+    expect(schemaVersion(db)).toBe(5);
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 't6'").get()).toBeUndefined();
   });
 });

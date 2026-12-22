@@ -1,0 +1,11 @@
+{
+  "_comment": "OmegaAgentWalletFactoryV2 for Arbitrum One (42161) (docs/agents/agent-wallets.md, Version 2), next to the v1 factory. One contract creation, no constructor arguments, no owner, no admin, no fee. Plan: node script/deploy/plan.mjs --agentwallet --config deploy/agentwalletv2.42161.config.json --deployer <addr> --rpc https://arb1.arbitrum.io/rpc.",
+  "chainId": 42161,
+  "factory": "OmegaAgentWalletFactoryV2",
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "output": "deployments/42161-agentwalletv2.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "The factory has no roles."
+  }
+}

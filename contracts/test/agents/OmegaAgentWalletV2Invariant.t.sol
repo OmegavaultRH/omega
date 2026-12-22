@@ -7,11 +7,13 @@ import {OmegaAgentWalletV2 as W} from "../../src/agents/OmegaAgentWalletV2.sol";
 import {OmegaAgentWalletFactoryV2} from "../../src/agents/OmegaAgentWalletFactoryV2.sol";
 import {MQuote, MockSwapRouter} from "./AgentWalletMocks.sol";
 import {MockSpokePool, MockPrivacyPool, MaliciousTargetV2} from "./AgentWalletV2Mocks.sol";
+import {MockEip3009} from "./AgentWalletPaymentMocks.sol";
 
 /// Random agent actions (swaps, approvals of any size to any spender, transfers and ETH to anyone, SpokePool deposits
 /// with any depositor / recipient / message, privacy-pool deposits with any note, calls to the wallet, a malicious
-/// puller, proposals the owner approves) and time jumps. Ghost history of what left the wallet in each agent batch,
-/// from balances only.
+/// puller, proposals the owner approves, signed x402 payments registered by the agent and settled by anyone at any
+/// time before they expire) and time jumps. Ghost history of what left the wallet in each agent batch and each
+/// settlement, from balances only, at the time it really left.
 contract AgentV2Handler is Test {
     W public w;
     MockERC20 public usd;
@@ -144,6 +146,53 @@ contract AgentV2Handler is Test {
         _run(_one(W.Call(address(w), 0, data)));
     }
 
+    struct Pending {
+        uint256 value;
+        uint256 validBefore;
+        bytes32 nonce;
+        bytes sig;
+    }
+
+    Pending[] internal pending;
+    uint256 public paymentsSettled;
+    uint256 internal agentKey = uint256(keccak256(abi.encodePacked("agent")));
+
+    /// The agent registers a signed payment to the allowlisted owner: mostly valid until the latest deadline the wallet
+    /// allows, sometimes for any validity up to 3 hours (refused past the deadline).
+    function registerPayment(uint96 amt, uint32 ttl, bool any) external clock {
+        amt = uint96(bound(amt, 25e6, 120e6));
+        uint256 vb = block.timestamp + bound(ttl, 1, 3 hours);
+        if (!any && vb > w.paymentDeadline(address(usd))) vb = w.paymentDeadline(address(usd));
+        bytes32 nonce = keccak256(abi.encode(pending.length, block.timestamp));
+        vm.prank(agent);
+        try w.authorizePayment(address(usd), owner, amt, 0, vb, nonce) returns (bytes32 d) {
+            (uint8 v, bytes32 r, bytes32 s_) = vm.sign(agentKey, d);
+            pending.push(Pending(amt, vb, nonce, abi.encodePacked(r, s_, v)));
+        } catch {}
+    }
+
+    /// Anyone settles a registered payment, whenever it likes (the clock moves with warp / warpEdge).
+    function settlePayment(uint256 k) external clock {
+        if (pending.length == 0) return;
+        Pending memory p = pending[k % pending.length];
+        uint256 u0 = usd.balanceOf(address(w));
+        (bool ok,) = address(usd)
+            .call(
+                abi.encodeCall(
+                    MockEip3009.transferWithAuthorization,
+                    (address(w), owner, p.value, 0, p.validBefore, p.nonce, p.sig)
+                )
+            );
+        uint256 uOut = u0 - usd.balanceOf(address(w));
+        if (!ok) {
+            require(uOut == 0, "failed settlement moved funds");
+            return;
+        }
+        require(block.timestamp < p.validBefore && uOut == p.value, "settled out of terms");
+        ++paymentsSettled;
+        _recordUsd(uOut);
+    }
+
     /// The agent proposes an over-cap send to the owner; the owner approves it (not charged, not in the history).
     function proposeAndApprove(uint96 amt) external clock {
         amt = uint96(bound(amt, 1, 5 ether));
@@ -174,6 +223,10 @@ contract AgentV2Handler is Test {
             uint256 s = _sumLastPeriod(ethT, ethOut);
             if (s > maxEthInPeriod) maxEthInPeriod = s;
         }
+        _recordUsd(uOut);
+    }
+
+    function _recordUsd(uint256 uOut) internal {
         if (uOut > 0) {
             usdT.push(block.timestamp);
             usdOut.push(uOut);
@@ -248,7 +301,7 @@ contract OmegaAgentWalletV2Invariant is Test {
 
     function setUp() public {
         vm.warp(1_800_000_000);
-        usd = new MockERC20("USD", "USD", 6);
+        usd = new MockEip3009("USD Coin", "2");
         MockERC20 omega = new MockERC20("Omega", "OMEGA", 18);
         MockSwapRouter router = new MockSwapRouter();
         MaliciousTargetV2 mal = new MaliciousTargetV2();
@@ -293,7 +346,9 @@ contract OmegaAgentWalletV2Invariant is Test {
         usd.mint(address(w), 1_000_000e6);
         h = new AgentV2Handler(w, usd, router, mal, spoke, pool);
         h.setActors(omega, agent, owner, 20);
-        bytes4[] memory sels = new bytes4[](11);
+        bytes4[] memory sels = new bytes4[](13);
+        sels[11] = AgentV2Handler.registerPayment.selector;
+        sels[12] = AgentV2Handler.settlePayment.selector;
         sels[10] = AgentV2Handler.warpEdge.selector;
         sels[0] = AgentV2Handler.warp.selector;
         sels[1] = AgentV2Handler.swapEth.selector;

@@ -7,7 +7,7 @@
  * the address is a contract at all (read live).
  */
 import { encodeFunctionData, getAddress, isAddress, keccak256, parseAbi, type Hex } from 'viem';
-import { estimateFees, opStackDataFee, type ReadClient } from '@omega/chain';
+import { checkOmegaAccountChain, estimateFees, omegaAccountFactories, OMEGA_DEPLOYMENTS, opStackDataFee, type ReadClient } from '@omega/chain';
 import { assetId, type Asset, type Material } from '@omega/domain';
 import { analyzeTransaction, decodeCalldata, type AnalysisReport } from '@omega/security';
 import { checkPoisoning, fullBook } from './security.ts';
@@ -64,11 +64,19 @@ export function checkRecipientSync(raw: string, me: string | null, token?: Asset
 }
 
 /** Adds the live "is it a contract?" read (a contract may not be able to use what you send). */
-export async function checkRecipient(rc: ReadClient, raw: string, me: string | null, token?: Asset): Promise<RecipientCheck> {
+export async function checkRecipient(rc: ReadClient, raw: string, me: string | null, token?: Asset, otherChain?: (chainId: number) => ReadClient | undefined): Promise<RecipientCheck> {
   const c = checkRecipientSync(raw, me, token);
   if (c.level !== 'ok' && c.level !== 'warn') return c;
   const code = await rc.client.getCode({ address: getAddress(c.address!) }).catch(() => undefined);
   const isContract = !!code && code !== '0x';
+  // SEC-V-01: an Omega vault or agent wallet exists on one chain only. With no code here, ask the other chains' Omega
+  // factories (isVault / isWallet): a match means the send would be stuck, so it is blocked.
+  if (!isContract && otherChain && !rc.chain.testnet) {
+    const readers: Record<number, ReadClient | undefined> = {};
+    for (const id of Object.keys(OMEGA_DEPLOYMENTS).map(Number)) if (id !== rc.chain.id && omegaAccountFactories(id).length) readers[id] = otherChain(id);
+    const g = await checkOmegaAccountChain({ to: c.address!, destChainId: rc.chain.id, dest: rc, readers }).catch(() => null);
+    if (g && !g.ok) return { ...c, level: 'block', isContract: false, text: g.message };
+  }
   if (isContract && c.level === 'ok') return { ...c, level: 'warn', isContract, text: 'This is a contract, not a personal wallet. Send only if you know it can receive this.' };
   return { ...c, isContract };
 }

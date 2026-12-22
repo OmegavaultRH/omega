@@ -1,3 +1,7 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 /**
  * Content-Security-Policy for built pages, delivered as a meta tag; the host adds the same policy as a response header.
  * Production builds connect only to the public Robinhood Chain RPCs, the parent-chain RPCs of the canonical bridge, the
@@ -40,7 +44,21 @@ export const WALLETCONNECT_FONTS = ['https://fonts.reown.com'] as const;
  * PUBLIC_RPCS already). Their capability cells are `local`, so only non-production builds connect to them; the
  * production policy and the host header do not list them.
  */
-export const NEXT_NETWORK_RPCS = ['https://arb1.arbitrum.io', 'https://mainnet.optimism.io'] as const;
+export const NEXT_NETWORK_RPCS = ['https://arb1.arbitrum.io', 'https://mainnet.optimism.io', 'https://mainnet.unichain.org'] as const;
+/** The next networks' RPCs by chain id (Ethereum's is in PUBLIC_RPCS already). */
+export const NEXT_NETWORK_RPC_BY_CHAIN: Readonly<Record<number, string>> = { 42161: 'https://arb1.arbitrum.io', 10: 'https://mainnet.optimism.io', 130: 'https://mainnet.unichain.org' };
+/**
+ * Next networks whose remote-chain core is deployed: their deployment record is in the repository
+ * (contracts/deployments/<chainId>/omega.json, from /admin/deploy). Their capability cells are `live` then
+ * (@omega/domain networks.ts), so production builds connect to their RPCs. Read at build time only (node).
+ */
+export function deployedNextNetworks(root: string = fileURLToPath(new URL('../..', import.meta.url))): number[] {
+  return Object.keys(NEXT_NETWORK_RPC_BY_CHAIN).map(Number).filter((id) => existsSync(path.join(root, 'contracts/deployments', String(id), 'omega.json')));
+}
+/** RPC origins of the next networks a production build connects to (deployed ones only). */
+export function productionNextNetworkRpcs(deployed: readonly number[] = deployedNextNetworks()): string[] {
+  return deployed.map((id) => NEXT_NETWORK_RPC_BY_CHAIN[id]).filter((u): u is string => !!u);
+}
 
 /** anvil :8545, the Omega API :3500, and the devnet privacy services: relayer :3502, prover + ASP stand-in :3503. */
 export const LOCAL_ORIGINS = ['http://127.0.0.1:8545', 'http://localhost:8545', 'http://127.0.0.1:3500', 'http://localhost:3500', 'http://127.0.0.1:3502', 'http://localhost:3502', 'http://127.0.0.1:3503', 'http://localhost:3503'] as const;
@@ -91,7 +109,9 @@ export const DEFAULT_PRIVACY_RELAYER_ORIGIN = 'https://relay.omegavault.tech';
  */
 export const DEFAULT_BASE_PRIVACY_RELAYER_ORIGIN = 'https://relay-base.omegavault.tech';
 
-type PrivacyEnv = { VITE_PRIVACY_RELAYER_URL?: string | undefined; VITE_PRIVACY_ASP_URL?: string | undefined; VITE_PRIVACY_RELAYER_URL_8453?: string | undefined; VITE_PRIVACY_ASP_URL_8453?: string | undefined };
+type PrivacyEnv = { VITE_PRIVACY_RELAYER_URL?: string | undefined; VITE_PRIVACY_ASP_URL?: string | undefined; VITE_PRIVACY_RELAYER_URL_8453?: string | undefined; VITE_PRIVACY_ASP_URL_8453?: string | undefined } & Partial<Record<`VITE_PRIVACY_${'RELAYER' | 'ASP'}_URL_${42161 | 10 | 130 | 1}`, string | undefined>>;
+/** The next networks' privacy relayer + ASP instances: no default; allowed only when the build sets their URL. */
+const NEXT_PRIVACY_CHAINS = [42161, 10, 130, 1] as const;
 
 /**
  * Origins of the privacy relayers and ASPs the app calls: Robinhood Chain (VITE_PRIVACY_RELAYER_URL,
@@ -102,7 +122,11 @@ export function privacyServiceOrigins(mode: string, env: PrivacyEnv): string[] {
   const out: string[] = [];
   const relay = (env.VITE_PRIVACY_RELAYER_URL ?? DEFAULT_PRIVACY_RELAYER_ORIGIN).trim();
   const baseRelay = (env.VITE_PRIVACY_RELAYER_URL_8453 ?? DEFAULT_BASE_PRIVACY_RELAYER_ORIGIN).trim();
-  for (const raw of [relay, (env.VITE_PRIVACY_ASP_URL ?? relay).trim(), baseRelay, (env.VITE_PRIVACY_ASP_URL_8453 ?? baseRelay).trim()]) {
+  const next = NEXT_PRIVACY_CHAINS.flatMap((id) => {
+    const r = (env[`VITE_PRIVACY_RELAYER_URL_${id}`] ?? '').trim();
+    return r ? [r, (env[`VITE_PRIVACY_ASP_URL_${id}`] ?? r).trim()] : [];
+  });
+  for (const raw of [relay, (env.VITE_PRIVACY_ASP_URL ?? relay).trim(), baseRelay, (env.VITE_PRIVACY_ASP_URL_8453 ?? baseRelay).trim(), ...next]) {
     if (!raw || /^(off|none)$/i.test(raw)) continue;
     let o: string;
     try {
@@ -115,12 +139,13 @@ export function privacyServiceOrigins(mode: string, env: PrivacyEnv): string[] {
   return out;
 }
 
-export function buildCsp(mode: string, apiOrigin?: string, opts: { walletConnect?: boolean; ceremony?: readonly string[] } = {}): string {
+export function buildCsp(mode: string, apiOrigin?: string, opts: { walletConnect?: boolean; ceremony?: readonly string[]; nextNetworkRpcs?: readonly string[] } = {}): string {
   const wc = !!opts.walletConnect;
   const connect: string[] = ["'self'", ...PUBLIC_RPCS, ...PARTNER_APIS, ...(wc ? WALLETCONNECT_CONNECT : [])];
   if (apiOrigin && /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(apiOrigin)) connect.push(apiOrigin);
   for (const o of opts.ceremony ?? []) if (!connect.includes(o)) connect.push(o);
   if (allowsLocalEndpoints(mode)) connect.push(...NEXT_NETWORK_RPCS, ...LOCAL_ORIGINS);
+  else for (const u of opts.nextNetworkRpcs ?? productionNextNetworkRpcs()) if (!connect.includes(u)) connect.push(u);
   return [
     "default-src 'self'",
     "script-src 'self'",
@@ -148,14 +173,14 @@ export function buildCsp(mode: string, apiOrigin?: string, opts: { walletConnect
  * src/lib/csp.test.ts checks vercel.json carries exactly hostCsp('production'). When VITE_REOWN_PROJECT_ID is set for
  * production, regenerate the header with `walletConnect: true`.
  */
-export function hostCsp(mode: string, apiOrigin?: string, opts: { walletConnect?: boolean; ceremony?: readonly string[] } = {}): string {
+export function hostCsp(mode: string, apiOrigin?: string, opts: { walletConnect?: boolean; ceremony?: readonly string[]; nextNetworkRpcs?: readonly string[] } = {}): string {
   return buildCsp(mode, apiOrigin, opts)
     .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
     .concat("; frame-ancestors 'none'");
 }
 
 /** The production host header: default API origin and the default privacy relay; WalletConnect hosts when the env has a project id. */
-export function productionHostCsp(env: { VITE_API_ORIGIN?: string; VITE_API_BASE_URL?: string; VITE_PRIVACY_RELAYER_URL?: string; VITE_PRIVACY_ASP_URL?: string; VITE_PRIVACY_RELAYER_URL_8453?: string; VITE_PRIVACY_ASP_URL_8453?: string; VITE_CEREMONY_ORIGINS?: string; VITE_REOWN_PROJECT_ID?: string } = {}): string {
+export function productionHostCsp(env: { VITE_API_ORIGIN?: string; VITE_API_BASE_URL?: string; VITE_CEREMONY_ORIGINS?: string; VITE_REOWN_PROJECT_ID?: string } & PrivacyEnv = {}): string {
   const walletConnect = /^[0-9a-f]{32}$/i.test((env.VITE_REOWN_PROJECT_ID ?? '').trim());
   return hostCsp('production', apiOriginFor('production', env), { walletConnect, ceremony: [...ceremonyOrigins('production', env.VITE_CEREMONY_ORIGINS), ...privacyServiceOrigins('production', env)] });
 }

@@ -10,6 +10,9 @@
  *   GET /v1/buybacks?cursor=&limit=                     → Page<BuybackRecord>
  *   GET /v1/epochs/:epoch/proof/:address?chain=         → EpochProof (Merkle claims of one address; sends the address)
  *   GET /v1/meta                                        → ApiMeta (version, indexer lag, finalized block)
+ *   GET /v1/agent-wallets/:chain/owner/:owner           → AgentPage<AgentWalletEntry> (sends the owner address)
+ *   GET /v1/agent-wallets/:chain/:wallet/proposals      → AgentPage<AgentProposalEntry> (sends the wallet address)
+ *   GET /v1/agent-wallets/:chain/:wallet/notes          → AgentPage<AgentNoteEntry> (sends the wallet address)
  *   errors: { error: { code, message, requestId } } with HTTP 4xx/5xx; 429 carries Retry-After.
  */
 import { z } from 'zod';
@@ -87,6 +90,18 @@ export const BuybackRecord = z.object({
   contract: addr.nullable(),
 });
 
+/**
+ * Agent wallet index (/v1/agent-wallets/*): pointers to on-chain events for chains whose public RPC refuses log
+ * searches. Every entry carries the transaction that emitted it; verify it by fetching that receipt and decoding the
+ * log, and re-read ownership / request status / notes on chain. The index can leave entries out, never vouch for one.
+ */
+const txh = hash.transform((s) => s.toLowerCase() as `0x${string}`);
+export const AgentWalletEntry = z.object({ wallet: addr, factory: addr, version: z.union([z.literal(1), z.literal(2)]), blockNumber: raw, txHash: txh });
+export const AgentProposalStatus = z.enum(['pending', 'executed', 'rejected', 'cancelled']);
+export const AgentProposalEntry = z.object({ hash: txh, id: raw, agent: addr, expiresAt: raw, blockNumber: raw, txHash: txh, status: AgentProposalStatus });
+export const AgentNoteEntry = z.object({ note: raw, allowed: z.boolean(), used: z.boolean(), blockNumber: raw, txHash: txh });
+export const agentPage = <T extends z.ZodTypeAny>(item: T) => z.object({ chainId: z.number().int(), items: z.array(item), nextCursor: z.string().nullable(), indexedTo: raw });
+
 export const ApiMeta = z.object({ apiVersion: z.literal('1'), indexerLagBlocks: z.number().int(), finalizedBlock: z.string(), chains: z.array(z.number().int()) });
 
 export const page = <T extends z.ZodTypeAny>(item: T) => z.object({ items: z.array(item), nextCursor: z.string().nullable() });
@@ -97,7 +112,12 @@ export type RevenueReceiptT = z.output<typeof RevenueReceipt>;
 export type RewardEpochT = z.output<typeof RewardEpoch>;
 export type BuybackRecordT = z.output<typeof BuybackRecord>;
 export type ApiMetaT = z.output<typeof ApiMeta>;
+export type AgentWalletEntryT = z.output<typeof AgentWalletEntry>;
+export type AgentProposalEntryT = z.output<typeof AgentProposalEntry>;
+export type AgentNoteEntryT = z.output<typeof AgentNoteEntry>;
 export interface Page<T> { items: T[]; nextCursor: string | null }
+/** One page of the agent wallet index. `indexedTo`: last block indexed (inclusive); newer activity is not listed yet. */
+export interface AgentPage<T> extends Page<T> { chainId: number; indexedTo: bigint }
 
 export class ApiError extends Error {
   readonly status: number;
@@ -116,6 +136,21 @@ export interface RevenueApiOptions {
   baseUrl?: string;
   fetch?: typeof fetch;
   timeoutMs?: number;
+}
+
+export interface AgentPageQuery {
+  limit?: number;
+  cursor?: string;
+}
+
+/** Path segments are validated before they reach the URL (no traversal, no query smuggling). */
+function chainSeg(chainId: number): string {
+  if (!Number.isSafeInteger(chainId) || chainId <= 0) throw new ApiError(0, 'invalid_request', 'chainId must be a positive integer');
+  return String(chainId);
+}
+function addrSeg(a: string): string {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(a)) throw new ApiError(0, 'invalid_request', 'address must be a 0x-prefixed 20-byte hex address');
+  return a.toLowerCase();
 }
 
 export function createRevenueApiClient(opts: RevenueApiOptions = {}) {
@@ -151,6 +186,21 @@ export function createRevenueApiClient(opts: RevenueApiOptions = {}) {
     revenueReceipts: (q: { chainId?: number; cursor?: string; limit?: number } = {}) => get('v1/revenue/receipts', page(RevenueReceipt), q),
     rewardEpochs: (q: { cursor?: string; limit?: number } = {}) => get('v1/rewards/epochs', page(RewardEpoch), q),
     buybacks: (q: { cursor?: string; limit?: number } = {}) => get('v1/buybacks', page(BuybackRecord), q),
+    /**
+     * v1 and v2 agent wallets created for `owner` on `chainId`, newest first (sends the owner address). 404
+     * `not_found` when agent wallets are not indexed on that chain. Re-check `owner()` on chain.
+     */
+    agentWalletsOf: async (chainId: number, owner: string, q: AgentPageQuery = {}): Promise<AgentPage<AgentWalletEntryT>> =>
+      get(`v1/agent-wallets/${chainSeg(chainId)}/owner/${addrSeg(owner)}`, agentPage(AgentWalletEntry), { limit: q.limit, cursor: q.cursor }),
+    /**
+     * Requests (proposals) of a v2 agent wallet, newest first, with the indexed status (sends the wallet address). No
+     * calldata: decode the Proposed log from the `txHash` receipt. 404 for a wallet the index does not know.
+     */
+    agentWalletProposals: async (chainId: number, wallet: string, q: AgentPageQuery = {}): Promise<AgentPage<AgentProposalEntryT>> =>
+      get(`v1/agent-wallets/${chainSeg(chainId)}/${addrSeg(wallet)}/proposals`, agentPage(AgentProposalEntry), { limit: q.limit, cursor: q.cursor }),
+    /** Notes of a v2 agent wallet: allowed now, used ever, last change; newest change first (sends the wallet address). */
+    agentWalletNotes: async (chainId: number, wallet: string, q: AgentPageQuery = {}): Promise<AgentPage<AgentNoteEntryT>> =>
+      get(`v1/agent-wallets/${chainSeg(chainId)}/${addrSeg(wallet)}/notes`, agentPage(AgentNoteEntry), { limit: q.limit, cursor: q.cursor }),
     /** Claims of `address` in `epoch` (this request sends the address to the API). */
     epochProof: (epoch: number, address: string, q: { chain?: number } = {}) => get(`v1/epochs/${epoch}/proof/${address.toLowerCase()}`, EpochProof, q),
   };

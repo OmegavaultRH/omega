@@ -35,6 +35,7 @@ today. HoodLock statistics, the fee table (starting values, `"charged": false`) 
 | `GET /v1/allocations`, `/v1/buybacks`, `/v1/burns`, `/v1/team-ledger` | The 40/50/10 split and where each part went |
 | `GET /v1/epochs`, `/v1/rewards/epochs`, `/v1/epochs/{id}`, `/v1/epochs/{id}/proof/{address}` | Weekly reward epochs and claim proofs |
 | `GET /v1/contracts` | Omega contract registry: the deployed Robinhood Chain addresses from the published deployments file; contracts not deployed yet are listed as `not deployed` |
+| `GET /v1/agent-wallets/{chain}/owner/{owner}`, `/v1/agent-wallets/{chain}/{wallet}/proposals`, `/v1/agent-wallets/{chain}/{wallet}/notes` | Agent wallets created for an owner, and a v2 agent wallet's requests and notes, each with the transaction that emitted it (no calldata). For apps whose RPC refuses log searches: verify each entry by its transaction receipt and re-read the state on chain. Not cached; addresses are not logged |
 | `GET /v1/export/{dataset}` | CSV or JSON downloads, e.g. `hoodlock-events.csv`, `receipts.json` |
 | `GET /v1/token-logo/{chain}/{address}` | The creator picture of a launchpad token (Pons), redrawn by Omega as a 128×128 PNG without metadata. `404` = no picture (also for tokens whose logo ships in the apps), `409` = the name, symbol or picture looks like a well-known token (`details.resembles`). Not a verification of the token |
 

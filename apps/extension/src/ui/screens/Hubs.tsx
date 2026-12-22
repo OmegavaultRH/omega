@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { getReadableChain } from '@omega/chain';
-import { BASE_CHAIN_ID } from '../../shared/baseNetwork.ts';
+import { BASE_CHAIN_ID, isNextChain } from '../../shared/baseNetwork.ts';
 import { useApp } from '../lib/state.tsx';
 import { Maturity, ScreenHeader, useNav } from '../parts.tsx';
 import { Cell, Group, Segmented } from '../kit.tsx';
@@ -23,7 +23,7 @@ export function Pay({ initial = 'send' }: { initial?: Dir }) {
   const [rm, setRm] = useState<RecvMode>('address');
   const chain = getReadableChain(s.profile.chainId);
   // Base: plain sends and the normal address only (private sends and receive codes are Robinhood Chain features here).
-  const plainOnly = s.profile.chainId === BASE_CHAIN_ID;
+  const plainOnly = s.profile.chainId === BASE_CHAIN_ID || isNextChain(s.profile.chainId);
   return (
     <div className="x-screen" data-testid="pay">
       <ScreenHeader title={dir === 'send' ? 'Send' : 'Receive'} kicker={`${chain?.name ?? 'Network'} · ${s.profile.chainId}`} />

@@ -19,6 +19,7 @@ const MNEMONIC = 'test test test test test test test test test test test junk'; 
 const ACCT0 = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
 const TO = '0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc';
 const USDC = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
+const WEB = { url: 'http://localhost:5173/handoff', origin: 'http://localhost:5173', frameId: 0, tab: { id: 9 } };
 const DATA_FEE = 1_234_567_890_123n; // what the fake GasPriceOracle answers (wei)
 
 /** Fake JSON-RPC: canned answers per chain, a configurable gas estimate, and the GasPriceOracle's getL1Fee. */
@@ -193,10 +194,48 @@ describe('Base in the worker', () => {
     expect(rpc.calls.some((c) => c.method === 'eth_call')).toBe(false);
   });
 
-  it('Base jobs are not handed to the website (its handoff page signs Robinhood Chain and its parent chain only)', async () => {
+  it('Base jobs are handed to the website where this build offers Base: get, report on Base only, then polled to final', async () => {
+    const fx = makeEnv();
+    const probes: number[] = [];
+    const app = makeApp(fx, {
+      wallet: { pollWaitMs: 0, fetch: fakeRpc().fetch },
+      probe: async (chainId) => {
+        probes.push(chainId);
+        return { status: 'finalized', blockNumber: 42n };
+      },
+    });
+    await call(app, 'wallet.import', { password: PASS, kind: 'mnemonic', secret: MNEMONIC });
+    expect(baseJobChains('dev')).toEqual([8453]);
+    const jobId = await baseTransfer(app);
+    const h = await call(app, 'jobs.handoff', { jobId });
+    const token = new URLSearchParams(h.url.split('#')[1]).get('t')!;
+    const got = await app.handle(msg('handoff.get', { jobId, token }), WEB, 'external');
+    expect(got).toMatchObject({ ok: true, data: { jobId, tx: { chainId: 8453, to: TO, data: '0x' }, from: expect.stringMatching(/^0x/i) } });
+    const HASH = `0x${'ab'.repeat(32)}`;
+    // The report is bound to the job's chain: a hash "from" Robinhood Chain is refused for a Base job.
+    expect(await app.handle(msg('handoff.report', { jobId, token, txHash: HASH, chainId: 4663 }), WEB, 'external')).toMatchObject({ ok: false, error: { code: 'invalid_payload' } });
+    expect(await app.handle(msg('handoff.report', { jobId, token, txHash: HASH, chainId: 8453 }), WEB, 'external')).toMatchObject({ ok: true, data: { state: 'submitted', duplicate: false } });
+    expect(await app.pollNow()).toBe(0);
+    expect(probes).toEqual([8453]);
+    const list = (await call(app, 'jobs.list')) as { job: { id: string; state: string; txHash?: string } }[];
+    expect(list.find((x) => x.job.id === jobId)?.job).toMatchObject({ state: 'finalized', txHash: HASH });
+  });
+
+  it('a build that does not offer Base jobs refuses to hand them to the website', async () => {
+    if (baseJobChains('prod').length) return; // once the extension is released, release builds hand Base jobs over too
+    const fx = makeEnv({ build: { flavour: 'prod', handoffOrigins: ['https://omegavault.app'], webAppUrl: 'https://omegavault.app' } });
+    const app = makeApp(fx, { wallet: { pollWaitMs: 0, fetch: fakeRpc().fetch } });
+    await call(app, 'wallet.import', { password: PASS, kind: 'mnemonic', secret: MNEMONIC });
+    const jobId = await baseTransfer(app);
+    await expect(call(app, 'jobs.handoff', { jobId })).rejects.toMatchObject({ code: 'unavailable', message: expect.stringMatching(/Base is not offered/) });
+  });
+
+  it('the job store refuses Base handoffs unless the caller passes the Base chain, and never other chains by this rule', async () => {
     const { app } = await setup();
     const jobId = await baseTransfer(app);
-    await expect(call(app, 'jobs.handoff', { jobId })).rejects.toMatchObject({ code: 'unavailable' });
+    await expect(app.jobs.handoff(jobId)).rejects.toMatchObject({ code: 'unavailable' });
+    await expect(app.jobs.handoff(jobId, [10])).rejects.toMatchObject({ code: 'unavailable' });
+    await expect(app.jobs.handoff(jobId, [8453])).resolves.toMatchObject({ token: expect.stringMatching(/^[0-9a-f]{32}$/) });
   });
 
   it('a release build without usable Base cells refuses to sign Base jobs', async () => {

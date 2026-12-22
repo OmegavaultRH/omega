@@ -307,3 +307,14 @@ describe('audit log', () => {
     expect(log.verify()).toBe(false);
   });
 });
+
+describe('EXT-T1 typed data without a chain', () => {
+  it('a contract-bound domain without chainId is flagged as valid on every network', () => {
+    const C = '0x1111111111111111111111111111111111111111';
+    const t = { domain: { name: 'X', version: '1', verifyingContract: C }, types: { EIP712Domain: [{ name: 'name', type: 'string' }, { name: 'version', type: 'string' }, { name: 'verifyingContract', type: 'address' }], Order: [{ name: 'amount', type: 'uint256' }] }, primaryType: 'Order', message: { amount: '1' } };
+    const r = analyzeTypedData(t as never, { chainId: 4663, now: Date.now() } as never);
+    expect(r.findings.some((f) => f.category === 'wrong_chain' && f.title === 'Signature is valid on every network')).toBe(true);
+    const withChain = analyzeTypedData({ ...t, domain: { ...t.domain, chainId: 4663 } } as never, { chainId: 4663, now: Date.now() } as never);
+    expect(withChain.findings.some((f) => f.category === 'wrong_chain')).toBe(false);
+  });
+});

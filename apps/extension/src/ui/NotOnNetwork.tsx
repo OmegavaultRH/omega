@@ -5,7 +5,7 @@
  */
 import { getReadableChain } from '@omega/chain';
 import { Button } from '@omega/design';
-import { baseReason } from '../shared/baseNetwork.ts';
+import { remoteReason } from '../shared/baseNetwork.ts';
 import { send } from './lib/client.ts';
 import { blockedOnChain } from './lib/networks.ts';
 import { Note, ScreenHeader } from './parts.tsx';
@@ -19,7 +19,7 @@ export function NotOnNetwork({ route, chainId }: { route: string; chainId: numbe
     <div className="x-screen" data-testid="not-on-network">
       <ScreenHeader title={TITLE[route] ?? 'Not on this network'} kicker={`${name} · ${chainId}`} />
       <Note tone="dotted">
-        <b>Not on {name} in the extension.</b> {op ? baseReason(op) : null}
+        <b>Not on {name} in the extension.</b> {op ? remoteReason(chainId, op) : null}
       </Note>
       <p className="x-fine">You are on {name}. Switch to Robinhood Chain to use this. Your money on {name} stays where it is.</p>
       <div className="x-actions">

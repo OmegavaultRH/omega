@@ -5,6 +5,12 @@ const ref = (n: string) => ({ $ref: `#/components/schemas/${n}` });
 const uintString = { type: 'string', pattern: '^[0-9]+$', description: 'Unsigned integer in raw base units (decimal string).' };
 const hex32 = { type: 'string', pattern: '^0x[0-9a-f]{64}$' };
 const address = { type: 'string', pattern: '^0x[0-9a-fA-F]{40}$' };
+const addressLc = { type: 'string', pattern: '^0x[0-9a-f]{40}$' };
+const agentPage = (item: unknown) => ({
+  type: 'object',
+  required: ['chainId', 'items', 'nextCursor', 'indexedTo'],
+  properties: { chainId: { type: 'integer' }, items: { type: 'array', items: item }, nextCursor: { type: ['string', 'null'] }, indexedTo: { ...uintString, description: 'Last block the sources behind this answer are indexed to (inclusive).' } },
+});
 
 export function openApiDocument(cfg: Pick<ApiConfig, 'chains' | 'defaultChainId' | 'version' | 'rateLimitRps' | 'rateLimitBurst' | 'cacheMaxAge'>) {
   const chain = { name: 'chain', in: 'query', required: false, schema: { type: 'integer', enum: cfg.chains, default: cfg.defaultChainId }, description: 'Chain id. `chainId` is accepted as an alias (SDK compatibility).' };
@@ -17,6 +23,15 @@ export function openApiDocument(cfg: Pick<ApiConfig, 'chains' | 'defaultChainId'
     '500': { description: 'Internal error', content: { 'application/json': { schema: ref('Error') } } },
   };
   const ok = (schema: unknown, description = 'OK') => ({ '200': { description, headers: { 'Cache-Control': { schema: { type: 'string' } }, 'X-Data-Freshness': { schema: { type: 'string' } } }, content: { 'application/json': { schema } } }, ...errors });
+  const agentRoute = (summary: string, description: string, param: unknown, page: string) => ({
+    get: {
+      summary,
+      description: `${description} Wallet-specific: not cached (no-store); path parameters are never logged.`,
+      tags: ['agents'],
+      parameters: [{ name: 'chain', in: 'path', required: true, schema: { type: 'integer', enum: cfg.chains } }, param, limit, cursor],
+      responses: ok(ref(page)),
+    },
+  });
   const list = (summary: string, item: string, tag: string) => ({ get: { summary, tags: [tag], parameters: [chain, limit, cursor], responses: ok({ allOf: [ref('Page'), { type: 'object', properties: { items: { type: 'array', items: ref(item) }, provenance: ref('Provenance') } }] }) } });
   return {
     openapi: '3.1.0',
@@ -37,7 +52,7 @@ export function openApiDocument(cfg: Pick<ApiConfig, 'chains' | 'defaultChainId'
       { url: 'https://api.omegavault.tech', description: 'production' },
       { url: 'http://127.0.0.1:3500', description: 'local development' },
     ],
-    tags: [{ name: 'meta' }, { name: 'revenue' }, { name: 'buyback' }, { name: 'rewards' }, { name: 'team' }, { name: 'registry' }, { name: 'hoodlock' }, { name: 'tokens' }, { name: 'export' }],
+    tags: [{ name: 'meta' }, { name: 'revenue' }, { name: 'buyback' }, { name: 'rewards' }, { name: 'team' }, { name: 'registry' }, { name: 'hoodlock' }, { name: 'tokens' }, { name: 'agents' }, { name: 'export' }],
     paths: {
       '/v1/health': { get: { summary: 'Liveness', tags: ['meta'], responses: ok({ type: 'object', properties: { status: { const: 'ok' }, apiVersion: { const: '1' }, version: { type: 'string' }, time: { type: 'string', format: 'date-time' } } }) } },
       '/v1/status': { get: { summary: 'Indexer lag, finalized block and freshness per chain', tags: ['meta'], parameters: [{ ...chain, schema: { type: 'integer', enum: cfg.chains } }], responses: ok({ type: 'object', properties: { chains: { type: 'array', items: ref('Freshness') }, schemaVersion: { type: 'integer' }, settlementCodeVersion: { type: 'string' } } }) } },
@@ -123,6 +138,24 @@ export function openApiDocument(cfg: Pick<ApiConfig, 'chains' | 'defaultChainId'
           responses: ok(ref('TokenSearch')),
         },
       },
+      '/v1/agent-wallets/{chain}/owner/{owner}': agentRoute(
+        'Agent wallets created for an owner (WalletCreated of the indexed agent wallet factories), newest first',
+        'Wallets the indexed factories (v1 and v2, from the deployments file) created FOR `owner`. A pointer, not an authority: fetch each `txHash` receipt and decode WalletCreated yourself, and re-check `owner()` on chain (ownership can be transferred). 404 `not_indexed` when no agent wallet factory is indexed on the chain.',
+        { name: 'owner', in: 'path', required: true, schema: address },
+        'AgentWalletPage',
+      ),
+      '/v1/agent-wallets/{chain}/{wallet}/proposals': agentRoute(
+        'Requests (proposals) of one v2 agent wallet, newest first, with their indexed status',
+        'Calldata is never served: fetch each `txHash` receipt and decode the Proposed log (hash, agent, id, expiresAt, calls) yourself, then re-read `proposals(hash)` on chain. `status` is what the index has seen; an expired request stays `pending`, as on chain. 404 `not_indexed` for a v1 wallet, an unknown wallet, or one created after the last indexer run.',
+        { name: 'wallet', in: 'path', required: true, schema: address },
+        'AgentProposalPage',
+      ),
+      '/v1/agent-wallets/{chain}/{wallet}/notes': agentRoute(
+        'Notes of one v2 agent wallet (NoteSet, NoteUsed replayed), newest change first',
+        '`allowed`: allowed now (a used note is cleared); `used`: used at least once. `txHash` is the last change; re-read `isNote(note)` on chain. 404 `not_indexed` like the proposals route.',
+        { name: 'wallet', in: 'path', required: true, schema: address },
+        'AgentNotePage',
+      ),
       '/v1/openapi.json': { get: { summary: 'This document', tags: ['meta'], responses: { '200': { description: 'OpenAPI 3.1', content: { 'application/json': { schema: { type: 'object' } } } } } } },
     },
     components: {
@@ -172,6 +205,9 @@ export function openApiDocument(cfg: Pick<ApiConfig, 'chains' | 'defaultChainId'
             index: { type: 'object', required: ['tokens', 'ready', 'toBlock'], properties: { tokens: { type: 'integer' }, ready: { type: 'boolean' }, toBlock: { type: ['string', 'null'], description: 'Last block of the launch-log scan' } } },
           },
         },
+        AgentWalletPage: agentPage({ type: 'object', required: ['wallet', 'factory', 'version', 'blockNumber', 'txHash'], properties: { wallet: addressLc, factory: addressLc, version: { type: 'integer', enum: [1, 2] }, blockNumber: uintString, txHash: hex32 } }),
+        AgentProposalPage: agentPage({ type: 'object', required: ['hash', 'id', 'agent', 'expiresAt', 'blockNumber', 'txHash', 'status'], properties: { hash: hex32, id: uintString, agent: addressLc, expiresAt: { ...uintString, description: 'Unix seconds.' }, blockNumber: uintString, txHash: hex32, status: { type: 'string', enum: ['pending', 'executed', 'rejected', 'cancelled'] } } }),
+        AgentNotePage: agentPage({ type: 'object', required: ['note', 'allowed', 'used', 'blockNumber', 'txHash'], properties: { note: { ...uintString, description: 'uint256 note (decimal string).' }, allowed: { type: 'boolean' }, used: { type: 'boolean' }, blockNumber: uintString, txHash: hex32 } }),
         HoodLockStats: { type: 'object', properties: { chainId: { type: 'integer' }, locker: address, indexed: { type: 'boolean' }, totals: { type: ['object', 'null'] }, indexedRange: { type: ['object', 'null'] }, freshness: ref('Freshness') } },
       },
     },

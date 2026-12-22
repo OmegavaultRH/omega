@@ -1,0 +1,10 @@
+{
+  "_comment": "OmegaAgentWalletFactory for Ethereum (1) (docs/agents/agent-wallets.md), the same factory as on Robinhood Chain and Base. One contract creation, no constructor arguments, no owner, no admin, no fee. Deployed after the Ethereum core and privacy add-on (docs/multichain/next-chains.md, founder steps). Plan: node script/deploy/plan.mjs --agentwallet --config deploy/agentwallet.1.config.json --deployer <addr> --rpc https://ethereum-rpc.publicnode.com.",
+  "chainId": 1,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "output": "deployments/1-agentwallet.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "The factory has no roles."
+  }
+}

@@ -24,7 +24,7 @@ const VARIANTS = {
   OmegaAgentWalletFactoryV2: {
     phase: 'agentwalletv2',
     scripts: { deploy: 'script/deploy/DeployOmegaAgentWalletFactoryV2.s.sol', verify: 'script/deploy/VerifyOmegaAgentWalletFactoryV2.s.sol' },
-    title: 'Add the Omega agent wallet factory v2 (rolling spend limits, owner-approved requests above the caps; no owner, no admin)',
+    title: 'Add the Omega agent wallet factory v2 (rolling spend limits, owner-approved requests above the caps, signed x402 payments within the caps; no owner, no admin)',
   },
 };
 

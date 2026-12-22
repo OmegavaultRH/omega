@@ -10,7 +10,7 @@
 .br-tpd__q { width: 100%; box-sizing: border-box; height: 46px; margin-bottom: 10px; border-radius: 14px; }
 .br-tpd__list { display: grid; gap: 2px; max-height: min(420px, 60vh); overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
 .br-tpd__row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px; border: 0; border-radius: 12px; background: none; color: var(--g-text); text-align: left; cursor: pointer; }
-.br-tpd__row:hover, .br-tpd__row:focus-visible { background: var(--g-fill-2); outline: none; }
+.br-tpd__row:hover, .br-tpd__row:focus-visible, .br-tpd__row.is-active { background: var(--g-fill-2); outline: none; }
 .br-tpd__t { display: grid; gap: 3px; min-width: 0; }
 .br-tpd__t b { display: flex; align-items: center; gap: 6px; font: 700 14.5px/1.2 var(--g-font); }
 .br-tpd__t > span { font: 500 12.5px/1.2 var(--g-font); color: var(--g-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

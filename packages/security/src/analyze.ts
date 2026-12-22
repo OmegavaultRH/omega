@@ -575,6 +575,11 @@ export function analyzeTypedData(t: TypedDataInput, ctx: AnalysisContext): Analy
   if (d.chainId !== undefined && d.chainId !== ctx.chainId) {
     c.add({ category: 'wrong_chain', severity: 'high', basis: 'evidence', confidence: 'high', title: 'Signature is for a different network', explanation: `The signature domain is chain ${d.chainId}, not ${ctx.chainId}.`, evidence: { domainChain: String(d.chainId) }, safeActions: ['reject'] });
   }
+  // Red team EXT-T1: one address now holds funds on Robinhood Chain and Base. A contract-bound domain without chainId
+  // signs for every network where that contract address exists.
+  if (d.chainId === undefined && d.verifyingContract && d.kind !== 'stealth_key_derivation') {
+    c.add({ category: 'wrong_chain', severity: 'medium', basis: 'evidence', confidence: 'high', title: 'Signature is valid on every network', explanation: `The signature domain names contract ${d.verifyingContract} but no chain, so it can be used on any network where that address exists, not only chain ${ctx.chainId}.`, evidence: { verifyingContract: d.verifyingContract }, safeActions: ['verify_independently', 'reject'] });
+  }
   if (d.kind === 'stealth_key_derivation') {
     if (ctx.stealthKeyRequestFromOmega) {
       c.add({ category: 'stealth_key_request', severity: 'info', basis: 'evidence', confidence: 'high', title: 'Creates your stealth keys', explanation: 'This signature becomes your stealth spending and viewing keys. It stays on this device; signing again later recreates the same keys.', evidence: { account: d.stealth?.account ?? '' }, safeActions: ['inspect'] });

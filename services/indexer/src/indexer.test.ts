@@ -32,7 +32,7 @@ beforeEach(() => {
 
 describe('migrations', () => {
   it('applies once and is idempotent', () => {
-    expect(schemaVersion(db)).toBe(4);
+    expect(schemaVersion(db)).toBe(5);
     expect(migrate(db)).toEqual([]);
   });
 });

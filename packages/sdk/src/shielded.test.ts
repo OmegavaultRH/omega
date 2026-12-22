@@ -104,6 +104,6 @@ describe('action encoders', () => {
     expect(shieldedSwapRouter(4663)).toBe(getAddress('0xcaf681a66d020601342297493863e78c959e5cb2'));
     expect(shieldedBridgeGatewayRouter(4663)).toBe(getAddress('0x1E324B9316138CA9a73F960213621AD1aaf01B89'));
     expect(shieldedSendAnnouncer(4663)).toBe(getAddress('0x55649E01B5Df198D18D95b5cc5051630cfD45564'));
-    expect(shieldedSwapRouter(1)).toBeUndefined();
+    expect(shieldedSwapRouter(137)).toBeUndefined();
   });
 });

@@ -10,6 +10,9 @@ import type { Address } from 'viem';
 import { DEPLOYMENTS_1 } from './deployments.1.ts';
 import { DEPLOYMENTS_4663 } from './deployments.4663.ts';
 import { DEPLOYMENTS_8453 } from './deployments.8453.ts';
+import { DEPLOYMENTS_42161 } from './deployments.42161.ts';
+import { DEPLOYMENTS_10 } from './deployments.10.ts';
+import { DEPLOYMENTS_130 } from './deployments.130.ts';
 import { DeploymentsFileSchema, ZERO_ADDRESS, type DeploymentsFile } from './deployPlan.ts';
 
 function checked(f: DeploymentsFile | null, chainId: number): DeploymentsFile | null {
@@ -25,6 +28,11 @@ const GENERATED: readonly (readonly [number, DeploymentsFile | null])[] = [
   [1, DEPLOYMENTS_1],
   // Base: the fee core, Across fee forwarder and OmegaSwapRouter (DeployOmegaBase). null until deployed.
   [8453, DEPLOYMENTS_8453],
+  // Arbitrum One, OP Mainnet and Unichain: the same remote-chain phase as Base (DeployOmegaRemote, docs/multichain/next-chains.md).
+  // null until the founder deploys; every client checks omegaDeployment(chainId, key) before it offers anything there.
+  [42161, DEPLOYMENTS_42161],
+  [10, DEPLOYMENTS_10],
+  [130, DEPLOYMENTS_130],
 ];
 
 export const OMEGA_DEPLOYMENTS: Readonly<Record<number, DeploymentsFile>> = (() => {
@@ -63,6 +71,11 @@ export type PrivacyPoolKey = (typeof PRIVACY_POOL_KEYS_ALL)[number];
 const PRIVACY_POOL_KEYS_BY_CHAIN: Readonly<Record<number, readonly PrivacyPoolKey[]>> = {
   4663: ['privacyPoolEth', 'privacyPoolUsdg', 'quantumPoolEth', 'quantumPoolUsdg'],
   8453: ['privacyPoolEth', 'privacyPoolUsdc', 'quantumPoolEth', 'quantumPoolUsdc'],
+  // The next chains pool ETH and Circle's native USDC, like Base (contracts/deploy/privacy.<chain>.config.json).
+  42161: ['privacyPoolEth', 'privacyPoolUsdc', 'quantumPoolEth', 'quantumPoolUsdc'],
+  10: ['privacyPoolEth', 'privacyPoolUsdc', 'quantumPoolEth', 'quantumPoolUsdc'],
+  1: ['privacyPoolEth', 'privacyPoolUsdc', 'quantumPoolEth', 'quantumPoolUsdc'],
+  130: ['privacyPoolEth', 'privacyPoolUsdc', 'quantumPoolEth', 'quantumPoolUsdc'],
 };
 export function privacyPoolKeys(chainId: number): readonly PrivacyPoolKey[] {
   return PRIVACY_POOL_KEYS_BY_CHAIN[chainId] ?? PRIVACY_POOL_KEYS_ALL;

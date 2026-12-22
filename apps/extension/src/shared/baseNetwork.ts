@@ -7,8 +7,8 @@
  * network for the extension's own flows only (balances, receive, send, swap): websites and WalletConnect apps connected
  * to the extension stay on Robinhood Chain (the dapp_sessions cell is unsupported on Base).
  */
-import { BASE, capabilityCell, cellUsable, type Capability } from '@omega/domain';
-import { TX_GAS_CAP, USDC_8453, getReadableChain } from '@omega/chain';
+import { BASE, NEXT_NETWORKS, capabilityCell, cellUsable, networkByChainId, type Capability, type NetworkInfo, type RemoteDeployed } from '@omega/domain';
+import { TX_GAS_CAP, USDC_8453, getReadableChain, remoteChain, remoteFeatureDeployed } from '@omega/chain';
 import { baseRpcOverride } from './csp.ts';
 
 export const BASE_CHAIN_ID = BASE.chainId;
@@ -50,9 +50,62 @@ export function rpcUrlFor(chainId: number, build: { baseRpcUrl?: string | undefi
   return getReadableChain(chainId)?.rpcUrls[0];
 }
 
-/** Highest gas limit the wallet signs on a chain (Base: 2^24; elsewhere the general ceiling). */
+/** Highest gas limit the wallet signs on a chain (Base: 2^24; the next networks: their own cap; elsewhere the general ceiling). */
 export function gasCapFor(chainId: number, general: bigint): bigint {
-  return chainId === BASE_CHAIN_ID ? BASE_TX_GAS_CAP : general;
+  if (chainId === BASE_CHAIN_ID) return BASE_TX_GAS_CAP;
+  const r = isNextChain(chainId) ? remoteChain(chainId) : undefined;
+  return r ? (r.txGasCap < general ? r.txGasCap : general) : general;
+}
+
+// ---- the next networks (Arbitrum One, OP Mainnet, Ethereum) ----
+// The same operations as Base in the extension, each offered only once that network's Omega core (and, for swaps, its
+// swap router) is in its deployments file (@omega/chain remoteFeatureDeployed) and the extension cell is usable in this
+// build (capped at `local` until the extension is released). Until then nothing about them shows.
+
+/** A next network (not Robinhood Chain, not Base). */
+export const isNextChain = (chainId: number): boolean => NEXT_NETWORKS.some((n) => n.chainId === chainId);
+
+/** Which Omega contracts a next network's deployments file holds. */
+export function nextDeployed(chainId: number): RemoteDeployed {
+  return isNextChain(chainId) ? { core: remoteFeatureDeployed(chainId, 'fees'), swap: remoteFeatureDeployed(chainId, 'swap'), vaults: remoteFeatureDeployed(chainId, 'vaults'), privacy: remoteFeatureDeployed(chainId, 'privacy') } : {};
+}
+
+/** The extension's cell for `op` on any network other than Robinhood Chain (Base or a next network). */
+export function remoteCell(chainId: number, op: Capability) {
+  const n = networkByChainId(chainId) as NetworkInfo;
+  return chainId === BASE_CHAIN_ID ? capabilityCell('extension', BASE, op) : capabilityCell('extension', n, op, nextDeployed(chainId));
+}
+
+/** The extension offers `op` on a network other than Robinhood Chain in a build of this flavour. */
+export function remoteOffers(chainId: number, op: Capability, flavour: 'dev' | 'prod'): boolean {
+  if (chainId === BASE_CHAIN_ID) return baseOffers(op, flavour);
+  return isNextChain(chainId) && cellUsable(remoteCell(chainId, op), extensionBuild(flavour));
+}
+
+/** Plain reason shown when an operation is not offered on that network in the extension. */
+export const remoteReason = (chainId: number, op: Capability): string => (chainId === BASE_CHAIN_ID ? baseReason(op) : remoteCell(chainId, op).reason);
+
+/** Networks other than Robinhood Chain that are a network choice in this build: Base, then each offered next network. */
+export function selectableRemoteChains(flavour: 'dev' | 'prod'): number[] {
+  return [...(baseSelectable(flavour) ? [BASE_CHAIN_ID] : []), ...NEXT_NETWORKS.map((n) => n.chainId).filter((id) => remoteOffers(id, 'discover', flavour))];
+}
+
+/** Every chain other than Robinhood Chain the extension's own reviewed jobs may be signed on (Base and the next networks). */
+export function remoteJobChains(flavour: 'dev' | 'prod'): number[] {
+  return [...baseJobChains(flavour), ...NEXT_NETWORKS.map((n) => n.chainId).filter((id) => remoteOffers(id, 'send', flavour) || remoteOffers(id, 'swap', flavour))];
+}
+
+/** Short name of a network other than Robinhood Chain. */
+export const remoteName = (chainId: number): string => (chainId === BASE_CHAIN_ID ? 'Base' : (networkByChainId(chainId)?.name ?? `Chain ${chainId}`));
+
+/** USDC and WETH of a next network (@omega/chain REMOTE_CHAINS, read on chain). */
+export function nextTokens(chainId: number): { symbol: string; name: string; decimals: number; address: `0x${string}`; evidence: string }[] {
+  const r = isNextChain(chainId) ? remoteChain(chainId) : undefined;
+  if (!r) return [];
+  return [
+    { symbol: 'USDC', name: 'USD Coin', decimals: 6, address: r.usdc.address.toLowerCase() as `0x${string}`, evidence: `Circle's USDC on ${r.name}; name/version read on chain 2026-12-22` },
+    { symbol: 'WETH', name: 'Wrapped Ether', decimals: 18, address: r.weth.toLowerCase() as `0x${string}`, evidence: `WETH on ${r.name} (Uniswap WETH9() read on chain 2026-12-22)` },
+  ];
 }
 
 /** Chains whose fee includes the OP Stack data fee (Ethereum data posting), read from the GasPriceOracle predeploy. */

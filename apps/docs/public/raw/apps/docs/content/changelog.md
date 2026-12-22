@@ -13,6 +13,30 @@ deployed on Robinhood Chain mainnet (15 Dec 2026). The SDK is published on npm a
 
 ## Unreleased
 
+:::unless release030OnNpm
+### Packages 0.3.0 (prepared, not on npm yet)
+:::
+:::when release030OnNpm
+### Packages 0.3.0 on npm
+:::
+
+- All nine `@omegavaultrh` packages move to 0.3.0 together: the SDK (`domain`, `crypto`, `chain`, `security`, `sdk`,
+  `privacy`), the MCP server (`mcp`), the [agent framework tools](developers/agents.md#agent-frameworks-typescript)
+  (`agent-tools`) and the new [x402 seller middleware](developers/agents.md#selling-an-api-per-call-seller-middleware-and-the-omega-facilitator)
+  (`x402-seller`).
+- [AI agents (MCP)](developers/agents.md): 30 tools (21 read and unsigned-build tools, 9 more with the agent's own key).
+  Version 2 agent wallets: rolling limits, requests above the caps that the owner approves or rejects
+  (`omega_agent_wallet_proposals`, `omega_agent_proposal_build`, `omega_agent_proposal_status`, `omega_agent_propose`,
+  `omega_agent_proposal_cancel`) and privacy notes. [Strategies](developers/agents.md#strategies-dca-limit-orders-rebalancing)
+  (DCA, limit orders, rebalancing) run inside the wallet's caps. `omega_pay_request` pays x402 APIs in USDC on Base or
+  USDG on Robinhood Chain from the agent wallet.
+- `@omegavaultrh/chain` and `@omegavaultrh/sdk`: version 2 agent wallet reads and builders, request lookups that adapt
+  to what the RPC accepts, and the agent wallet index on the public API client.
+- `@omegavaultrh/x402-seller`: answer HTTP 402 with a price in USDC on Base or USDG on Robinhood Chain, verify the
+  payment with a facilitator before the handler runs and settle it after. Fetch and Node `http` adapters, no
+  dependencies.
+- The release script publishes all nine packages in one run.
+
 ### 2026-12-21: Agent wallets, Omega on Base
 
 - [AI agents (MCP)](developers/agents.md): `@omegavaultrh/mcp` 0.2.0. Agents can hold their own key and operate an

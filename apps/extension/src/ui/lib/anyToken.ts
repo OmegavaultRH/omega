@@ -32,6 +32,7 @@ import {
 import { checkTokenRisk, type TokenRiskReport } from '@omega/security';
 import { VERIFIED_TOKENS } from '@omega/tokens/list';
 import { omegaOnlySwaps, rc, tokensFor, type TokenDef } from './chain.ts';
+import { remoteName } from '../../shared/baseNetwork.ts';
 
 export const ANY_TEXT = {
   quoteOnly: 'This route needs the Omega swap contract, which is launching soon.',
@@ -215,7 +216,7 @@ export async function anyRoute(chainId: number, tIn: TokenDef, tOut: TokenDef, a
   if (!d) throw new Error('Swaps only work on Robinhood Chain (4663) and Base (8453).');
   // Base: Omega routes only (same rule as the web app). No contract, no price; contract not open, no route.
   const omegaOnly = omegaOnlySwaps(chainId);
-  if (omegaOnly && !universalAdapterFor(chainId)) throw new Error(ANY_TEXT.baseNotDeployed);
+  if (omegaOnly && !universalAdapterFor(chainId)) throw new Error(chainId === 8453 ? ANY_TEXT.baseNotDeployed : `Swaps on ${remoteName(chainId)} open once Omega’s swap contract is deployed there.`);
   const a = (t: TokenDef) => (t.address === 'native' ? d.weth : t.address);
   const c = rc(chainId);
   // Deployed but not open yet (venues still in their public wait): behave as before the deployment, no Omega fee.

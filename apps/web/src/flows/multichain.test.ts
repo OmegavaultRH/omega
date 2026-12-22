@@ -64,14 +64,15 @@ describe('network views', () => {
     expect(offeredViews('production')).toEqual(['robinhood', 'base', 'all']);
   });
 
-  it('local builds also offer Arbitrum One, OP Mainnet and Ethereum read-only; production does not', () => {
-    expect(webNetworks('local').map((n) => n.chainId)).toEqual([4663, 8453, 42161, 10, 1]);
-    expect(offeredViews('local')).toEqual(['robinhood', 'base', 'arbitrum', 'optimism', 'ethereum', 'all']);
-    expect(viewChainIds('all', 4663, 'local')).toEqual([4663, 8453, 42161, 10, 1]);
+  it('local builds also offer Arbitrum One, OP Mainnet, Unichain and Ethereum read-only; production does not', () => {
+    expect(webNetworks('local').map((n) => n.chainId)).toEqual([4663, 8453, 42161, 10, 130, 1]);
+    expect(offeredViews('local')).toEqual(['robinhood', 'base', 'arbitrum', 'optimism', 'unichain', 'ethereum', 'all']);
+    expect(viewChainIds('all', 4663, 'local')).toEqual([4663, 8453, 42161, 10, 130, 1]);
+    expect(viewChainIds('unichain', 4663)).toEqual([130]);
     expect(viewChainIds('arbitrum', 4663)).toEqual([42161]);
     expect(viewChainIds('optimism', 4663)).toEqual([10]);
     expect(viewChainIds('ethereum', 4663)).toEqual([1]);
-    for (const v of ['arbitrum', 'optimism', 'ethereum'] as const) {
+    for (const v of ['arbitrum', 'optimism', 'unichain', 'ethereum'] as const) {
       expect(effectiveView(v, 'local')).toBe(v);
       expect(effectiveView(v, 'production')).toBe('robinhood'); // a saved local-only view falls back in production
     }

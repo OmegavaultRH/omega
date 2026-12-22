@@ -7,8 +7,9 @@ import { canonicalBridgeDeployment, explorerTxUrl } from '@omega/chain';
 import { formatUnits } from '@omega/domain';
 import { PageHeader, Section, Note, ExtLink, Link, StateWord, errorParams, useRecovery } from '../app/ui.tsx';
 import { walletController } from '../state/app.ts';
-import { useView } from '../app/hooks.ts';
-import { checkExtensionId, configuredExtensionIds, extensionRuntime, grantedPermissions, kindFor, markUsed, parseHandoffFragment, PROBLEM_TEXT, sendToExtension, usedRecord, validateHandoff, type HandoffParams, type Validated } from '../flows/handoff.ts';
+import { useJobs, useView } from '../app/hooks.ts';
+import { checkExtensionId, configuredExtensionIds, extensionRuntime, grantedPermissions, kindFor, markUsed, needsHandoffGas, parseHandoffFragment, prepareHandoffGas, PROBLEM_TEXT, sendToExtension, usedRecord, validateHandoff, type HandoffGas, type HandoffParams, type Validated } from '../flows/handoff.ts';
+import { readClient } from '../data/clients.ts';
 import { analyze } from '../flows/security.ts';
 import { txMaterial } from '../flows/vault.ts';
 import { openReview } from '../flows/execute.ts';
@@ -84,12 +85,24 @@ export default function Handoff() {
   const ready = stage.k === 'ready' ? stage.v : null;
   const analysis = useMemo(() => (ready ? analyze({ from: ready.from, to: ready.tx.to, data: ready.tx.data, value: ready.tx.value }, { chainId: ready.tx.chainId, ...(v.walletChainId ? { walletChainId: v.walletChainId } : {}), now: Date.now() }) : null), [ready, v.walletChainId]);
 
+  // The local mirror job opens only once the wallet is the reviewed sender on the transaction's chain. Connecting moves a
+  // wallet to this page's home network, and a wallet network or account change ends every open review; a mirror opened
+  // earlier would already be gone when the wallet comes back (e.g. a Base job). A mirror ended that way (never sent, not
+  // declined by the user) is replaced by a fresh review of the same payload: single use stays with the extension token
+  // and markUsed.
+  const all = useJobs();
+  const mirror = localJob ? all.find((j) => j.job.id === localJob) : undefined;
   useEffect(() => {
-    if (!ready || localJob || used || ready.problems.length) return;
+    if (localJob && mirror && !rejected && mirror.job.state !== 'review' && !mirror.job.txHash && mirror.meta.endedReason?.startsWith('Wallet ')) setLocalJob(null);
+  }, [localJob, mirror, rejected]);
+  const walletReady = !!ready && v.connected && v.account?.toLowerCase() === ready.from && v.walletChainId === ready.tx.chainId;
+
+  useEffect(() => {
+    if (!ready || localJob || used || ready.problems.length || !walletReady || rejected) return;
     const material = txMaterial(ready.from, ready.tx);
     const job = openReview(jobs(), { kind: kindFor(ready.tx.data, ready.tx.to), material, meta: { title: ready.data.summary || 'Extension handoff', route: '/activity', summary: `Extension job ${ready.data.jobId} · payload ${ready.commitment.slice(0, 18)}…`, environment: v.env }, quote: { quoteId: `handoff:${ready.data.jobId}`, expiresAt: ready.data.expiresAt, providerId: 'omega-extension' } });
     setLocalJob(job.job.id);
-  }, [ready, localJob, used, v.env]);
+  }, [ready, localJob, used, v.env, walletReady, rejected]);
 
   return (
     <div className="w-page">
@@ -130,6 +143,23 @@ function ReadyView({ v: val, used, report, rejected, localJob, analysis, onSubmi
   const { tx, data } = val;
   const accountOk = view.connected && view.account?.toLowerCase() === val.from;
   const url = (h: string) => explorerTxUrl(tx.chainId, h);
+  // Base: test-run from the reviewed sender and set an explicit gas limit below the 2^24 cap before the wallet opens.
+  const needGas = needsHandoffGas(tx.chainId) && !val.problems.length && !used;
+  const [gasPrep, setGasPrep] = useState<HandoffGas | null>(null);
+  const [gasTry, setGasTry] = useState(0);
+  useEffect(() => {
+    if (!needGas) return;
+    let live = true;
+    setGasPrep(null);
+    prepareHandoffGas(readClient(tx.chainId).client, val.from, tx).then(
+      (r) => live && setGasPrep(r),
+      (e) => live && setGasPrep({ ok: false, message: `Could not test-run it on ${chainLabel(tx.chainId)}: ${(e as Error).message?.split('\n')[0] ?? 'unknown error'}. Nothing can be signed until it runs.` }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [needGas, tx, val.from, gasTry]);
+  const signTx = needGas ? (gasPrep?.ok ? { ...tx, gas: gasPrep.gas } : null) : tx;
   return (
     <div className="w-split w-split--wide">
       <Section n="01" title="Check it">
@@ -168,11 +198,28 @@ function ReadyView({ v: val, used, report, rejected, localJob, analysis, onSubmi
           ) : view.walletChainId !== tx.chainId ? (
             <ErrorState code="unsupported_network" params={errorParams({ chainId: view.walletChainId ?? undefined, expected: chainLabel(tx.chainId) })} onAction={(a) => (a === 'switchNetwork' ? void walletController().switchNetwork(tx.chainId).catch(() => undefined) : undefined)} detail={`Your wallet is on ${chainLabel(view.walletChainId)}; this transaction is for ${chainLabel(tx.chainId)}.`} />
           ) : null}
-          {localJob && !used && !val.problems.length && accountOk ? (
+          {needGas && !gasPrep ? (
+            <p className="w-fresh" role="status" data-testid="handoff-gas-checking">
+              Test-running it on {chainLabel(tx.chainId)} from {val.from}…
+            </p>
+          ) : null}
+          {needGas && gasPrep && !gasPrep.ok ? (
+            <div className="w-stack" data-testid="handoff-gas-failed">
+              <Note k="Not signable" tone="warn">
+                {gasPrep.message}
+              </Note>
+              <div>
+                <Button variant="outline" size="sm" onClick={() => setGasTry((n) => n + 1)}>
+                  Test again
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          {localJob && !used && !val.problems.length && accountOk && signTx ? (
             <TxFlow
               jobId={localJob}
               kind="handoff"
-              tx={tx}
+              tx={signTx}
               material={txMaterial(val.from, tx)}
               action={data.summary || 'Extension transaction'}
               values={{
@@ -201,7 +248,7 @@ function ReadyView({ v: val, used, report, rejected, localJob, analysis, onSubmi
               </span>
             </Note>
           ) : null}
-          {view.env && ENV_INFO[view.env].chainId !== tx.chainId && canonicalBridgeDeployment(ENV_INFO[view.env].chainId)?.l1ChainId !== tx.chainId ? <Note k="Environment">This app is set to {ENV_INFO[view.env].label}. Signing needs the environment for chain {tx.chainId} (Settings).</Note> : null}
+          {view.env && (needsHandoffGas(tx.chainId) ? view.env !== 'mainnet' : ENV_INFO[view.env].chainId !== tx.chainId && canonicalBridgeDeployment(ENV_INFO[view.env].chainId)?.l1ChainId !== tx.chainId) ? <Note k="Environment">This app is set to {ENV_INFO[view.env].label}. Signing needs the {needsHandoffGas(tx.chainId) ? 'Mainnet environment' : `environment for chain ${tx.chainId}`} (Settings).</Note> : null}
         </div>
       </Section>
       <Section n="02" title="What you are signing">
@@ -212,6 +259,7 @@ function ReadyView({ v: val, used, report, rejected, localJob, analysis, onSubmi
           <Row label="Value (wei)" value={tx.value.toString()} />
           <Row label="Chain" value={chainLabel(tx.chainId)} />
           <Row label="Payload commitment" value={val.commitment} hint=" · keccak(chainId, to, value, keccak(data))" />
+          {needGas ? <Row label="Gas limit" value={gasPrep?.ok ? `${gasPrep.gas} (estimate ${gasPrep.estimate}, below the ${chainLabel(tx.chainId)} cap)` : 'Not set yet'} unknown={!gasPrep?.ok} /> : null}
           <Row label="Reviewed digest (extension)" value={data.reviewedDigest || 'none'} unknown={!data.reviewedDigest} />
         </RuledList>
         {analysis ? <AnalysisView report={analysis} source="Local analyzer (independent of the extension)" /> : null}

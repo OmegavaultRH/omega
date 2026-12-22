@@ -56,13 +56,13 @@ describe('framework-neutral tools', () => {
   });
 
   it('offers the signing tools only when asked AND the local signer is on', () => {
-    expect(createOmegaAgentTools({ tools: stub([], { signer: true }) })).toHaveLength(18);
-    expect(createOmegaAgentTools({ tools: stub([], { signer: false }), signer: true })).toHaveLength(18);
+    expect(createOmegaAgentTools({ tools: stub([], { signer: true }) })).toHaveLength(21);
+    expect(createOmegaAgentTools({ tools: stub([], { signer: false }), signer: true })).toHaveLength(21);
     const all = createOmegaAgentTools({ tools: stub([], { signer: true }), signer: true });
-    expect(all).toHaveLength(25);
-    expect(all.filter((t) => t.kind === 'sign').map((t) => t.name)).toEqual(['omega_agent_key_create', 'omega_agent_execute', 'omega_strategy_create', 'omega_strategy_list', 'omega_strategy_status', 'omega_strategy_cancel', 'omega_pay_request']);
+    expect(all).toHaveLength(30);
+    expect(all.filter((t) => t.kind === 'sign').map((t) => t.name)).toEqual(['omega_agent_key_create', 'omega_agent_execute', 'omega_agent_propose', 'omega_agent_proposal_cancel', 'omega_strategy_create', 'omega_strategy_list', 'omega_strategy_status', 'omega_strategy_cancel', 'omega_pay_request']);
     // The real tools read the environment they are given: no signer without OMEGA_AGENT_SIGNER=1.
-    expect(createOmegaAgentTools({ env: {}, signer: true })).toHaveLength(18);
+    expect(createOmegaAgentTools({ env: {}, signer: true })).toHaveLength(21);
   });
 
   it('`only` picks tools by name and refuses unknown names', () => {
@@ -88,7 +88,7 @@ describe('LangChain.js adapter', () => {
   it('builds DynamicStructuredTools that validate input and return JSON strings', async () => {
     const calls: string[] = [];
     const tools = createOmegaLangChainTools({ tools: stub(calls) });
-    expect(tools).toHaveLength(18);
+    expect(tools).toHaveLength(21);
     expect(tools.every((t) => t instanceof DynamicStructuredTool)).toBe(true);
     const build = tools.find((t) => t.name === 'omega_swap_build')!;
     expect(JSON.parse(await build.invoke({ account: D, tokenIn: 'ETH', tokenOut: 'OMEGA', amount: '0.1' }))).toEqual({ ok: true, tool: 'swapBuild' });

@@ -17,7 +17,7 @@ describe('hosted MCP over Streamable HTTP', () => {
     const c = await connect(await start({ tools: stubTools(calls) }));
     const { tools } = await c.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...UNSIGNED_TOOL_NAMES].sort());
-    expect(tools).toHaveLength(18);
+    expect(tools).toHaveLength(21);
     expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
     expect(c.getInstructions()).toMatch(/hosted Omega server: it has no signing tools/);
     expect(c.getInstructions()).not.toMatch(/signer is ON/);
@@ -51,7 +51,7 @@ describe('hosted MCP over Streamable HTTP', () => {
     const h = await fetch(base + '/health');
     expect(h.status).toBe(200);
     expect(h.headers.get('cache-control')).toBe('no-store');
-    expect(await h.json()).toEqual({ status: 'ok', version: '0.2.1', tools: 18 });
+    expect(await h.json()).toEqual({ status: 'ok', version: '0.3.0', tools: 21 });
     // "/" honours the host allowlist; /health does not (the platform calls it with its own host name).
     expect((await fetch(base + '/')).status).toBe(421);
     const info = await (await start({ tools: stubTools([]) })).toString();

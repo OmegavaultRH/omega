@@ -121,3 +121,25 @@ describe('SVC-04 queryEvents plan with several event names', () => {
     expect(() => queryEvents(d, {})).not.toThrow();
   });
 });
+
+describe('IDX-13 permissionless factories grow the address list past a provider limit', () => {
+  it('more sources than one query may name are split across queries; nothing is lost', async () => {
+    // A provider that refuses more than 3 addresses per eth_getLogs (real ones cap the list or the body size).
+    const many = Array.from({ length: 8 }, (_, i) => `0x00000000000000000000000000000000000001${i.toString(16).padStart(2, '0')}` as Hex);
+    chain.mineWithLogs(many.map((a, i) => locked(BigInt(i), a)));
+    chain.mine(3);
+    const sizes: number[] = [];
+    const capped = wrap(chain, async (q) => {
+      const n = Array.isArray(q.address) ? q.address.length : 1;
+      sizes.push(n);
+      if (n > 3) throw new Error('query returned more than 10000 results; too many addresses');
+      return chain.getLogs(q);
+    });
+    const sources = many.map((a, i) => ({ ...src, id: `hl${i}`, address: a }));
+    // Before the fix: one query with all 8 addresses, refused on every page; the run failed and the index stalled.
+    const res = await runIndexer({ db, rpc: capped, chainId: 31337, sources, maxAddressesPerQuery: 3 });
+    expect(res.complete).toBe(true);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(3);
+    expect(queryEvents(db, {}).length).toBe(8);
+  });
+});

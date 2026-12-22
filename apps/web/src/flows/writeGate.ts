@@ -29,18 +29,22 @@
  *    in the Base deployments file, the Mainnet environment is chosen and the transaction passes baseVaultTxRule: the
  *    exact contract and function, no ETH, and an explicit gas limit below Base's 2^24 per-transaction cap.
  *  - Agent wallets (/agents) on Robinhood Chain (4663) and Base (8453): the owner's own wallet, in the Mainnet environment,
- *    where OmegaAgentWalletFactory is in the deployments file of that chain, after review and the live acknowledgement.
- *    Every transaction must pass agentWalletTxRule: createWallet on the deployed factory; an owner function (setCap,
- *    removeCap, setAgent, revokeAgent, setPaused, setRecipient, withdraw) on the agent wallet the page checked; a deposit
+ *    where OmegaAgentWalletFactory (v1) or OmegaAgentWalletFactoryV2 is in the deployments file of that chain, after
+ *    review and the live acknowledgement. Every transaction must pass agentWalletTxRule: createWallet on a deployed
+ *    factory (each factory only its own encoding); an owner function (setCap, removeCap, setAgent, revokeAgent, setPaused,
+ *    setRecipient, withdraw; v2 also approveProposal, rejectProposal, setNotes) on the agent wallet the page checked; a deposit
  *    to that wallet (plain ETH, or transfer() of a verified token of the chain). On Base with an explicit gas limit below
  *    the 2^24 per-transaction cap.
+ *  - Extension handoff (/handoff): the user's own wallet signs exactly the payload the extension reviewed, on the
+ *    environment's Robinhood Chain or its parent chain; on Base (8453) where this build offers Base (baseHandoffOffered),
+ *    in the Mainnet environment, with an explicit gas limit below the 2^24 per-transaction cap.
  *  - Liquidity: design only.
  */
-import { AGENT_CREATE_WALLET_SELECTOR, AGENT_OWNER_FUNCTIONS, ERC20_TRANSFER_SELECTOR, agentWalletFactory, canonicalBridgeDeployment, CANCEL_STAGE_SELECTOR, omegaDeployment, privacyPoolKeys, STAGED_GAS, stagedVaultFactoryFor, stealthDeployment, SUBMIT_PROOF_SELECTOR, TX_GAS_CAP } from '@omega/chain';
+import { AGENT_CREATE_WALLET_SELECTOR, AGENT_CREATE_WALLET_V2_SELECTOR, AGENT_OWNER_FUNCTIONS, AGENT_OWNER_FUNCTIONS_V2, ERC20_TRANSFER_SELECTOR, agentWalletFactory, agentWalletFactoryV2, canonicalBridgeDeployment, CANCEL_STAGE_SELECTOR, omegaDeployment, privacyPoolKeys, remoteChain, remoteFeatureDeployed, STAGED_GAS, stagedVaultFactoryFor, stealthDeployment, SUBMIT_PROOF_SELECTOR, TX_GAS_CAP } from '@omega/chain';
 import type { Environment } from '../state/settings.ts';
-import { BASE, capabilityCell, cellUsable, type Capability } from '@omega/domain';
-import { BUILD, basePrivacyOffered, webCell } from './multichain.ts';
-import { decodeFunctionData, erc20Abi, keccak256, toBytes, type Hex } from 'viem';
+import { BASE, NEXT_NETWORKS, capabilityCell, cellUsable, type Capability, type NetworkInfo } from '@omega/domain';
+import { BUILD, baseHandoffOffered, basePrivacyOffered, remoteHandoffOffered, remotePrivacyOffered, webCell } from './multichain.ts';
+import { decodeFunctionData, encodeFunctionData, erc20Abi, keccak256, parseAbi, toBytes, type Hex } from 'viem';
 import { tokensFor } from './tokens.ts';
 
 export type WriteKind = 'swap' | 'approve' | 'transfer' | 'revoke' | 'vault_create' | 'vault_deposit' | 'vault_action' | 'bridge' | 'liquidity' | 'privacy' | 'stealth' | 'handoff' | 'hoodlock' | 'activate' | 'agent_wallet';
@@ -82,6 +86,61 @@ export type WriteDecision =
 const LOCAL = 31337;
 const MAINNET = 4663;
 
+/**
+ * The next networks (Arbitrum One, OP Mainnet, Ethereum): every rule below is Base's rule with the network's own name,
+ * gas cap and deployments file (@omega/chain remoteChains.ts). Nothing is allowed there until the network's
+ * deployments file holds the contracts the action needs.
+ */
+export function nextNetwork(chainId: number): NetworkInfo | undefined {
+  return NEXT_NETWORKS.find((n) => n.chainId === chainId);
+}
+/** The per-transaction gas cap of a network other than Robinhood Chain (Base: 2^24). */
+export function remoteGasCap(chainId: number): bigint {
+  return remoteChain(chainId)?.txGasCap ?? TX_GAS_CAP;
+}
+const LIVE: WriteDecision = { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+const mainnetOnly = (n: NetworkInfo, what: string): WriteDecision => ({ allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: `${n.name} is a real network. Switch to Mainnet in Settings to ${what} on ${n.name}.` });
+const notYet = (n: NetworkInfo, reason: string): WriteDecision => ({ allowed: false, block: 'not_deployed', label: `Not on ${n.name} yet`, reason });
+
+/** Swaps, sends, handoffs and privacy on a next network: the cell must be usable in this build (it reads the deployments file). */
+function nextNetworkPolicy(c: WriteContext, n: NetworkInfo): WriteDecision | null {
+  switch (c.kind) {
+    case 'swap':
+    case 'approve': {
+      const cell = webCell(n, 'swap');
+      if (!cellUsable(cell, BUILD)) return notYet(n, cell.reason);
+      if (!remoteFeatureDeployed(n.chainId, 'swap')) return notYet(n, `Swaps on ${n.name} open once Omega’s swap contract is deployed on ${n.name}.`);
+      return c.environment === 'mainnet' ? LIVE : mainnetOnly(n, 'swap');
+    }
+    case 'transfer': {
+      const cell = webCell(n, 'send');
+      if (!cellUsable(cell, BUILD)) return notYet(n, cell.reason);
+      return c.environment === 'mainnet' ? LIVE : mainnetOnly(n, 'send');
+    }
+    case 'handoff': {
+      // Ethereum is also Robinhood Chain's parent chain: canonical-bridge handoffs there keep their own rule below.
+      if (canonicalBridgeDeployment(MAINNET)?.l1ChainId === n.chainId) return null;
+      // Before the network is offered for handoffs, the existing rule (Robinhood Chain or its parent chain) answers.
+      if (!remoteHandoffOffered(n.chainId)) return null;
+      const cap = remoteGasCap(n.chainId);
+      if (!c.tx || c.tx.gas === undefined || c.tx.gas <= 0n) return { allowed: false, block: 'not_deployed', label: `Not allowed on ${n.name}`, reason: `No gas limit was set. On ${n.name} every transaction carries its own limit below the network cap.` };
+      if (c.tx.gas >= cap) return { allowed: false, block: 'not_deployed', label: `Not allowed on ${n.name}`, reason: `Gas limit ${c.tx.gas} is not below ${n.name}’s cap of ${cap}.` };
+      return c.environment === 'mainnet' ? LIVE : mainnetOnly(n, 'sign this');
+    }
+    case 'vault_create':
+    case 'vault_deposit':
+    case 'vault_action':
+      return nextVaultPolicy(c, n);
+    case 'privacy':
+      return privacyPolicy(c.environment, c.txChainId);
+    case 'agent_wallet':
+      return agentWalletPolicy(c);
+    default:
+      // Bridge, stealth, HoodLock, activation, revocations: their own rules below (Ethereum as the parent chain).
+      return null;
+  }
+}
+
 export function evaluateWrite(c: WriteContext): WriteDecision {
   const policy = basePolicy(c);
   if (!policy.allowed) return policy;
@@ -96,6 +155,9 @@ export function evaluateWrite(c: WriteContext): WriteDecision {
 }
 
 function basePolicy(c: WriteContext): WriteDecision {
+  const next = nextNetwork(c.txChainId);
+  const nextDecision = next ? nextNetworkPolicy(c, next) : null;
+  if (nextDecision) return nextDecision;
   switch (c.kind) {
     case 'vault_create':
     case 'vault_deposit':
@@ -154,6 +216,15 @@ function basePolicy(c: WriteContext): WriteDecision {
       // Extension handoff: the user's own wallet signs exactly the payload reviewed in the extension and again here.
       // Canonical-bridge steps on the parent chain (deposit, claim) belong to the same environment; validateHandoff
       // accepts a parent-chain payload only when it targets a verified bridge entry point.
+      // Base: where this build offers Base (baseHandoffOffered, the same cells as a Base send), in the Mainnet
+      // environment, with an explicit gas limit below Base's 2^24 per-transaction cap from the page's own estimate.
+      if (c.txChainId === BASE.chainId) {
+        if (!baseHandoffOffered()) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: capabilityCell('web', BASE, 'send').reason };
+        if (!c.tx || c.tx.gas === undefined || c.tx.gas <= 0n) return { allowed: false, block: 'not_deployed', label: 'Not allowed on Base', reason: 'No gas limit was set. On Base every transaction carries its own limit below the network cap.' };
+        if (c.tx.gas >= TX_GAS_CAP) return { allowed: false, block: 'not_deployed', label: 'Not allowed on Base', reason: `Gas limit ${c.tx.gas} is not below Base’s cap of ${TX_GAS_CAP}.` };
+        if (c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+        return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Base is a real network. Switch to Mainnet in Settings to sign this on Base.' };
+      }
       const envChain = c.environment === 'local' ? LOCAL : c.environment === 'testnet' ? 46630 : MAINNET;
       const parent = canonicalBridgeDeployment(envChain)?.l1ChainId;
       if (c.txChainId !== envChain && c.txChainId !== parent) return { allowed: false, block: 'wrong_environment', label: `Select the environment for chain ${c.txChainId}`, reason: `This transaction is for chain ${c.txChainId}. Choose the matching environment in Settings (a deliberate, typed confirmation), then return to this page.` };
@@ -196,6 +267,12 @@ export function privacyPolicy(environment: Environment, txChainId: number): Writ
   if (txChainId === MAINNET && privacyAddonDeployed(MAINNET)) {
     if (environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
     return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Omega privacy pools are live on Robinhood Chain mainnet. Switch the environment to Mainnet in Settings to send with your own wallet.' };
+  }
+  const next = nextNetwork(txChainId);
+  if (next) {
+    if (!privacyAddonDeployed(next.chainId)) return notYet(next, `Privacy pools on ${next.name} open once they are in the ${next.name} deployments file.`);
+    if (!remotePrivacyOffered(next.chainId)) return notYet(next, webCell(next, 'private_spend').reason);
+    return environment === 'mainnet' ? LIVE : mainnetOnly(next, 'use the privacy pools');
   }
   if (txChainId === BASE.chainId) {
     if (!privacyAddonDeployed(BASE.chainId)) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: 'Privacy pools on Base open once they are in the Base deployments file.' };
@@ -253,7 +330,9 @@ export function baseVaultTxRule(tx: GateTx | undefined, factory: string | undefi
  * limit below the cap.
  */
 export function withVaultGas<T extends GateTx & { chainId: number }>(kind: WriteKind, tx: T): T & { gas?: bigint } {
-  if (tx.chainId !== BASE.chainId || tx.gas !== undefined || !(kind === 'vault_create' || kind === 'vault_deposit' || kind === 'vault_action')) return tx;
+  if (!(tx.chainId === BASE.chainId || nextNetwork(tx.chainId)) || tx.gas !== undefined || !(kind === 'vault_create' || kind === 'vault_deposit' || kind === 'vault_action')) return tx;
+  // One-transaction creation on a single-factory network (Arbitrum One).
+  if (nextNetwork(tx.chainId) && tx.data.slice(0, 10).toLowerCase() === CREATE_VAULT_SELECTOR) return { ...tx, gas: SINGLE_CREATE_GAS };
   const f = BASE_VAULT_FUNCTIONS[tx.data.slice(0, 10).toLowerCase()];
   if (!f) return tx;
   return { ...tx, gas: f.proofs === 2 ? STAGED_GAS.vaultTwoProofs : f.proofs === 1 ? STAGED_GAS.vaultSigned : STAGED_GAS.vaultPlain };
@@ -266,6 +345,11 @@ export function baseVaultsOpen(build: 'production' | 'local' = BUILD): boolean {
   return !!stagedVaultFactoryFor(BASE.chainId) && cellUsable(capabilityCell('web', BASE, 'vault_deposit'), build);
 }
 
+/** Whether the wallet's view of a network should say vaults are not there: every remote network except Base once its vaults are open. */
+export function vaultsMissingOn(chainId: number, build: 'production' | 'local' = BUILD): boolean {
+  return chainId === BASE.chainId ? !baseVaultsOpen(build) : nextNetwork(chainId) ? !remoteVaultsOpen(chainId, build) : true;
+}
+
 function baseVaultPolicy(c: WriteContext): WriteDecision {
   if (!stagedVaultFactoryFor(BASE.chainId)) return { allowed: false, block: 'not_deployed', label: 'Not on Base yet', reason: BASE_VAULTS_SOON };
   const rule = baseVaultTxRule(c.tx);
@@ -276,13 +360,68 @@ function baseVaultPolicy(c: WriteContext): WriteDecision {
   return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Base is a real network. Switch to Mainnet in Settings to use your vault on Base.' };
 }
 
+// ---- vaults on the next networks ----
+const CREATE_VAULT_SELECTOR = encodeFunctionData({ abi: parseAbi(['function createVault(((bytes pubkey, bytes signature) device, (bytes pubkey, bytes signature) recovery, bytes32 challengeHash, uint64 recoveryDelay, bytes32 userSalt) p) returns (address vault)']), functionName: 'createVault', args: [{ device: { pubkey: '0x', signature: '0x' }, recovery: { pubkey: '0x', signature: '0x' }, challengeHash: `0x${'00'.repeat(32)}`, recoveryDelay: 0n, userSalt: `0x${'00'.repeat(32)}` }] }).slice(0, 10);
+/** Gas limit for createVault in one transaction (about 18.8M measured on the Arbitrum One fork; below its ~32M cap). */
+export const SINGLE_CREATE_GAS = 22_000_000n;
+
+/** The vault factory of a next network: the single OmegaVaultFactory (Arbitrum One) or the staged one (OP, Ethereum). */
+export function nextVaultFactory(chainId: number): string | undefined {
+  const r = remoteChain(chainId);
+  if (!r || !nextNetwork(chainId)) return undefined;
+  return r.vaultFactory === 'single' ? omegaDeployment(chainId, 'vaultFactory')?.toLowerCase() : stagedVaultFactoryFor(chainId);
+}
+
+/**
+ * The exact vault transactions the app may send on a next network: Base's rule (baseVaultTxRule) with the network's
+ * own factory and gas cap; on a single-factory network (Arbitrum One) createVault on that factory replaces the two
+ * staged steps.
+ */
+export function nextVaultTxRule(tx: GateTx | undefined, chainId: number, factory: string | undefined = nextVaultFactory(chainId)): BaseVaultTxRule {
+  const n = nextNetwork(chainId);
+  const r = remoteChain(chainId);
+  if (!n || !r) return { ok: false, reason: 'Vaults are not offered on this network.' };
+  if (!tx) return { ok: false, reason: 'The vault transaction was not checked, so it can’t be sent.' };
+  if (!factory) return { ok: false, reason: `Omega’s vault factory is not deployed on ${n.name}.` };
+  if (tx.gas === undefined || tx.gas <= 0n) return { ok: false, reason: `No gas limit was set. On ${n.name} every vault transaction carries its own limit below the network cap.` };
+  if (tx.gas >= r.txGasCap) return { ok: false, reason: `Gas limit ${tx.gas} is not below ${n.name}’s cap of ${r.txGasCap}.` };
+  if (tx.value !== 0n) return { ok: false, reason: `Vault transactions on ${n.name} send no ETH from your wallet.` };
+  const selector = tx.data.slice(0, 10).toLowerCase();
+  if (tx.to.toLowerCase() === factory.toLowerCase()) {
+    if (r.vaultFactory === 'single') return selector === CREATE_VAULT_SELECTOR ? { ok: true, op: 'vault_deposit', fn: 'createVault' } : { ok: false, reason: 'Only createVault is sent to the vault factory.' };
+    if (selector === SUBMIT_PROOF_SELECTOR) return { ok: true, op: 'vault_deposit', fn: 'submitProof' };
+    if (selector === CANCEL_STAGE_SELECTOR) return { ok: true, op: 'vault_deposit', fn: 'cancelStage' };
+    return { ok: false, reason: 'Only submitProof and cancelStage are sent to the vault factory.' };
+  }
+  const f = BASE_VAULT_FUNCTIONS[selector];
+  if (!f) return { ok: false, reason: `This is not a vault function the app sends on ${n.name}.` };
+  return { ok: true, op: f.op, fn: f.name };
+}
+
+/** True when this build offers vaults on a network other than Robinhood Chain (Base: baseVaultsOpen). */
+export function remoteVaultsOpen(chainId: number, build: 'production' | 'local' = BUILD): boolean {
+  if (chainId === BASE.chainId) return baseVaultsOpen(build);
+  const n = nextNetwork(chainId);
+  return !!n && !!nextVaultFactory(chainId) && remoteFeatureDeployed(chainId, 'vaults') && cellUsable(webCell(n, 'vault_deposit'), build);
+}
+
+function nextVaultPolicy(c: WriteContext, n: NetworkInfo): WriteDecision {
+  if (!nextVaultFactory(n.chainId) || !remoteFeatureDeployed(n.chainId, 'vaults')) return notYet(n, `Vaults on ${n.name} open once Omega’s vault factory is deployed there.`);
+  const rule = nextVaultTxRule(c.tx, n.chainId);
+  if (!rule.ok) return { allowed: false, block: 'not_deployed', label: `Not allowed on ${n.name}`, reason: rule.reason };
+  const cell = webCell(n, rule.op);
+  if (!cellUsable(cell, BUILD)) return notYet(n, cell.reason);
+  return c.environment === 'mainnet' ? LIVE : mainnetOnly(n, 'use your vault');
+}
+
 // ---- agent wallets ----
 /** Networks with Omega agent wallets (the factory must also be in that network's deployments file). */
-export const AGENT_WALLET_CHAINS: readonly number[] = [MAINNET, BASE.chainId];
+export const AGENT_WALLET_CHAINS: readonly number[] = [MAINNET, BASE.chainId, ...NEXT_NETWORKS.map((n) => n.chainId)];
 
-/** Agent wallets are offered on `chainId` in this build: a supported network with the factory deployed. */
+/** Agent wallets are offered on `chainId` in this build: a supported network with a factory (v1 or v2) deployed. */
 export function agentWalletsOpen(chainId: number): boolean {
-  return AGENT_WALLET_CHAINS.includes(chainId) && !!agentWalletFactory(chainId);
+  if (nextNetwork(chainId) && !remoteFeatureDeployed(chainId, 'fees')) return false;
+  return AGENT_WALLET_CHAINS.includes(chainId) && (!!agentWalletFactory(chainId) || !!agentWalletFactoryV2(chainId));
 }
 
 export type AgentWalletTxRule = { ok: true; fn: string } | { ok: false; reason: string };
@@ -294,21 +433,31 @@ const same = (a: string | undefined, b: string | undefined) => !!a && !!b && a.t
  * function on the agent wallet the page checked; or a deposit into that wallet (plain ETH, or transfer() of one of the
  * chain's verified tokens to it). No ETH except a plain deposit. On Base an explicit gas limit below 2^24.
  */
-export function agentWalletTxRule(tx: GateTx | undefined, chainId: number, agentWallet: string | undefined, factory: string | undefined = agentWalletFactory(chainId)): AgentWalletTxRule {
+export function agentWalletTxRule(tx: GateTx | undefined, chainId: number, agentWallet: string | undefined, factory: string | undefined = agentWalletFactory(chainId), factoryV2: string | undefined = agentWalletFactoryV2(chainId)): AgentWalletTxRule {
   if (!tx) return { ok: false, reason: 'The transaction was not checked, so it can’t be sent.' };
-  if (!factory) return { ok: false, reason: 'Omega’s agent wallet factory is not deployed on this network.' };
+  if (!factory && !factoryV2) return { ok: false, reason: 'Omega’s agent wallet factory is not deployed on this network.' };
   if (chainId === BASE.chainId && (tx.gas === undefined || tx.gas <= 0n)) return { ok: false, reason: 'No gas limit was set. On Base every agent wallet transaction carries its own limit below the network cap.' };
-  if (tx.gas !== undefined && tx.gas >= TX_GAS_CAP) return { ok: false, reason: `Gas limit ${tx.gas} is not below the network cap of ${TX_GAS_CAP}.` };
+  const next = nextNetwork(chainId);
+  if (next && (tx.gas === undefined || tx.gas <= 0n)) return { ok: false, reason: `No gas limit was set. On ${next.name} every agent wallet transaction carries its own limit below the network cap.` };
+  const cap = next ? remoteGasCap(chainId) : TX_GAS_CAP;
+  if (tx.gas !== undefined && tx.gas >= cap) return { ok: false, reason: `Gas limit ${tx.gas} is not below the network cap of ${cap}.` };
   const selector = tx.data.slice(0, 10).toLowerCase();
   if (same(tx.to, factory)) {
     if (selector !== AGENT_CREATE_WALLET_SELECTOR) return { ok: false, reason: 'Only createWallet is sent to the agent wallet factory.' };
     if (tx.value !== 0n) return { ok: false, reason: 'Creating an agent wallet sends no ETH.' };
     return { ok: true, fn: 'createWallet' };
   }
-  if (!agentWallet || same(agentWallet, factory)) return { ok: false, reason: 'This is not a transaction for one of your agent wallets.' };
+  // The v2 factory: only its own createWallet (the v1 calldata does not fit its Policy struct).
+  if (same(tx.to, factoryV2)) {
+    if (selector !== AGENT_CREATE_WALLET_V2_SELECTOR) return { ok: false, reason: 'Only createWallet is sent to the agent wallet factory.' };
+    if (tx.value !== 0n) return { ok: false, reason: 'Creating an agent wallet sends no ETH.' };
+    return { ok: true, fn: 'createWalletV2' };
+  }
+  if (!agentWallet || same(agentWallet, factory) || same(agentWallet, factoryV2)) return { ok: false, reason: 'This is not a transaction for one of your agent wallets.' };
   if (same(tx.to, agentWallet)) {
     if (tx.data === '0x') return tx.value > 0n ? { ok: true, fn: 'deposit' } : { ok: false, reason: 'A deposit needs an amount.' };
-    const fn = AGENT_OWNER_FUNCTIONS[selector];
+    // v2 owner calls (approveProposal, rejectProposal, setNotes) exist only on v2 wallets: on a v1 wallet they revert.
+    const fn = AGENT_OWNER_FUNCTIONS[selector] ?? AGENT_OWNER_FUNCTIONS_V2[selector];
     if (!fn) return { ok: false, reason: 'This is not an agent wallet function the app sends.' };
     if (tx.value !== 0n) return { ok: false, reason: 'Agent wallet settings send no ETH.' };
     return { ok: true, fn };
@@ -326,9 +475,12 @@ export function agentWalletTxRule(tx: GateTx | undefined, chainId: number, agent
 
 function agentWalletPolicy(c: WriteContext): WriteDecision {
   if (!AGENT_WALLET_CHAINS.includes(c.txChainId)) return { allowed: false, block: 'not_deployed', label: 'Not on this network', reason: 'Agent wallets run on Robinhood Chain and Base.' };
-  if (!agentWalletFactory(c.txChainId)) return { allowed: false, block: 'not_deployed', label: 'Launching soon', reason: 'Agent wallets open on this network once Omega’s agent wallet factory is deployed there.' };
+  const next = nextNetwork(c.txChainId);
+  if (next && !remoteFeatureDeployed(next.chainId, 'fees')) return notYet(next, `Agent wallets open on ${next.name} once Omega’s contracts are deployed there.`);
+  if (!agentWalletFactory(c.txChainId) && !agentWalletFactoryV2(c.txChainId)) return { allowed: false, block: 'not_deployed', label: 'Launching soon', reason: 'Agent wallets open on this network once Omega’s agent wallet factory is deployed there.' };
   const rule = agentWalletTxRule(c.tx, c.txChainId, c.agentWallet);
   if (!rule.ok) return { allowed: false, block: 'not_deployed', label: 'Not allowed', reason: rule.reason };
   if (c.environment === 'mainnet') return { allowed: true, mode: 'live_user_signed', label: 'Live transaction · your wallet' };
+  if (next) return mainnetOnly(next, 'use agent wallets');
   return { allowed: false, block: 'wrong_environment', label: 'Mainnet environment required', reason: 'Agent wallets live on Robinhood Chain and Base mainnet. Switch to Mainnet in Settings to use them.' };
 }

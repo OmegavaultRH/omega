@@ -5,16 +5,17 @@
  * back to Robinhood Chain.
  */
 import type { Capability } from '@omega/domain';
-import { BASE_CHAIN_ID, baseOffers, baseSelectable } from '../../shared/baseNetwork.ts';
+import { BASE_CHAIN_ID, baseOffers, isNextChain, remoteName, remoteOffers, selectableRemoteChains } from '../../shared/baseNetwork.ts';
 
 export const FLAVOUR: 'dev' | 'prod' = typeof __OMEGA_BUILD__ !== 'undefined' ? __OMEGA_BUILD__.flavour : 'dev';
 
 export function networkChoices(flavour: 'dev' | 'prod' = FLAVOUR): number[] {
-  return [4663, ...(baseSelectable(flavour) ? [BASE_CHAIN_ID] : []), 46630];
+  // Base and the next networks (Arbitrum One, OP Mainnet, Ethereum) where this build offers them (their Omega core deployed).
+  return [4663, ...selectableRemoteChains(flavour), 46630];
 }
 
-export const networkSub = (id: number): string => (id === 4663 ? 'Main network · Omega’s home' : id === BASE_CHAIN_ID ? 'ETH, USDC, WETH · send, receive, swap' : 'Test network · play money');
-export const networkShort = (id: number): string => (id === 4663 ? 'Robinhood Chain' : id === BASE_CHAIN_ID ? 'Base' : 'Test network');
+export const networkSub = (id: number): string => (id === 4663 ? 'Main network · Omega’s home' : id === BASE_CHAIN_ID || isNextChain(id) ? 'ETH, USDC, WETH · send, receive, swap' : 'Test network · play money');
+export const networkShort = (id: number): string => (id === 4663 ? 'Robinhood Chain' : id === BASE_CHAIN_ID || isNextChain(id) ? remoteName(id) : 'Test network');
 
 /** Screens that need an operation Base does not offer in the extension (route name → capability). */
 export const BASE_ROUTE_NEEDS: Readonly<Record<string, Capability>> = {
@@ -32,7 +33,8 @@ export const BASE_ROUTE_NEEDS: Readonly<Record<string, Capability>> = {
 
 /** The capability a route needs on this chain that this build does not offer there, or null when the route is fine. */
 export function blockedOnChain(route: string, chainId: number, flavour: 'dev' | 'prod' = FLAVOUR): Capability | null {
-  if (chainId !== BASE_CHAIN_ID) return null;
+  if (chainId !== BASE_CHAIN_ID && !isNextChain(chainId)) return null;
   const op = BASE_ROUTE_NEEDS[route];
-  return op && !baseOffers(op, flavour) ? op : null;
+  if (!op) return null;
+  return chainId === BASE_CHAIN_ID ? (!baseOffers(op, flavour) ? op : null) : !remoteOffers(chainId, op, flavour) ? op : null;
 }

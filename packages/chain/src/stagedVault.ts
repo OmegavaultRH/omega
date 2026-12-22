@@ -17,7 +17,7 @@ import type { ReadClient } from './read.ts';
 export const TX_GAS_CAP = 16_777_216n;
 
 /** Chains where vaults are created through OmegaVaultFactoryStaged (deployment key `vaultFactoryStaged`). */
-export const STAGED_VAULT_CHAINS: readonly number[] = [8453];
+export const STAGED_VAULT_CHAINS: readonly number[] = [8453, 10, 1, 130];
 
 export const STAGED_ROLE = { DEVICE: 1, RECOVERY: 2 } as const;
 export type StagedRole = 1 | 2;

@@ -12,6 +12,7 @@ import { createStateStore, NoteVault, type SealedBackend, type VaultState } from
 import type { KdfParams } from '@omega/crypto';
 import type { StorageArea } from '../../platform/ext.ts';
 import { KEYS } from '../../shared/store.ts';
+import { registerNotesLocker } from './notesLock.ts';
 
 export const NOTES_KEY = KEYS.privacyNotes;
 
@@ -76,6 +77,9 @@ let backend: ExtensionSealedBackend | null = null;
 let kdfOverride: KdfParams | undefined;
 export const notesStore = createStateStore<VaultState>({ status: 'loading' });
 export const notes = new NoteVault(() => (backend ??= storageSealedBackend(chrome.storage.local)), notesStore, () => kdfOverride);
+
+// Red team EXT-N1: "Lock now", the wallet's auto-lock and the page idle timer lock these notes too (notesLock.ts).
+registerNotesLocker({ lock: () => notes.lock(), unlocked: () => notesStore.get().status === 'unlocked' });
 
 /** Tests: an in-memory area and a fast KDF. */
 export function setNotesBackend(b: ExtensionSealedBackend, kdf?: KdfParams): void {

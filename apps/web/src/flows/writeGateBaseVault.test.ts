@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { encodeFunctionData, hexToBytes, type Hex } from 'viem';
 import { buildCancelStageTx, buildSubmitProofTx, STAGED_GAS, stagedVaultFactoryFor, TX_GAS_CAP, type StagedVaultParams } from '@omega/chain';
 import { VAULT_ADMIN_ABI } from '@omega/security';
-import { baseVaultsOpen, baseVaultTxRule, evaluateWrite, withVaultGas } from './writeGate.ts';
+import { baseVaultsOpen, baseVaultTxRule, evaluateWrite, vaultsMissingOn, withVaultGas } from './writeGate.ts';
 import { buildVaultTransferTx, vaultCreationMode, vaultFactoryFor, vaultFactoriesFor } from './vault.ts';
 
 const fx = JSON.parse(readFileSync(new URL('../../../../contracts/test/vault/vectors/staged-factory-fixture.json', import.meta.url), 'utf8')) as Record<string, string | number>;
@@ -27,6 +27,12 @@ describe('vaults on Base: factory and creation mode', () => {
     expect(vaultFactoryFor(4663, null)).not.toBe(FACTORY);
     expect(vaultFactoriesFor(4663, null)).not.toContain(FACTORY);
     expect(baseVaultsOpen('local')).toBe(true);
+  });
+  it('the home screen of the Base view does not say vaults are missing there once they are open (production too)', () => {
+    expect(baseVaultsOpen('production')).toBe(true);
+    expect(vaultsMissingOn(8453, 'production')).toBe(false);
+    expect(vaultsMissingOn(8453, 'local')).toBe(false);
+    for (const other of [1, 10, 42161]) expect(vaultsMissingOn(other, 'production')).toBe(true);
   });
 });
 

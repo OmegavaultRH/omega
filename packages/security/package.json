@@ -1,6 +1,6 @@
 {
   "name": "@omega/security",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "OMEGA transaction security: calldata and typed-data decoding, findings, allowance scan and revoke builder, token risk checks, and the vault transaction builders with their read-back checks.",
   "keywords": [

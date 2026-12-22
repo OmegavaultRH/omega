@@ -22,6 +22,10 @@ export const UNISWAP_V2_DEPLOYMENTS: Readonly<Record<number, { factory: Address 
   // Base mainnet: Uniswap's v2 deployment page (docs.uniswap.org/contracts/v2/reference/smart-contracts/v2-deployments),
   // code checked on chain 2026-12-21; the v2 venue of the Omega swap router on Base (contracts/deploy/base.config.json).
   8453: { factory: '0x8909dc15e40173ff4699343b6eb8132c65e18ec6' },
+  // Arbitrum One, OP Mainnet, Unichain: the v2 venues pinned (codehash read on chain) in contracts/deploy/<chain>.config.json.
+  42161: { factory: '0xf1d7cc64fb4452f05c498126312ebe29f30fbcf9' },
+  10: { factory: '0x0c3c1c532f1e39edf36be9fe0be1410313e074bf' },
+  130: { factory: '0x1f98400000000000000000000000000000000002' },
 };
 
 export const PONS_4663 = {

@@ -14,6 +14,7 @@ import {
   getAddress,
   keccak256,
   parseTransaction,
+  toFunctionSelector,
   recoverTransactionAddress,
   type Address,
   type Hex,
@@ -30,8 +31,11 @@ const ATTACKER = getAddress('0x2222222222222222222222222222222222222222');
 const WALLET = getAddress('0x3333333333333333333333333333333333333333');
 const FACTORY = getAddress('0x4444444444444444444444444444444444444444');
 const USD = getAddress('0x5555555555555555555555555555555555555555');
+/** The swap output token of these tests: capped, since an agent may only swap into a token with a limit (SEC-A2-02). */
+const OUT = getAddress('0xb08eFB3599B2fab3Df19CeF1009524fd168A8fa4');
 const ROUTER = defaultRules(4663).rules[0]!.target;
 const NOW = 1_800_000_000n;
+const PROPOSAL_COUNT = toFunctionSelector('function proposalCount()');
 const dirs: string[] = [];
 afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
@@ -44,6 +48,7 @@ function fakeChain(agent: Address) {
     caps: new Map<string, { perTx: bigint; perPeriod: bigint; spent: bigint }>([
       [ETH_ASSET, { perTx: 10n ** 16n, perPeriod: 5n * 10n ** 16n, spent: 0n }],
       [USD.toLowerCase(), { perTx: 100_000_000n, perPeriod: 250_000_000n, spent: 0n }],
+      [OUT.toLowerCase(), { perTx: 10n ** 24n, perPeriod: 10n ** 24n, spent: 0n }],
     ]),
     rules: defaultRules(4663).rules as Rule[],
     spenders: defaultRules(4663).spenders,
@@ -70,13 +75,14 @@ function fakeChain(agent: Address) {
       if (d.functionName === 'isWallet') return encodeFunctionResult({ abi: AGENT_WALLET_FACTORY_ABI, functionName: 'isWallet', result: getAddress(d.args[0] as string) === WALLET });
       if (d.functionName === 'predictWallet') return encodeFunctionResult({ abi: AGENT_WALLET_FACTORY_ABI, functionName: 'predictWallet', result: WALLET });
     }
-    if (t === USD.toLowerCase()) {
+    if (t === USD.toLowerCase() || t === OUT.toLowerCase()) {
       const d = decodeFunctionData({ abi: erc20Abi, data });
       if (d.functionName === 'decimals') return encodeFunctionResult({ abi: erc20Abi, functionName: 'decimals', result: 6 });
       if (d.functionName === 'symbol') return encodeFunctionResult({ abi: erc20Abi, functionName: 'symbol', result: 'USD' });
       if (d.functionName === 'balanceOf') return encodeFunctionResult({ abi: erc20Abi, functionName: 'balanceOf', result: 1_000_000_000n });
     }
     if (t === WALLET.toLowerCase()) {
+      if (data.startsWith(PROPOSAL_COUNT)) revert('0x'); // a v1 wallet has no proposalCount()
       const d = decodeFunctionData({ abi: AGENT_WALLET_ABI, data });
       const r = (result: unknown) => encodeFunctionResult({ abi: AGENT_WALLET_ABI, functionName: d.functionName as never, result: result as never });
       switch (d.functionName) {
@@ -91,7 +97,7 @@ function fakeChain(agent: Address) {
         case 'agents':
           return r([st.agents, st.validUntil]);
         case 'cappedAssets':
-          return r([USD]);
+          return r([USD, OUT]);
         case 'cap': {
           const c = st.caps.get(String(d.args![0]).toLowerCase())!;
           return r([c.perTx, c.perPeriod, 86_400, NOW, c.spent]);
@@ -226,7 +232,7 @@ describe('agent execute (local signer, fake RPC)', () => {
     const { t, pk } = setup();
     const r = (await t.agentWalletRead({ wallet: WALLET })) as { createdByOmegaFactory: boolean; caps: { asset: string; perTransaction: string }[]; allowedCalls: { name: string }[] };
     expect(r.createdByOmegaFactory).toBe(true);
-    expect(r.caps.map((c) => c.asset)).toEqual(['ETH', USD]);
+    expect(r.caps.map((c) => c.asset)).toEqual(['ETH', USD, OUT]);
     expect(r.caps[1]!.perTransaction).toBe('100 USD');
     expect(r.allowedCalls[0]!.name).toBe('Omega swap router');
     assertNoKey(pk, r);
@@ -308,7 +314,7 @@ describe('owner transactions', () => {
     const chain = fakeChain(OWNER);
     const agent = getAddress('0x6666666666666666666666666666666666666666');
     const t = createAgentTools({ clientFor: () => chain.client, env: { OMEGA_AGENT_WALLET_FACTORY_4663: FACTORY } });
-    const r = (await t.agentWalletBuild({ action: 'create', owner: OWNER, agent, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }, { asset: USD, perTx: '100', perPeriod: '250', periodHours: 24 }], fundEth: '0.1', salt: 'test' })) as { wallet: string; transactions: { to: string; data: Hex; value: string }[]; caps: string[] };
+    const r = (await t.agentWalletBuild({ action: 'create', version: 1, owner: OWNER, agent, caps: [{ asset: 'ETH', perTx: '0.01', perPeriod: '0.05' }, { asset: USD, perTx: '100', perPeriod: '250', periodHours: 24 }], fundEth: '0.1', salt: 'test' })) as { wallet: string; transactions: { to: string; data: Hex; value: string }[]; caps: string[] };
     expect(r.wallet).toBe(WALLET);
     expect(r.transactions.map((x) => x.to)).toEqual([FACTORY, WALLET]);
     expect(r.transactions[1]!.value).toBe((10n ** 17n).toString());
@@ -326,7 +332,7 @@ describe('owner transactions', () => {
     expect(await t.agentWalletBuild({ action: 'pause', owner: ATTACKER, wallet: WALLET })).toMatchObject({ ok: false, refused: 'not the owner' });
     const ok = (await t.agentWalletBuild({ action: 'pause', owner: OWNER, wallet: WALLET })) as { transactions: { data: Hex }[] };
     expect(decodeFunctionData({ abi: AGENT_WALLET_ABI, data: ok.transactions[0]!.data }).functionName).toBe('setPaused');
-    await expect(t.agentWalletBuild({ action: 'pause', owner: OWNER, wallet: WALLET, chainId: 1 })).rejects.toThrow(/not chain 1/);
+    await expect(t.agentWalletBuild({ action: 'pause', owner: OWNER, wallet: WALLET, chainId: 137 })).rejects.toThrow(/not chain 137/);
     const none = createAgentTools({ clientFor: () => chain.client, env: {} });
     // Robinhood Chain and Base: the factory deployed 2026-12-21 (deployments/<chainId>/agentwallet.json); an override wins.
     expect(agentWalletFactoryFor(4663, {})).toBe('0xB388A3E05E052eaa1341B77E15a5cE6c83981515');
@@ -337,9 +343,11 @@ describe('owner transactions', () => {
 });
 
 describe('local policy mirror', () => {
-  const s = { wallet: WALLET, rules: defaultRules(4663).rules, spenders: defaultRules(4663).spenders, recipients: [OWNER], caps: [{ asset: USD }] } as never;
+  const s = { wallet: WALLET, rules: defaultRules(4663).rules, spenders: defaultRules(4663).spenders, recipients: [OWNER], caps: [{ asset: USD }, { asset: OUT }] } as never;
   it('pins the swap recipient (field 8 of the quote) to the wallet', () => {
     expect(checkCall(s, { target: ROUTER, value: 1n, data: quoteCall(WALLET, 1n) }, 0).problem).toBeUndefined();
+    const noOutCap = { wallet: WALLET, rules: defaultRules(4663).rules, spenders: defaultRules(4663).spenders, recipients: [OWNER], caps: [{ asset: USD }] } as never;
+    expect(checkCall(noOutCap, { target: ROUTER, value: 1n, data: quoteCall(WALLET, 1n) }, 0).problem).toMatch(/no limit in this wallet/);
     expect(checkCall(s, { target: ROUTER, value: 1n, data: quoteCall(OWNER, 1n) }, 0).problem).toMatch(/must come back/);
   });
   it('refuses self calls, unknown selectors, uncapped tokens and strangers', () => {

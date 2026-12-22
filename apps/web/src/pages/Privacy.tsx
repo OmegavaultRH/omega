@@ -7,7 +7,7 @@ import { useView } from '../app/hooks.ts';
 import { ShieldedSections, usePrivacyNet } from './PrivacyShielded.tsx';
 import { StealthSection } from './PrivacyStealth.tsx';
 import { NetworkSwitch, multichainOffered, useNetworkView } from '../components/Networks.tsx';
-import { basePrivacyOffered, webCell } from '../flows/multichain.ts';
+import { VIEW_NETWORK, basePrivacyOffered, isRemoteView, remotePrivacyOffered, webCell, type NetworkView, type RemoteView } from '../flows/multichain.ts';
 
 const CELL: Record<Visibility, string> = {
   public: 'Everyone sees',
@@ -21,11 +21,16 @@ export default function Privacy() {
   const [reveal, setReveal] = useState(false);
   const v = useView();
   const saved = useNetworkView();
-  // Base privacy pools have their own relayer; they are offered where this build has it (flows/multichain.ts).
+  // Base privacy pools have their own relayer; they are offered where this build has it (flows/multichain.ts). So do
+  // the next networks' pools (Arbitrum One, OP Mainnet, Ethereum), once deployed and with their own relayer.
   const baseOn = basePrivacyOffered();
-  const [pick, setPick] = useState<'robinhood' | 'base'>(() => (saved === 'base' && baseOn ? 'base' : 'robinhood'));
+  const nextOn = (Object.keys(VIEW_NETWORK) as RemoteView[]).filter((x) => x !== 'base' && remotePrivacyOffered(VIEW_NETWORK[x].chainId));
+  const views: NetworkView[] = ['robinhood', 'base', ...nextOn];
+  const [pick, setPick] = useState<NetworkView>(() => (saved === 'base' && baseOn ? 'base' : nextOn.includes(saved as RemoteView) ? saved : 'robinhood'));
   const onBase = pick === 'base';
-  const net = usePrivacyNet(onBase && baseOn ? BASE.chainId : v.chainId);
+  const nextNet = isRemoteView(pick) && pick !== 'base' && nextOn.includes(pick) ? VIEW_NETWORK[pick] : null;
+  const net = usePrivacyNet(onBase && baseOn ? BASE.chainId : nextNet ? nextNet.chainId : v.chainId);
+  const elsewhere = [...(baseOn ? ['Base'] : []), ...nextOn.map((x) => VIEW_NETWORK[x].name)];
   return (
     <div className="w-page">
       <PageHeader
@@ -36,9 +41,9 @@ export default function Privacy() {
             <FeatureStatus ids={['privacy-pools', 'quantum-privacy-pools', 'shielded-swaps', 'private-sends', 'stealth-addresses']} what={PRIVACY_ADDON_LIVE ? { Live: 'stealth addresses and privacy pools' } : { Live: 'stealth addresses', 'Coming soon': 'privacy pools' }} />
           </>
         }
-        lede={PRIVACY_ADDON_LIVE ? `Private addresses and privacy pools work today on Robinhood Chain${baseOn ? ', and privacy pools on Base' : ''}.` : 'Private addresses work today. Privacy pools are coming soon.'}
+        lede={PRIVACY_ADDON_LIVE ? `Private addresses and privacy pools work today on Robinhood Chain${elsewhere.length ? `, and privacy pools on ${elsewhere.join(', ')}` : ''}.` : 'Private addresses work today. Privacy pools are coming soon.'}
       />
-      {multichainOffered() ? <NetworkSwitch views={['robinhood', 'base']} value={pick} onChange={(x) => setPick(x === 'base' ? 'base' : 'robinhood')} label="Network for privacy" /> : null}
+      {multichainOffered() ? <NetworkSwitch views={views} value={pick} onChange={(x) => setPick(views.includes(x) ? x : 'robinhood')} label="Network for privacy" /> : null}
       {onBase && !baseOn ? (
         <div className="w-stack" data-testid="privacy-base-closed">
           <Note k="Not on Base yet" tone="warn">
@@ -48,6 +53,11 @@ export default function Privacy() {
       ) : onBase && net ? (
         <div data-testid="privacy-base">
           <Note k="Base">Privacy pools on Base hold ETH and USDC. They are separate from the Robinhood Chain pools: notes, receive codes and the relayer are per network. Private addresses stay on Robinhood Chain.</Note>
+          <ShieldedSections net={net} />
+        </div>
+      ) : nextNet && net ? (
+        <div data-testid={`privacy-${pick}`}>
+          <Note k={nextNet.name}>Privacy pools on {nextNet.name} hold ETH and USDC. They are separate from the Robinhood Chain pools: notes, receive codes and the relayer are per network. Private addresses stay on Robinhood Chain.</Note>
           <ShieldedSections net={net} />
         </div>
       ) : net ? (

@@ -95,7 +95,7 @@ describe('planAgentWallet', () => {
     bad({ agent: '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9C'.replace('A', 'a') }, /checksum/);
     bad({ periodHours: 0.5 }, /from 1 to 8760/);
     bad({ agentValidDays: 0 }, /more than 0/);
-    bad({ chainId: 1 }, /Robinhood Chain \(4663\) and Base \(8453\)/);
+    bad({ chainId: 137 }, /Robinhood Chain \(4663\), Base \(8453\), Arbitrum One \(42161\)/);
     expect(() => plan()).not.toThrow(AgentWalletError);
   });
 });
@@ -200,9 +200,9 @@ describe('findAgentWallets', () => {
     };
     const r = await findAgentWallets(client as never, { chainId: 4663, owner: OWNER, factory: agentWalletFactory(4663)!, rangeSize: 10n });
     expect(calls.map((c) => [c[0], c[1]])).toEqual([
-      [143_437_199n, 143_437_204n],
-      [143_437_189n, 143_437_198n],
-      [143_437_179n, 143_437_188n],
+      [143_437_195n, 143_437_204n],
+      [143_437_185n, 143_437_194n],
+      [143_437_179n, 143_437_184n],
     ]);
     expect(calls[0]![2]).toEqual({ owner: OWNER });
     expect(r).toEqual([W2, W1]);

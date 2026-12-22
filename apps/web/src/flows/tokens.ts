@@ -47,6 +47,12 @@ export const TOKENS_10: readonly Asset[] = [
   AssetSchema.parse({ chainId: 10, address: '0x0b2c639c533813f4aa9d7837caf62653d097ff85', standard: 'erc20', symbol: 'USDC', name: 'USD Coin', decimals: 6, verification: 'verified', verificationSource: circle('OP Mainnet'), flags: { upgradeableProxy: true } }),
   AssetSchema.parse({ chainId: 10, address: '0x4200000000000000000000000000000000000006', standard: 'erc20', symbol: 'WETH', name: 'Wrapped Ether', decimals: 18, verification: 'verified', verificationSource: 'OP Stack WETH predeploy; symbol/decimals read on OP Mainnet 2026-12-21' }),
 ];
+/** Unichain (130): Circle's native USDC (its EIP-712 name is "USDC") and the OP Stack WETH predeploy, read 2026-12-22. */
+export const TOKENS_130: readonly Asset[] = [
+  AssetSchema.parse({ chainId: 130, address: 'native', standard: 'native', symbol: 'ETH', name: 'Ether', decimals: 18, verification: 'verified', verificationSource: 'Unichain native asset (docs.unichain.org)' }),
+  AssetSchema.parse({ chainId: 130, address: '0x078d782b760474a361dda0af3839290b0ef57ad6', standard: 'erc20', symbol: 'USDC', name: 'USD Coin', decimals: 6, verification: 'verified', verificationSource: circle('Unichain'), flags: { upgradeableProxy: true } }),
+  AssetSchema.parse({ chainId: 130, address: '0x4200000000000000000000000000000000000006', standard: 'erc20', symbol: 'WETH', name: 'Wrapped Ether', decimals: 18, verification: 'verified', verificationSource: 'OP Stack WETH predeploy; symbol/decimals read on Unichain 2026-12-22' }),
+];
 export const TOKENS_1: readonly Asset[] = [
   AssetSchema.parse({ chainId: 1, address: 'native', standard: 'native', symbol: 'ETH', name: 'Ether', decimals: 18, verification: 'verified', verificationSource: 'Ethereum native asset' }),
   AssetSchema.parse({ chainId: 1, address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', standard: 'erc20', symbol: 'USDC', name: 'USD Coin', decimals: 6, verification: 'verified', verificationSource: circle('Ethereum'), flags: { upgradeableProxy: true } }),
@@ -54,9 +60,9 @@ export const TOKENS_1: readonly Asset[] = [
 ];
 
 /** Every verified token Omega knows, across networks. Look up by chainId and address, never by symbol alone. */
-export const ALL_TOKENS: readonly Asset[] = [...TOKENS_4663, ...TOKENS_8453, ...TOKENS_42161, ...TOKENS_10, ...TOKENS_1];
+export const ALL_TOKENS: readonly Asset[] = [...TOKENS_4663, ...TOKENS_8453, ...TOKENS_42161, ...TOKENS_10, ...TOKENS_130, ...TOKENS_1];
 
-const BY_CHAIN: Readonly<Record<number, readonly Asset[]>> = { 4663: TOKENS_4663, 8453: TOKENS_8453, 42161: TOKENS_42161, 10: TOKENS_10, 1: TOKENS_1 };
+const BY_CHAIN: Readonly<Record<number, readonly Asset[]>> = { 4663: TOKENS_4663, 8453: TOKENS_8453, 42161: TOKENS_42161, 10: TOKENS_10, 130: TOKENS_130, 1: TOKENS_1 };
 
 /** The verified tokens on one network (none for a network Omega does not list). */
 export function tokensFor(chainId: number): readonly Asset[] {

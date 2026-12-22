@@ -2,10 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { Hex } from 'viem';
-import { HOODLOCK_DEPLOYMENTS, OMEGA_DEPLOYMENTS, DeploymentsFileSchema, ZERO_ADDRESS, type DeploymentsFile } from '@omega/chain';
+import { AGENT_FACTORY_DEPLOY_BLOCK, HOODLOCK_DEPLOYMENTS, OMEGA_DEPLOYMENTS, DeploymentsFileSchema, ZERO_ADDRESS, type DeploymentsFile } from '@omega/chain';
 import { ECONOMICS_CONTRACTS } from './decode.ts';
 import type { SourceConfig } from './indexer.ts';
 import type { EconomicsContractName } from './abi/economics.ts';
+import type { AgentContractName } from './abi/agents.ts';
 import type { Db } from './db.ts';
 import { queryEvents } from './store.ts';
 
@@ -48,6 +49,12 @@ export const IndexerEnv = z.object({
   INDEXER_OMEGA_DEPLOYMENTS: z.string().default('auto'),
   /** Index every vault created by the deployed OmegaVaultFactory (one getLogs address per vault). */
   INDEXER_INDEX_VAULTS: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
+  /**
+   * Index the agent wallet factories of the deployments file (v1 `agentWalletFactory`, v2 `agentWalletFactoryV2`) and
+   * every v2 wallet they created, from its creation block: requests (Proposed, ProposalApproved / Rejected /
+   * Cancelled) and notes (NoteSet, NoteUsed). Serves /v1/agent-wallets/* for clients whose RPC refuses log searches.
+   */
+  INDEXER_INDEX_AGENT_WALLETS: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   INDEXER_POLL_MS: z.coerce.number().int().min(1000).default(15_000),
 });
 export type IndexerEnv = z.output<typeof IndexerEnv>;
@@ -107,6 +114,12 @@ export const DEPLOYMENT_KEY_CONTRACTS: Readonly<Record<string, EconomicsContract
   vaultFactoryV2: 'OmegaVaultFactory',
 };
 
+/** Deployment key → agent wallet factory contract (indexed with INDEXER_INDEX_AGENT_WALLETS, kind 'agents'). */
+export const AGENT_FACTORY_KEYS: Readonly<Record<string, Extract<AgentContractName, 'OmegaAgentWalletFactory' | 'OmegaAgentWalletFactoryV2'>>> = {
+  agentWalletFactory: 'OmegaAgentWalletFactory',
+  agentWalletFactoryV2: 'OmegaAgentWalletFactoryV2',
+};
+
 const isZero = (a: string) => a.toLowerCase() === ZERO_ADDRESS;
 
 /** First block of a deployment (lowest deployment transaction block), or 0 when the file has no transactions. */
@@ -124,6 +137,24 @@ export function omegaSources(f: DeploymentsFile): SourceConfig[] {
     if (!contract || isZero(address)) continue;
     const a = address.toLowerCase() as Hex;
     out.push({ id: `${f.chainId}:${contract}:${a}`, chainId: f.chainId, address: a, contract, kind: 'economics', startBlock: start });
+  }
+  return out;
+}
+
+/**
+ * Sources for the agent wallet factories in a deployments file. Each starts at its own deployment transaction (the
+ * factories are add-ons deployed long after the core). When the merged file does not list that transaction: the v1
+ * factory's known deployment block (@omega/chain AGENT_FACTORY_DEPLOY_BLOCK; the v2 factory came later, so it is a
+ * safe lower bound for both), else the file's first block.
+ */
+export function agentFactorySources(f: DeploymentsFile): SourceConfig[] {
+  const out: SourceConfig[] = [];
+  for (const [key, contract] of Object.entries(AGENT_FACTORY_KEYS)) {
+    const address = f.contracts[key];
+    if (!address || isZero(address)) continue;
+    const a = address.toLowerCase() as Hex;
+    const tx = f.transactions.find((t) => t.contractAddress?.toLowerCase() === a);
+    out.push({ id: `${f.chainId}:${contract}:${a}`, chainId: f.chainId, address: a, contract, kind: 'agents', startBlock: tx ? BigInt(tx.block) : (AGENT_FACTORY_DEPLOY_BLOCK[f.chainId] ?? deploymentStartBlock(f)) });
   }
   return out;
 }
@@ -168,14 +199,32 @@ export function vaultSources(db: Db, chainId: number, factories: readonly string
   return out;
 }
 
+/**
+ * One source per v2 agent wallet the indexed v2 factories created (WalletCreated), starting at its creation block, so
+ * its requests and notes are indexed. Discovered like vaults: a wallet created in run N is backfilled in run N+1. v1
+ * wallets have no requests or notes and are not indexed one by one.
+ */
+export function agentWalletSources(db: Db, chainId: number, factoriesV2: readonly string[]): SourceConfig[] {
+  const out: SourceConfig[] = [];
+  for (const f of factoriesV2) {
+    for (const e of queryEvents<{ wallet: string }>(db, { chainId, contract: 'OmegaAgentWalletFactoryV2', names: ['WalletCreated'], address: f.toLowerCase() })) {
+      const a = e.args.wallet.toLowerCase() as Hex;
+      out.push({ id: `${chainId}:OmegaAgentWalletV2:${a}`, chainId, address: a, contract: 'OmegaAgentWalletV2', kind: 'agents', startBlock: e.blockNumber });
+    }
+  }
+  return out;
+}
+
 const dedupe = (xs: SourceConfig[]) => [...new Map(xs.map((s) => [s.id, s])).values()];
 
-/** Static sources from env plus vaults discovered in `db` (when vault indexing is on). */
+/** Static sources from env plus vaults and v2 agent wallets discovered in `db` (when their indexing is on). */
 export function sourcesForRun(e: IndexerEnv, db: Db | null): SourceConfig[] {
   const base = sourcesFromEnv(e);
-  if (!db || !e.INDEXER_INDEX_VAULTS) return base;
-  const factories = base.filter((s) => s.contract === 'OmegaVaultFactory').map((s) => s.address);
-  return dedupe([...base, ...vaultSources(db, e.INDEXER_CHAIN_ID, factories)]);
+  if (!db) return base;
+  const out = [...base];
+  if (e.INDEXER_INDEX_VAULTS) out.push(...vaultSources(db, e.INDEXER_CHAIN_ID, base.filter((s) => s.contract === 'OmegaVaultFactory').map((s) => s.address)));
+  if (e.INDEXER_INDEX_AGENT_WALLETS) out.push(...agentWalletSources(db, e.INDEXER_CHAIN_ID, base.filter((s) => s.contract === 'OmegaAgentWalletFactoryV2').map((s) => s.address)));
+  return dedupe(out);
 }
 
 export function sourcesFromEnv(e: IndexerEnv): SourceConfig[] {
@@ -189,5 +238,6 @@ export function sourcesFromEnv(e: IndexerEnv): SourceConfig[] {
   }
   const dep = omegaDeploymentFor(e, e.INDEXER_CHAIN_ID);
   if (dep) out.push(...omegaSources(dep));
+  if (dep && e.INDEXER_INDEX_AGENT_WALLETS) out.push(...agentFactorySources(dep));
   return dedupe(out);
 }

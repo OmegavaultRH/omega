@@ -49,7 +49,9 @@ Updated 2026-12-21. Read this first to resume.
   network fee includes Base's data fee (GasPriceOracle `getL1Fee` of the exact unsigned transaction) and the worker
   refuses to sign above it; no Base transaction is signed with a gas limit above 2^24 (+20 % headroom is lowered to the
   cap, a larger estimate is refused). Websites and WalletConnect apps stay on Robinhood Chain (no `wallet_switchEthereumChain`
-  to Base, the extension's Base choice is not their chain); Base jobs are not handed to the website. Bridge, vaults,
+  to Base, the extension's Base choice is not their chain). Base jobs can be handed to the web app's `/handoff` page ("My other
+  wallet") where both builds offer Base: the page test-runs the job from the reviewed sender and sets a gas limit below
+  2^24 (`apps/web/e2e/handoff-base-fork.mjs`, `apps/extension/e2e/baseFork.mjs`). Bridge, vaults,
   privacy, HoodLock and permission checks show "not on Base" with a switch back. CSP adds `https://mainnet.base.org`
   and `https://base-mainnet.g.alchemy.com`; a keyed provider URL comes only from the build environment
   (`OMEGA_EXT_BASE_RPC_URL` or `VITE_OMEGA_BASE_RPC_URL`). The extension's Base cells follow its own release state

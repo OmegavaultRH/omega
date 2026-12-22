@@ -38,6 +38,9 @@ All six are ES modules with TypeScript declarations, need Node 20.19 or later (o
 repository they live in `packages/` under the workspace names `@omega/<name>`; the release step publishes them under
 `@omegavaultrh/<name>`.
 
+The packages for AI agents, [`@omegavaultrh/mcp`, `@omegavaultrh/agent-tools` and `@omegavaultrh/x402-seller`](agents.md),
+are built on these and released with them under the same version number.
+
 ## Install
 
 ```sh
@@ -147,7 +150,7 @@ minor versions. See [Versioning and releases](versioning-and-releases.md).
 
 ## Licensing
 
-The six SDK packages are published under the **MIT licence**, with a LICENSE file in each package, so you can use
+The SDK packages and the agent packages are published under the **MIT licence**, with a LICENSE file in each package, so you can use
 them in your own apps, open source or commercial. The rest of the OMEGA repository is All Rights Reserved, except
 where a file states its own licence: the Omega Solidity sources are published under the MIT licence, and third-party
 code keeps its original licence. See the Licence section of the repository README.

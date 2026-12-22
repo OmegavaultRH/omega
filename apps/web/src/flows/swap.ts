@@ -16,13 +16,14 @@ import {
   UNISWAP_V3_DEPLOYMENTS,
   UNIVERSAL_ADAPTER_DEPLOYMENTS,
   isSwapRouter,
+  remoteFeatureDeployed,
   ROUTER_ADDRESS_THIS,
   type FeeTier,
   type ReadClient,
   type TwapCheck,
   type UniswapQuoteResult,
 } from '@omega/chain';
-import { assetId, assetUsability, quoteSecondsRemaining, type Asset, type Material, type Quote } from '@omega/domain';
+import { NEXT_NETWORKS, assetId, assetUsability, quoteSecondsRemaining, type Asset, type Material, type Quote } from '@omega/domain';
 import { analyzeTransaction, decodeCalldata, flattenCalls, type AnalysisReport } from '@omega/security';
 import { toTokenInfo } from './tokens.ts';
 import type { Fresh } from '../data/queryCache.ts';
@@ -50,8 +51,11 @@ export function pairProblem(a: Asset, b: Asset, chainId = 4663): PairProblem | n
   return null;
 }
 
-/** Networks the swap page serves: Robinhood Chain, and Base (Omega swap contract only; see anyToken.ts). */
-export const SWAP_CHAINS: readonly number[] = [4663, 8453];
+/**
+ * Networks the swap page serves: Robinhood Chain, and Base (Omega swap contract only; see anyToken.ts). The next
+ * networks (Arbitrum One, OP Mainnet, Ethereum) join once Omega's swap contract is in their deployments files.
+ */
+export const SWAP_CHAINS: readonly number[] = [4663, 8453, ...NEXT_NETWORKS.map((n) => n.chainId).filter((id) => remoteFeatureDeployed(id, 'swap'))];
 
 export const PAIR_PROBLEM_TEXT: Record<PairProblem, string> = {
   same_token: 'Pick two different tokens. ETH and WETH count as the same thing here.',
@@ -267,9 +271,17 @@ export function knownContract(address: `0x${string}`) {
   const b = UNISWAP_V3_DEPLOYMENTS[8453];
   if (b) Object.assign(known, { [b.swapRouter02]: 'Uniswap SwapRouter02 (Base)', [b.quoterV2]: 'Uniswap QuoterV2 (Base)', [b.weth]: 'WETH (Base)', [b.positionManager]: 'Uniswap v3 NonfungiblePositionManager (Base)', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913': 'USDC (Base)' });
   // Omega's own swap contract per chain, once the deployments file names it (never a guessed address).
+  // The remote-chain core lands at the same addresses on every network deployed from the same deployer nonce (Base,
+  // Arbitrum One, OP Mainnet): such an address is named without a network.
+  const seen = new Map<string, number[]>();
   for (const chainId of SWAP_CHAINS) {
     const omega = UNIVERSAL_ADAPTER_DEPLOYMENTS[chainId];
-    if (omega) known[omega.toLowerCase()] = `${isSwapRouter(chainId, omega) ? 'Omega swap contract (OmegaSwapRouter)' : 'Omega swap contract (OmegaUniversalSwapAdapter)'}${chainId === 4663 ? '' : ' (Base)'}`;
+    if (omega) seen.set(omega.toLowerCase(), [...(seen.get(omega.toLowerCase()) ?? []), chainId]);
+  }
+  for (const [omega, chains] of seen) {
+    const chainId = chains[0]!;
+    const net = chains.length > 1 || chainId === 4663 ? '' : ` (${chainId === 8453 ? 'Base' : (NEXT_NETWORKS.find((n) => n.chainId === chainId)?.name ?? `chain ${chainId}`)})`;
+    known[omega] = `${isSwapRouter(chainId, omega) ? 'Omega swap contract (OmegaSwapRouter)' : 'Omega swap contract (OmegaUniversalSwapAdapter)'}${net}`;
   }
   const name = known[address.toLowerCase()];
   return name ? { verification: 'verified' as const, name, source: 'chain-support-matrix v1.0.0' } : undefined;

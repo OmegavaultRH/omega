@@ -2,8 +2,10 @@
 // Installs the packed SDK tarballs (dist-npm/tarballs, from `node scripts/sdk/stage.mjs --pack`) into a fresh npm
 // project outside the repository, then:
 //   1. runs the examples there with Node (ESM), importing the public @omegavaultrh/* names;
-//   2. type-checks a TypeScript file against the published declarations (NodeNext, strict, skipLibCheck off for the
-//      @omegavaultrh packages), including the agent-tools adapters (with @langchain/core, their optional peer).
+//   2. runs the x402 seller middleware offline: an unpaid request gets 402 with the payment requirements;
+//   3. type-checks a TypeScript file against the published declarations (NodeNext, strict, skipLibCheck off for the
+//      @omegavaultrh packages), including the agent-tools adapters (with @langchain/core, their optional peer) and the
+//      x402 seller middleware (with @types/node for its Node adapter).
 // Needs the npm registry for the third-party dependencies (viem, zod, @noble/*, @scure/*) and the Robinhood Chain RPC
 // for the examples. Pass --keep to keep the temporary project.
 import { execFileSync } from 'node:child_process';
@@ -25,6 +27,8 @@ try {
   run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', ...tarballs]);
   // The optional peer of @omegavaultrh/agent-tools/langchain, for the type check below.
   run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', '@langchain/core@^1.0.0']);
+  // paywallNode's declarations name node:http types, as every Node server in TypeScript has them.
+  run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error', '@types/node@^20']);
   run('npm', ['ls', ...SDK_PACKAGES.map(publicName)]);
 
   // 1. ESM in Node: the examples, unchanged.
@@ -34,7 +38,25 @@ try {
     run('node', [f]);
   }
 
-  // 2. TypeScript against the published declarations.
+  // 2. The x402 seller middleware, offline: no payment header, so 402 without calling the facilitator.
+  writeFileSync(
+    join(dir, 'x402-seller.mjs'),
+    `import { acceptOmegaStablecoins, b64decodeJson, paywallFetch } from '@omegavaultrh/x402-seller';
+const handler = paywallFetch({ accepts: acceptOmegaStablecoins({ payTo: '0x000000000000000000000000000000000000dEaD', price: '0.01' }), description: 'consumer test' }, async () => Response.json({ paid: true }));
+const res = await handler(new Request('https://api.example.com/data'));
+if (res.status !== 402) throw new Error('expected 402, got ' + res.status);
+const required = b64decodeJson(res.headers.get('payment-required'));
+const networks = required.accepts.map((a) => a.network).sort();
+if (required.x402Version !== 2 || !networks.includes('eip155:8453') || !networks.includes('eip155:4663')) throw new Error('unexpected requirements: ' + JSON.stringify(required));
+const body = await res.json();
+if (body.x402Version !== 1 || body.accepts.length !== required.accepts.length) throw new Error('unexpected version 1 body: ' + JSON.stringify(body));
+console.log('x402-seller: 402 with', required.accepts.length, 'payment options on', [...new Set(networks)].join(', '));
+`,
+  );
+  process.stdout.write('\n--- node x402-seller.mjs\n');
+  run('node', ['x402-seller.mjs']);
+
+  // 3. TypeScript against the published declarations.
   writeFileSync(
     join(dir, 'check.ts'),
     `import { createOmegaSdk, type OmegaSdk, type UnsignedTx } from '@omegavaultrh/sdk';
@@ -50,6 +72,7 @@ import { createOmegaAgentTools, OmegaAgentToolError, type OmegaAgentTool } from 
 import { createOmegaAiSdkTools, type OmegaAiSdkTool } from '@omegavaultrh/agent-tools/ai-sdk';
 import { createOmegaLangChainTools } from '@omegavaultrh/agent-tools/langchain';
 import { UNSIGNED_TOOL_NAMES, createOmegaMcpServer } from '@omegavaultrh/mcp';
+import { acceptOmegaStablecoins, paywallFetch, paywallNode, usdcOnBase, type PaymentInfo, type PaymentRequirements } from '@omegavaultrh/x402-seller';
 
 const sdk: OmegaSdk = createOmegaSdk({ chainId: 4663 });
 const fee: bigint = parseUnits('1.5', 6);
@@ -69,13 +92,16 @@ const lcNames: string[] = createOmegaLangChainTools().map((t) => t.name);
 const unsigned: readonly string[] = UNSIGNED_TOOL_NAMES;
 const hosted = createOmegaMcpServer({ hosted: true });
 const toolError: OmegaAgentToolError | undefined = undefined;
-export { split, hoodlockShare, official, plan, route, tx, amount, formatFeeBps, hdAddress, isValidMnemonic, privacy, agentTools, aiTools, lcNames, unsigned, hosted, toolError };
+const accepts: PaymentRequirements[] = [...acceptOmegaStablecoins({ payTo: '0x000000000000000000000000000000000000dEaD', price: '0.01' }), usdcOnBase({ payTo: '0x000000000000000000000000000000000000dEaD', amount: 10_000n })];
+const fetchPaywall: (req: Request) => Promise<Response> = paywallFetch({ accepts }, async (_req: Request, payment: PaymentInfo) => Response.json({ payer: payment.payer }));
+const nodePaywall = paywallNode({ accepts, publicOrigin: 'https://api.example.com' }, async () => ({ status: 200, body: { ok: true } }));
+export { accepts, fetchPaywall, nodePaywall, split, hoodlockShare, official, plan, route, tx, amount, formatFeeBps, hdAddress, isValidMnemonic, privacy, agentTools, aiTools, lcNames, unsigned, hosted, toolError };
 `,
   );
   // ESNext.Disposable: @langchain/core's own declarations use Symbol.asyncDispose.
   writeFileSync(
     join(dir, 'tsconfig.json'),
-    JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', strict: true, noEmit: true, skipLibCheck: false, types: [], lib: ['ES2022', 'DOM', 'ESNext.Disposable'] }, files: ['check.ts'] }, null, 2),
+    JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext', strict: true, noEmit: true, skipLibCheck: false, types: ['node'], lib: ['ES2022', 'DOM', 'ESNext.Disposable'] }, files: ['check.ts'] }, null, 2),
   );
   process.stdout.write('\n--- tsc --noEmit (NodeNext, strict)\n');
   run(join(ROOT, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.json']);

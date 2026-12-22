@@ -40,7 +40,7 @@ import { buildVaultAction, describeVaultAction, encodeVaultAuthPayload, vaultAut
 import { createRevenueApiClient, type RevenueApiOptions } from './revenueApi.ts';
 import { createStealthApi } from './stealth.ts';
 
-export const SDK_VERSION = '0.2.0' as const;
+export const SDK_VERSION = '0.3.0' as const;
 
 /**
  * Omega contract addresses on a chain, from the published deployments file (contracts/deployments/<chainId>/omega.json).

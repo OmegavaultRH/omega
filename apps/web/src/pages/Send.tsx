@@ -6,11 +6,11 @@ import { assetId, formatUnits, type Asset } from '@omega/domain';
 import { PageHeader, Note, ExtLink } from '../app/ui.tsx';
 import { useView, useJobs } from '../app/hooks.ts';
 import { useWalletHoldings } from '../data/hooks.ts';
-import { readClient } from '../data/clients.ts';
+import { otherChainClient, readClient } from '../data/clients.ts';
 import { useDebounced } from '../lib/useDebounced.ts';
 import { tokensFor, tokenById } from '../flows/tokens.ts';
 import { BASE, capabilityCell, cellUsable } from '@omega/domain';
-import { BUILD } from '../flows/multichain.ts';
+import { BUILD, VIEW_NETWORK, isRemoteView, nextViewsFor, viewOfChain, webCellUsable, type NetworkView } from '../flows/multichain.ts';
 import { checkRecipient, checkRecipientSync, planSend, sendFee, type RecipientCheck, type SendPlan } from '../flows/send.ts';
 import { openReview } from '../flows/execute.ts';
 import { jobs } from '../jobs/jobStore.ts';
@@ -22,16 +22,21 @@ import { NetworkSwitch, NotOnNetwork, multichainOffered, useNetworkView } from '
 
 const fmt = (raw: bigint, d: number) => formatUnits(raw, d, { fixedDecimals: Math.min(d, 8) });
 
-/** Send: Robinhood Chain or, where this build offers it, Base. The same form, checks and wallet step on both. */
+/**
+ * Send: Robinhood Chain or, where this build offers it, Base, and the next networks (Arbitrum One, OP Mainnet,
+ * Ethereum) where their send cell is usable in this build. The same form, checks and wallet step on every network.
+ */
 export default function Send() {
   const v = useView();
   const saved = useNetworkView();
-  const [pick, setPick] = useState<'robinhood' | 'base'>(saved === 'base' ? 'base' : 'robinhood');
+  const views: NetworkView[] = ['robinhood', 'base', ...nextViewsFor('send')];
+  const [pick, setPick] = useState<NetworkView>(views.includes(saved) ? saved : 'robinhood');
   if (!multichainOffered()) return <ChainSend chainId={4663} />;
+  const net = isRemoteView(pick) ? VIEW_NETWORK[pick] : null;
   return (
     <>
       <div className="w-page">
-        <NetworkSwitch views={['robinhood', 'base']} value={pick} onChange={(x) => setPick(x === 'base' ? 'base' : 'robinhood')} label="Network to send on" />
+        <NetworkSwitch views={views} value={pick} onChange={(x) => setPick(views.includes(x) ? x : 'robinhood')} label="Network to send on" />
       </div>
       {pick === 'base' && baseSendUsable() ? (
         <ChainSend chainId={BASE.chainId} key="base" />
@@ -40,6 +45,8 @@ export default function Send() {
           <PageHeader kicker="Move · Base" title="Send" />
           <NotOnNetwork network={BASE} op="send" />
         </div>
+      ) : net && webCellUsable(net.chainId, 'send') ? (
+        <ChainSend chainId={net.chainId} key={pick} />
       ) : (
         <ChainSend chainId={4663} key="robinhood" />
       )}
@@ -53,6 +60,7 @@ const baseSendUsable = () => cellUsable(capabilityCell('web', BASE, 'send'), BUI
 /** Send on one network: one simple form (token, address, amount) → checks → your wallet → confirmed. No review screen (owner 2026-12-17). */
 function ChainSend({ chainId: CHAIN }: { chainId: number }) {
   const v = useView();
+  const remoteName = CHAIN === BASE.chainId ? BASE.name : viewOfChain(CHAIN) ? VIEW_NETWORK[viewOfChain(CHAIN)!].name : null;
   const all = useJobs();
   const me = v.accountSource === 'wallet' ? v.account : null;
   const [tokId, setTokId] = useState(`${CHAIN}:native`);
@@ -82,7 +90,7 @@ function ChainSend({ chainId: CHAIN }: { chainId: number }) {
   useEffect(() => {
     let off = false;
     if (checkRecipientSync(debTo, me, token).level === 'ok' || checkRecipientSync(debTo, me, token).level === 'warn') {
-      void checkRecipient(readClient(CHAIN), debTo, me, token).then((c) => !off && setCheck(c));
+      void checkRecipient(readClient(CHAIN), debTo, me, token, otherChainClient).then((c) => !off && setCheck(c));
     }
     return () => {
       off = true;
@@ -166,7 +174,7 @@ function ChainSend({ chainId: CHAIN }: { chainId: number }) {
 
   return (
     <div className="w-page sw-page">
-      <PageHeader kicker={CHAIN === BASE.chainId ? 'Move · Base' : 'Move'} title="Send" lede={CHAIN === BASE.chainId ? 'Send ETH or a token on Base (chain 8453). Sends are public on chain.' : 'Send ETH or a token to any address. Sends are public on chain.'} />
+      <PageHeader kicker={remoteName ? `Move · ${remoteName}` : 'Move'} title="Send" lede={remoteName ? `Send ETH or a token on ${remoteName} (chain ${CHAIN}). Sends are public on chain.` : 'Send ETH or a token to any address. Sends are public on chain.'} />
       <div className={`sw-grid${plan ? ' is-reviewing' : ''}`}>
         <section className="sw-card" aria-label="What you send">
           <div className="sw-side">

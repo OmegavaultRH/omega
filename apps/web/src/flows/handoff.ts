@@ -4,14 +4,25 @@
  * fetched from the extension over externally_connectable and re-validated here before a full review. The page
  * never signs on its own, refuses a second signature for the same job on this device, and reports the wallet's
  * hash back with `handoff.report`.
+ *
+ * Chains: Robinhood Chain (mainnet, testnet, local devnet), its parent chain for verified canonical-bridge entry points,
+ * and Base (8453) where this build offers Base (baseHandoffOffered: the same capability cells as a Base send). A Base
+ * transaction is test-run from the reviewed sender before the wallet opens and carries an explicit gas limit from that
+ * estimate, below Base's 2^24 per-transaction cap (prepareHandoffGas); a revert is shown in plain words and nothing can
+ * be signed. The payload commitment stays over (chainId, to, value, keccak(data)): the gas limit is not part of what
+ * the extension reviewed, and the write gate checks it separately.
  */
 import { z } from 'zod';
-import { encodeAbiParameters, keccak256, type Hex } from 'viem';
-import { ACROSS_SPOKE_POOLS, canonicalBridgeForParent, decodeFeeWrapperCall, decodeHoodLockCall, isOmegaFeeWrapper, getChain, HOODLOCK_DEPLOYMENTS, isCanonicalBridgeTarget, isRelayDepository } from '@omega/chain';
+import { decodeErrorResult, encodeAbiParameters, keccak256, parseAbi, type Hex, type PublicClient } from 'viem';
+import { ACROSS_SPOKE_POOLS, canonicalBridgeForParent, explainAgentRevert, TX_GAS_CAP, decodeFeeWrapperCall, decodeHoodLockCall, isOmegaFeeWrapper, getChain, getReadableChain, HOODLOCK_DEPLOYMENTS, isCanonicalBridgeTarget, isRelayDepository } from '@omega/chain';
 import type { JobKind } from '@omega/domain';
 import type { AnalysisReport } from '@omega/security';
 import type { BuiltTx } from './swap.ts';
 import { load, save, type KV, kv } from '../lib/persist.ts';
+import { baseHandoffOffered, remoteHandoffOffered } from './multichain.ts';
+import { NEXT_NETWORKS } from '@omega/domain';
+
+const BASE_CHAIN_ID = 8453;
 
 export interface HandoffParams {
   jobId: string;
@@ -92,7 +103,7 @@ export interface Validated {
 export const PROBLEM_TEXT: Record<HandoffProblem, string> = {
   job_mismatch: 'The extension answered for a different job.',
   expired: 'This handoff expired. Review it again in the extension.',
-  unsupported_chain: 'The transaction is for a chain this app does not support.',
+  unsupported_chain: 'The transaction is for a chain this app does not support here.',
   not_reviewed: 'The extension has no record that you reviewed this transaction.',
   value_too_large: 'The value is not a valid amount.',
 };
@@ -102,7 +113,8 @@ export function payloadCommitment(tx: BuiltTx): Hex {
 }
 
 /** Re-derive the transaction from the extension's answer and list every reason it must not be signed. */
-export function validateHandoff(raw: unknown, params: HandoffParams, now: number): { ok: true; v: Validated } | { ok: false; error: string } {
+export function validateHandoff(raw: unknown, params: HandoffParams, now: number, opts: { base?: boolean; next?: (chainId: number) => boolean } = {}): { ok: true; v: Validated } | { ok: false; error: string } {
+  const base = opts.base ?? baseHandoffOffered();
   const p = HandoffDataSchema.safeParse(raw);
   if (!p.success) return { ok: false, error: 'The extension returned a malformed transaction. Nothing can be signed.' };
   const d = p.data;
@@ -112,7 +124,11 @@ export function validateHandoff(raw: unknown, params: HandoffParams, now: number
   // Parent-chain (Ethereum / Sepolia) payloads are accepted only for a verified canonical-bridge entry point.
   // The Omega official-bridge contract on Ethereum counts as a canonical-bridge entry point (it calls the Inbox / router).
   const parentOk = !!canonicalBridgeForParent(d.tx.chainId) && (isCanonicalBridgeTarget(d.tx.chainId, d.tx.to) || isOmegaFeeWrapper(d.tx.chainId, d.tx.to));
-  if (!parentOk && (![4663, 46630, 31337].includes(d.tx.chainId) || !safeChain(d.tx.chainId))) problems.push('unsupported_chain');
+  // Base only where this build offers it; the next networks (Arbitrum One, OP Mainnet, Ethereum outside the bridge, …)
+  // only once their core is deployed and this build offers them (remoteHandoffOffered); every other chain is refused.
+  const next = NEXT_NETWORKS.map((n) => n.chainId).filter((id) => (opts.next ?? remoteHandoffOffered)(id));
+  const chains = [4663, 46630, 31337, ...(base ? [BASE_CHAIN_ID] : []), ...next];
+  if (!parentOk && (!chains.includes(d.tx.chainId) || !safeChain(d.tx.chainId))) problems.push('unsupported_chain');
   if (!/^0x[0-9a-fA-F]{64}$/.test(d.reviewedDigest)) problems.push('not_reviewed');
   const value = BigInt(d.tx.value);
   if (value >= 2n ** 256n) problems.push('value_too_large');
@@ -120,9 +136,68 @@ export function validateHandoff(raw: unknown, params: HandoffParams, now: number
   return { ok: true, v: { data: d, tx, from: d.from.toLowerCase() as `0x${string}`, commitment: payloadCommitment(tx), problems } };
 }
 
+/** Highest gas limit a Base handoff transaction gets: below Base's 2^24 per-transaction cap, with headroom. */
+export const HANDOFF_GAS_LIMIT_CAP = 16_000_000n;
+
+/** The gas limit for an estimate: +30 % and 30,000, at most HANDOFF_GAS_LIMIT_CAP. An estimate at or above the cap is refused. */
+export function handoffGasLimit(estimate: bigint): bigint | null {
+  if (estimate <= 0n || estimate >= HANDOFF_GAS_LIMIT_CAP) return null;
+  const g = (estimate * 13n) / 10n + 30_000n;
+  return g < HANDOFF_GAS_LIMIT_CAP ? g : HANDOFF_GAS_LIMIT_CAP;
+}
+
+/** Chains whose handoff transactions carry an explicit gas limit from the page's own estimate (Base: the 2^24 cap). */
+export const needsHandoffGas = (chainId: number): boolean => chainId === BASE_CHAIN_ID || (NEXT_NETWORKS.some((n) => n.chainId === chainId) && remoteHandoffOffered(chainId));
+
+/** Reads the revert data from a viem error, if any. */
+function revertData(e: unknown): Hex | undefined {
+  let cur: unknown = e;
+  for (let i = 0; i < 8 && cur; i++) {
+    const d = (cur as { data?: unknown }).data;
+    if (typeof d === 'string' && d.startsWith('0x')) return d as Hex;
+    if (d && typeof d === 'object' && typeof (d as { data?: unknown }).data === 'string') return (d as { data: Hex }).data;
+    const raw = (cur as { raw?: unknown }).raw;
+    if (typeof raw === 'string' && raw.startsWith('0x')) return raw as Hex;
+    cur = (cur as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
+/** A revert in plain words: a require message as written, an agent wallet error explained, else the error selector. */
+function revertReason(data: Hex): string {
+  if (data.startsWith('0x08c379a0')) {
+    try {
+      return String(decodeErrorResult({ abi: parseAbi(['error Error(string)']), data }).args[0]);
+    } catch {
+      /* fall through */
+    }
+  }
+  return explainAgentRevert(data);
+}
+
+export type HandoffGas = { ok: true; gas: bigint; estimate: bigint } | { ok: false; message: string };
+
+/**
+ * Test-run the handed-off transaction from the reviewed sender (eth_estimateGas with `from`) and derive its gas limit.
+ * A revert comes back in plain words (agent wallet errors, Error(string), else the error selector); nothing is signed.
+ */
+export async function prepareHandoffGas(client: Pick<PublicClient, 'estimateGas'>, from: `0x${string}`, tx: BuiltTx): Promise<HandoffGas> {
+  let estimate: bigint;
+  try {
+    estimate = await client.estimateGas({ account: from, to: tx.to, data: tx.data, value: tx.value });
+  } catch (e) {
+    const data = revertData(e);
+    const why = data ? revertReason(data) : ((e as { shortMessage?: string }).shortMessage ?? (e as Error).message?.split('\n')[0] ?? 'unknown error');
+    return { ok: false, message: `This transaction would fail: ${why}. Nothing can be signed. Review it again in the extension.` };
+  }
+  const gas = handoffGasLimit(estimate);
+  if (gas === null || gas >= TX_GAS_CAP) return { ok: false, message: `This transaction needs ${estimate} gas, above what one ${tx.chainId === BASE_CHAIN_ID ? 'Base' : (NEXT_NETWORKS.find((n) => n.chainId === tx.chainId)?.name ?? 'Base')} transaction may use (${TX_GAS_CAP}). Nothing can be signed.` };
+  return { ok: true, gas, estimate };
+}
+
 function safeChain(id: number): boolean {
   try {
-    return !!getChain(id);
+    return id === BASE_CHAIN_ID || NEXT_NETWORKS.some((n) => n.chainId === id) ? getReadableChain(id)?.id === id : !!getChain(id);
   } catch {
     return false;
   }

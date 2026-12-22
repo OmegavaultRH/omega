@@ -58,7 +58,8 @@ export const DEPLOYMENTS_4663: DeploymentsFile | null = {
     "buybackAdapter": "0xD8D1f3640F6eE1F0A6D5a4512f09a74dF00Eb40A",
     "vaultFactoryV2": "0x5ba37E1e0f05ccb07811c94ee0A69e72845aC152",
     "vaultFactoryVerifier": "0x51Fa24fa41d02C2d8E275a6C419953317CCF7a1E",
-    "agentWalletFactory": "0xB388A3E05E052eaa1341B77E15a5cE6c83981515"
+    "agentWalletFactory": "0xB388A3E05E052eaa1341B77E15a5cE6c83981515",
+    "agentWalletFactoryV2": "0x396d40bFE294d2be2002d31DC8C7bC285E4480E6"
   },
   "transactions": [
     {

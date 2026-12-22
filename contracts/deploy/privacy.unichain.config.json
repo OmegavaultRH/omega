@@ -1,0 +1,86 @@
+{
+  "_comment": "OMEGA privacy ADD-ON for Unichain (130): privacy pools (classical and QuantumAuth) and shielded actions next to the Unichain core (deploy/unichain.config.json -> deployments/130/omega.json), the same contracts and code as on Robinhood Chain and Base. Pools read the POOL_DEPOSIT fee from the Unichain OmegaFeeConfig and pay into the Unichain privacy OmegaFeeSink -> Unichain FeeCollector -> OmegaAcrossFeeForwarder -> Robinhood Chain payments OmegaFeeSink. Shielded actions use SWAP_SHIELDED / RELAY_MARGIN from the same table; the shielded swap goes through the Unichain OmegaSwapFeeAdapter and Uniswap v3 SwapRouter02 on Unichain. No ShieldedBridgeAdapter (Unichain has no ArbSys 0x64 / L2GatewayRouter). deployer: the core deployer (holds no role after either script). Plan: node script/deploy/plan.mjs --privacy --config deploy/privacy.unichain.config.json --deployer <addr> --core-deployment deployments/130/omega.json --rpc https://mainnet.unichain.org. docs/multichain/next-chains.md.",
+  "chainId": 130,
+  "deployer": "0x9E698A48C9A6009559E235271683990D40F4aB75",
+  "coreDeployment": "deployments/130/omega.json",
+  "output": "deployments/130-privacy.json",
+  "requireContractRoles": false,
+  "roles": {
+    "_comment": "Founder decision 2026-12-21 (as on Base): every role is the founder wallet. privacyAdmin: registry asset policy for NEW pools (accepts the admin role with acceptAdmin after the deploy). privacyGuardian: advisory pool records. Neither can move pool funds, change a pool, or block ragequit.",
+    "privacyAdmin": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "privacyGuardian": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c",
+    "feeOwner": "0xE5f3eDA348f1B7e75242C7232083307cA81Ac12c"
+  },
+  "external": {
+    "_comment": "Unichain WETH and Uniswap v3 SwapRouter02 on Unichain (the router proposed on the Unichain OmegaSwapFeeAdapter by the core deploy).",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "swapRouter02": "0x73855d06DE49d0fe4A9c42636Ba96c62da12FF9C"
+  },
+  "economics": {
+    "_comment": "Tokens whose balances the checks read (WETH, USDC): every new contract must start empty.",
+    "erc20FeeAssets": [
+      "0x4200000000000000000000000000000000000006",
+      "0x078D782b760474a361dDA0AF3839290b0EF57AD6"
+    ]
+  },
+  "privacy": {
+    "feeProductName": "omega.product.privacy.fees.v1",
+    "aspPostman": "0x8768ca6621C2b196017722E570F5E6FD1B6249Cc",
+    "_aspPostman": "The founder's PRIVACY OPERATOR account, the same one as on Robinhood Chain and Base (its key goes only into the relayer service; the Unichain relayer instance needs Unichain ETH for gas). IMMUTABLE per pool: it publishes the association-set root that private withdrawals prove against. It can delay private withdrawals, never move funds; ragequit always works.",
+    "assetPolicy": {
+      "_comment": "address(0) = native ETH. Minimum-deposit bounds a pool may use: ETH 0.001..100, USDC (Circle's native USDC on Unichain, 6 decimals) 1..1,000,000. maxVettingFeeBps is always 0: the fee comes from OmegaFeeConfig. Both assets are listed in the Unichain AssetRegistry by the core deploy.",
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0x078D782b760474a361dDA0AF3839290b0EF57AD6"
+      ],
+      "floors": [
+        "1000000000000000",
+        "1000000"
+      ],
+      "ceilings": [
+        "100000000000000000000",
+        "1000000000000"
+      ]
+    },
+    "pools": {
+      "_comment": "One pool per entry (parallel arrays). kind classical = OmegaPrivacyPool; quantum = QuantumAuthPrivacyPool (every withdrawal and ragequit also needs an ML-DSA-65 signature from the note's one-time key, verified by the Unichain core MLDSA65Verifier). keys become the deployments-file keys: privacyPoolEth, privacyPoolUsdc, quantumPoolEth, quantumPoolUsdc.",
+      "keys": [
+        "privacyPoolEth",
+        "privacyPoolUsdc",
+        "quantumPoolEth",
+        "quantumPoolUsdc"
+      ],
+      "kinds": [
+        "classical",
+        "classical",
+        "quantum",
+        "quantum"
+      ],
+      "assets": [
+        "0x0000000000000000000000000000000000000000",
+        "0x078D782b760474a361dDA0AF3839290b0EF57AD6",
+        "0x0000000000000000000000000000000000000000",
+        "0x078D782b760474a361dDA0AF3839290b0EF57AD6"
+      ],
+      "minDeposits": [
+        "1000000000000000",
+        "1000000",
+        "1000000000000000",
+        "1000000"
+      ]
+    },
+    "shieldedActions": {
+      "_comment": "ERC-5564 announcer: the singleton 0x5564…5564, checked on Unichain 2026-12-22 (709 bytes, codehash 0x80ed491c…77c4, the same code as on Base) and probed again before the first transaction. bridgeAdapter=false: ShieldedBridgeAdapter needs Arbitrum's ArbSys 0x64 and L2GatewayRouter; Unichain has neither, so it is not deployed and the gateway / ArbSys probes do not run. Bridging out of Unichain stays a public action (Across).",
+      "deploy": true,
+      "bridgeAdapter": false,
+      "erc5564Announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "l2GatewayRouter": "0x0000000000000000000000000000000000000000",
+      "l1GatewayRouter": "0x0000000000000000000000000000000000000000",
+      "l1Weth": "0x0000000000000000000000000000000000000000",
+      "requireArbSys": false,
+      "batchSwap": true,
+      "batchEpochLength": 600,
+      "batchRefundDelay": 86400
+    }
+  }
+}

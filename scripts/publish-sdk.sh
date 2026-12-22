@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Builds, checks, packs and publishes the OMEGA SDK packages to npm as @omegavaultrh/* in dependency order.
+# Builds, checks, packs and publishes every public OMEGA package to npm as @omegavaultrh/* in dependency order: the SDK
+# (domain, crypto, chain, security, sdk, privacy), the MCP server (mcp), the agent framework tools (agent-tools) and the
+# x402 seller middleware (x402-seller). The list is SDK_PACKAGES in scripts/sdk/packages.mjs; all of them are released
+# together with one version.
 #
 #   scripts/publish-sdk.sh                       everything, but `npm publish --dry-run` only (the default)
 #   scripts/publish-sdk.sh --publish             really publish (asks you to type the version to confirm)
@@ -21,14 +24,17 @@ while [ $# -gt 0 ]; do
     --otp) OTP="${2:?--otp needs a code}"; shift ;;
     --tag) TAG="${2:?--tag needs a name}"; shift ;;
     --skip-consumer) CONSUMER=0 ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
 done
 
 cd "$(git rev-parse --show-toplevel)"
-PACKAGES=(domain crypto chain security sdk privacy) # dependency order; same list as scripts/sdk/packages.mjs
+# Dependency order, from scripts/sdk/packages.mjs (the same list the build, stage, pack and consumer test use).
+PACKAGES=()
+while IFS= read -r p; do PACKAGES+=("$p"); done < <(node --input-type=module -e "import { SDK_PACKAGES } from './scripts/sdk/packages.mjs'; console.log(SDK_PACKAGES.join('\n'))")
+[ "${#PACKAGES[@]}" -gt 0 ] || { echo "no packages in scripts/sdk/packages.mjs" >&2; exit 1; }
 SCOPE="@omegavaultrh"
 
 step() { printf '\n== %s\n' "$*"; }
@@ -36,10 +42,12 @@ step() { printf '\n== %s\n' "$*"; }
 VERSION=$(node -p "require('./packages/sdk/package.json').version")
 for p in "${PACKAGES[@]}"; do
   v=$(node -p "require('./packages/$p/package.json').version")
-  [ "$v" = "$VERSION" ] || { echo "packages/$p is at $v, packages/sdk at $VERSION: the SDK packages are released with one version" >&2; exit 1; }
+  [ "$v" = "$VERSION" ] || { echo "packages/$p is at $v, packages/sdk at $VERSION: the packages are released with one version" >&2; exit 1; }
 done
 SDK_VERSION=$(sed -n "s/^export const SDK_VERSION = '\(.*\)' as const;$/\1/p" packages/sdk/src/sdk.ts)
 [ "$SDK_VERSION" = "$VERSION" ] || { echo "SDK_VERSION in packages/sdk/src/sdk.ts is $SDK_VERSION, package.json says $VERSION" >&2; exit 1; }
+MCP_VERSION=$(sed -n "s/^export const OMEGA_MCP_VERSION = '\(.*\)' as const;$/\1/p" packages/mcp/src/tools.ts)
+[ "$MCP_VERSION" = "$VERSION" ] || { echo "OMEGA_MCP_VERSION in packages/mcp/src/tools.ts is $MCP_VERSION, package.json says $VERSION" >&2; exit 1; }
 
 if [ "$PUBLISH" = 1 ]; then
   [ -z "$(git status --porcelain)" ] || { echo "the working tree has uncommitted changes; publish from a clean checkout" >&2; exit 1; }
@@ -49,10 +57,10 @@ fi
 step "install from the lockfile"
 pnpm install --frozen-lockfile
 
-step "type-check the SDK packages"
+step "type-check the packages"
 for p in "${PACKAGES[@]}"; do pnpm --filter "@omega/$p" typecheck; done
 
-step "test the SDK packages"
+step "test the packages"
 pnpm exec vitest run "${PACKAGES[@]/#/packages/}"
 
 step "build, stage, check and pack"
@@ -94,10 +102,10 @@ if [ "$PUBLISH" = 1 ]; then
   cat <<EOF
 
 Published. Next:
-  1. set "sdkOnNpm": true in apps/docs/content/releases.json, run pnpm --filter @omega/docs build, commit and deploy
-     the docs;
-  2. in packages/domain/src/maturity.ts set the 'sdk' feature to Live for the next release;
-  3. add a changelog entry (apps/docs/content/changelog.md).
+  1. in apps/docs/content/releases.json set the switches of what is now on npm to true (for example "release030OnNpm",
+     "agentToolsOnNpm"), run pnpm --filter @omega/docs build, commit and deploy the docs;
+  2. move the release's changelog entry out of "Unreleased" (apps/docs/content/changelog.md);
+  3. redeploy the hosted MCP server (services/mcp-http) so /health reports $VERSION.
 EOF
 else
   echo

@@ -48,11 +48,14 @@ describe('MCP server', () => {
     return c;
   }
 
-  it('lists eighteen read-only tools with instructions (no signer by default)', async () => {
+  it('lists twenty-one read-only tools with instructions (no signer by default)', async () => {
     const c = await client();
     const { tools: list } = await c.listTools();
     expect(list.map((t) => t.name).sort()).toEqual([
+      'omega_agent_proposal_build',
+      'omega_agent_proposal_status',
       'omega_agent_wallet_build',
+      'omega_agent_wallet_proposals',
       'omega_agent_wallet_read',
       'omega_analyze_transaction',
       'omega_approvals_scan',
@@ -79,9 +82,9 @@ describe('MCP server', () => {
   it('adds the signing, strategy and paid-request tools only when the operator enabled the signer', async () => {
     const c = await client(true);
     const { tools: list } = await c.listTools();
-    expect(list).toHaveLength(25);
+    expect(list).toHaveLength(30);
     const signing = list.filter((t) => t.annotations?.readOnlyHint !== true).map((t) => t.name).sort();
-    expect(signing).toEqual(['omega_agent_execute', 'omega_agent_key_create', 'omega_pay_request', 'omega_strategy_cancel', 'omega_strategy_create']);
+    expect(signing).toEqual(['omega_agent_execute', 'omega_agent_key_create', 'omega_agent_proposal_cancel', 'omega_agent_propose', 'omega_pay_request', 'omega_strategy_cancel', 'omega_strategy_create']);
     expect(list.map((t) => t.name)).toEqual(expect.arrayContaining(['omega_strategy_list', 'omega_strategy_status']));
     expect(c.getInstructions()).toMatch(/omega_pay_request/);
     expect(c.getInstructions()).toMatch(/signer is ON/);
@@ -108,7 +111,7 @@ describe('MCP server', () => {
       expect(calls.at(-1), name).toContain(has);
     }
     const n = calls.length;
-    for (const args of [{ wallet: D, chainId: 1 }, { wallet: 'x' }]) expect((await c.callTool({ name: 'omega_agent_wallet_read', arguments: args })).isError).toBe(true);
+    for (const args of [{ wallet: D, chainId: 137 }, { wallet: 'x' }]) expect((await c.callTool({ name: 'omega_agent_wallet_read', arguments: args })).isError).toBe(true);
     expect((await c.callTool({ name: 'omega_agent_wallet_build', arguments: { action: 'drain', owner: D } })).isError).toBe(true);
     expect((await c.callTool({ name: 'omega_agent_execute', arguments: { agentWallet: D, transaction: { to: D, data: '0x' } } })).isError).toBe(true);
     expect(calls.length).toBe(n);

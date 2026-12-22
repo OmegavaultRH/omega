@@ -9,6 +9,20 @@ Endpoints: `/v1/health`, `/v1/status`, `/v1/meta`, `/v1/revenue/summary?chain=&p
 (no-store, address never logged), `/v1/contracts`, `/v1/hoodlock/stats`, `/v1/export/<dataset>.csv|.json`
 (receipts, allocations, buybacks, burns, team-ledger, epochs, hoodlock-events).
 
+Agent wallet index (no-store, addresses never logged, `limit` / `cursor` pagination, newest first; each page has
+`chainId`, `items`, `nextCursor`, `indexedTo`):
+- `/v1/agent-wallets/:chain/owner/:owner` → `{ wallet, factory, version, blockNumber, txHash }` for every wallet the
+  indexed v1 / v2 factories created for `owner`; 404 `not_indexed` when no factory is indexed on the chain.
+- `/v1/agent-wallets/:chain/:wallet/proposals` → `{ hash, id, agent, expiresAt, blockNumber, txHash, status }`
+  (`pending | executed | rejected | cancelled`, as indexed; an expired request stays `pending`). No calldata.
+- `/v1/agent-wallets/:chain/:wallet/notes` → `{ note, allowed, used, blockNumber, txHash }` (note: uint256 decimal).
+  Both wallet routes: 404 `not_indexed` for v1 or unknown wallets.
+
+These are pointers for clients whose RPC refuses `eth_getLogs` (Base's public RPC): clients fetch each `txHash`
+receipt, decode the log themselves and re-read ownership, request status and notes on chain, so the index can leave
+entries out but cannot make one up. `API_CHAINS` (comma-separated, optional) adds chains, e.g. `8453` once a Base
+indexer instance writes into the same DB.
+
 Behaviour: zod-validated strict queries (unknown/duplicate params → 400), uniform error
 `{ error: { code, message, requestId } }`, per-IP token bucket (429 + `Retry-After`), CORS for GET,
 `Cache-Control` + `X-Data-Freshness`, CSV formula-injection guard, access log = method + route template + status

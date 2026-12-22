@@ -8,7 +8,7 @@
 // sequence in localStorage or IndexedDB.
 import { toHex } from 'viem';
 import { rpc, tokenBalance, USDG, WETH } from './omega-exec.mjs';
-import { fillAmount, lastReceiptTo, reviewSwap, swapFacts, waitFor } from './exec-tests.mjs';
+import { fillAmount, lastReceiptTo, swapContract, swapFacts, waitFor } from './exec-tests.mjs';
 
 const expect = (c, m) => {
   if (!c) throw new Error(m);
@@ -77,8 +77,7 @@ export const builtinWalletExecTests = {
   /** Create the built-in wallet in the page, fund it on the fork, swap ETH → USDG through Omega with the approval sheet. */
   async exec_builtin_wallet_swap(browser, env) {
     const { fork } = env;
-    const adapter = fork.contracts.universalSwapAdapter;
-    const collector = fork.contracts.feeCollector;
+    const { adapter, collector } = swapContract(fork);
     const { c, page, errors } = await env.ctx(browser, { forkRpc: fork.url, forkSends: true });
     await page.goto(`${env.base}/swap`);
     const words = await createWallet(page);
@@ -95,11 +94,11 @@ export const builtinWalletExecTests = {
     // 1) Reject: nothing is sent.
     await fillAmount(page, '0.01');
     await page.locator('[data-route-mode="omega"]').waitFor({ timeout: 180_000 });
-    await reviewSwap(page);
-    await page.getByTestId('tx-flow').waitFor();
-    await page.getByTestId('live-ack').check();
+    // One-click swap: the Swap button goes straight to the wallet (here the built-in wallet's own sheet).
     const nonce0 = Number(await rpc(fork.url, 'eth_getTransactionCount', [me, 'latest']));
-    await page.getByRole('button', { name: 'Authorize' }).click();
+    await page.getByTestId('swap-review-btn').click().catch(async (e) => {
+      throw new Error(`${e.message.split('\n')[0]} · page: ${(await page.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 700)}`);
+    });
     const rejected = await answerSheet(page, false);
     expect(/Network fee/.test(rejected.text) && /Sends 0\.01 ETH/.test(rejected.text) && /No known risk|Check carefully|High risk/.test(rejected.text), `sheet shows the review: ${rejected.text.slice(0, 300)}`);
     await page.waitForTimeout(1500);
@@ -117,11 +116,8 @@ export const builtinWalletExecTests = {
     await fillAmount(page, '0.01');
     await page.locator('[data-route-mode="omega"]').waitFor({ timeout: 180_000 });
     const usdg0 = await tokenBalance(fork.url, USDG, me);
-    await reviewSwap(page);
-    await page.getByTestId('tx-flow').waitFor();
-    await page.getByTestId('live-ack').check();
     const before = Number(await rpc(fork.url, 'eth_blockNumber'));
-    await page.getByRole('button', { name: 'Authorize' }).click();
+    await page.getByTestId('swap-review-btn').click();
     const approved = await answerSheet(page, true);
     const receipt = await waitFor(async () => {
       const x = await lastReceiptTo(fork.url, me, adapter);
@@ -135,7 +131,8 @@ export const builtinWalletExecTests = {
     expect(usdg1 - usdg0 === f.ev.amountOut && usdg1 > usdg0, `USDG received ${usdg1 - usdg0}`);
     const tx = await rpc(fork.url, 'eth_getTransactionByHash', [receipt.transactionHash]);
     expect(tx.from.toLowerCase() === me && Number(tx.chainId) === 4663 && Number(tx.type) === 2, `signed EIP-1559 tx on 4663 from the built-in account (type ${tx.type}, chain ${tx.chainId})`);
-    await page.getByTestId('tx-status').waitFor({ timeout: 30_000 });
+    // One-click swap: the page confirms it in place (no review screen with a status line).
+    await page.getByTestId('tx-confirmed').waitFor({ timeout: 60_000 });
     expect(errors.length === 0, `page errors: ${errors}`);
     env.results.push({ name: 'exec_builtin_wallet_swap:detail', ok: true, note: `built-in wallet ${me} created in the page (24 words, backup checked); reject sent nothing; reload locked it; approved swap 0.01 ETH → ${usdg1 - usdg0} USDG via adapter ${adapter}, fee ${f.ev.feeAmount} WETH; sheet verdict ${approved.verdict}; tx ${receipt.transactionHash}` });
     if (!env.noShots) await env.tallShot(page, `${env.shots}/state-builtin-wallet-swap-1440.png`);

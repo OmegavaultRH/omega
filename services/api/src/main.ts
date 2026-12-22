@@ -22,6 +22,13 @@ const env = z
     API_CLIENT_IP_HEADER: z.string().regex(/^[a-z0-9-]{1,64}$/i).optional(),
     API_CACHE_MAX_AGE: z.coerce.number().int().min(0).default(15),
     API_DEFAULT_CHAIN: z.coerce.number().int().default(4663),
+    // Chains the API answers for (comma-separated ids). Default: 4663, 46630, 31337. Add 8453 when a Base indexer
+    // instance (infra/env/indexer-base.env.example) writes into the same DB.
+    API_CHAINS: z
+      .string()
+      .regex(/^\d{1,10}(,\d{1,10})*$/, 'comma-separated chain ids')
+      .transform((v) => [...new Set(v.split(',').map(Number))])
+      .optional(),
     API_SCHEMA_WAIT_S: z.coerce.number().int().min(0).max(600).default(120),
     // Creator logos (/v1/token-logo): read launchpad metadata on 4663 and proxy the image (re-encoded, size-capped).
     TOKEN_LOGOS: z.enum(['on', 'off']).default('on'),
@@ -84,6 +91,7 @@ const server = createApiServer(db, {
   ...(env.API_CLIENT_IP_HEADER ? { clientIpHeader: env.API_CLIENT_IP_HEADER.toLowerCase() } : {}),
   cacheMaxAge: env.API_CACHE_MAX_AGE,
   defaultChainId: env.API_DEFAULT_CHAIN,
+  ...(env.API_CHAINS ? { chains: env.API_CHAINS.includes(env.API_DEFAULT_CHAIN) ? env.API_CHAINS : [env.API_DEFAULT_CHAIN, ...env.API_CHAINS] } : {}),
   tokenLogos:
     env.TOKEN_LOGOS === 'on'
       ? new TokenLogoService({ readers: { 4663: createPublicClient({ transport: http(env.TOKEN_LOGO_RPC_URL, { timeout: 8_000, retryCount: 1 }) }) }, ipfsGateway: env.TOKEN_LOGO_IPFS_GATEWAY, sharp, rpcCallsPerMinute: env.TOKEN_LOGO_RPC_CALLS_PER_MIN, metadataInFlight: env.TOKEN_LOGO_METADATA_IN_FLIGHT })

@@ -2,13 +2,14 @@ import { OmegaMark } from '@omega/design/glass';
 import { useFeeCap } from '../lib/fee.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { Address, AmountInput, Button, Field, QR, Receipt, Row, RuledList, Stamp, TxReview, type MaterialChange } from '@omega/design';
-import { buildExactApprovalTx, readErc20Allowance, canDeliverEth, universalAdapterFor, twapWarningText, type TwapCheck, ARBSYS_ADDRESS, ARBSYS_ABI, buildCanonicalWithdrawEthViaOmega, buildDepositEth, buildL1DepositEthViaOmega, buildPublicSendViaOmega, feeDeadline, omegaFeeLine, quoteEthRetryableGas, resolveOmegaFee, canonicalBridgeDeployment, confirmPeriodSeconds, explorerAddressUrl, explorerTxUrl, getReadableChain, observeDeposit, observeWithdrawalClaim, parentAccountHasCode, type BuiltCall, type CanonicalBridgeDeployment, type DepositObservation, type FeeTier, type WithdrawalClaimObservation } from '@omega/chain';
+import { checkOmegaAccountChain, omegaAccountFactories, OMEGA_DEPLOYMENTS, buildExactApprovalTx, readErc20Allowance, canDeliverEth, universalAdapterFor, twapWarningText, type TwapCheck, ARBSYS_ADDRESS, ARBSYS_ABI, buildCanonicalWithdrawEthViaOmega, buildDepositEth, buildL1DepositEthViaOmega, buildPublicSendViaOmega, feeDeadline, omegaFeeLine, quoteEthRetryableGas, resolveOmegaFee, canonicalBridgeDeployment, confirmPeriodSeconds, explorerAddressUrl, explorerTxUrl, getReadableChain, observeDeposit, observeWithdrawalClaim, parentAccountHasCode, type BuiltCall, type CanonicalBridgeDeployment, type DepositObservation, type FeeTier, type WithdrawalClaimObservation } from '@omega/chain';
 import { assetId, materialDigest, type Asset, type Job } from '@omega/domain';
 import { encodeFunctionData, getAddress, isAddress, keccak256, type Hex } from 'viem';
 import { useApp, useLive, useNow, shortErr } from '../lib/state.tsx';
 import { rc } from '../lib/chain.ts';
 import { liveQuote, omegaOnlySwaps, preSignCheck, readBalances, swapSupported, swapTx, tokensFor, type TokenDef } from '../lib/chain.ts';
-import { BASE_CHAIN_ID } from '../../shared/baseNetwork.ts';
+import { BASE_CHAIN_ID, isNextChain, remoteJobChains, remoteName, remoteReason } from '../../shared/baseNetwork.ts';
+import { FLAVOUR } from '../lib/networks.ts';
 import { ClientError, newId, send } from '../lib/client.ts';
 import { DEMO } from '../lib/demo.ts';
 import { DemoBand, ExtLink, Maturity, Note, ScreenHeader, Section, Source, fmt, stateWord, useNav } from '../parts.tsx';
@@ -27,7 +28,7 @@ const WEB_APP: string | undefined = typeof __OMEGA_BUILD__ !== 'undefined' ? __O
 
 const SIGNING = SIGNING_TEXT;
 
-const KIND_WORD: Record<string, string> = { swap: 'Swap', transfer: 'Send', approve: 'Spending permission', revoke: 'Remove permission', bridge: 'Bridge', bridge_claim: 'Bridge claim', bridge_redeem: 'Bridge delivery', hoodlock_lock: 'Lock', hoodlock_extend: 'Extend lock', hoodlock_withdraw: 'Withdraw lock', vault_deposit: 'Vault deposit', vault_withdraw: 'Vault withdrawal', vault_action: 'Vault' };
+const KIND_WORD: Record<string, string> = { swap: 'Swap', transfer: 'Send', approve: 'Spending permission', revoke: 'Remove permission', bridge: 'Bridge', bridge_claim: 'Bridge claim', bridge_redeem: 'Bridge delivery', hoodlock_lock: 'Lock', hoodlock_extend: 'Extend lock', hoodlock_withdraw: 'Withdraw lock', vault_deposit: 'Vault deposit', vault_withdraw: 'Vault withdrawal', vault_action: 'Vault', agent_wallet: 'Agent wallet' };
 const kindWord = (k: string) => KIND_WORD[k] ?? k.replace(/_/g, ' ');
 const CLAIM_WORD: Record<string, string> = { claimed: 'claimed', claimable: 'ready to claim', waiting: 'waiting period', pending: 'waiting', not_found: 'not found', no_withdrawal: 'nothing to claim', reverted: 'failed' };
 
@@ -488,6 +489,11 @@ export function JobReview({ jobId }: { jobId: string }) {
           <span data-testid="x-twap-review">{display.priceWarning}</span>
         </Note>
       ) : null}
+      {display.warning ? (
+        <Note tone="signal">
+          <span data-testid="x-review-warning">{display.warning}</span>
+        </Note>
+      ) : null}
       <TxReview
         action={entry.summary}
         origin="Omega extension · this device"
@@ -551,7 +557,8 @@ function SignSheet({ open, onClose, job, handoff, onWebsite, err }: { open: bool
   const s = snap!;
   const w = s.wallet;
   const own = !!w?.accounts.some((a) => a.address.toLowerCase() === job.material.from.toLowerCase());
-  const onBase = job.material.chainId === BASE_CHAIN_ID;
+  // Base jobs go to the website only where this build offers Base jobs (the same rule as signing them here).
+  const baseOff = (job.material.chainId === BASE_CHAIN_ID || isNextChain(job.material.chainId)) && !remoteJobChains(FLAVOUR).includes(job.material.chainId);
   const [mode, setMode] = useState<'pick' | 'wallet' | 'web'>('pick');
   const [busy, setBusy] = useState(false);
   const [werr, setWerr] = useState<string | null>(null);
@@ -606,11 +613,11 @@ function SignSheet({ open, onClose, job, handoff, onWebsite, err }: { open: bool
             </span>
             <Icon name="chevron" size={14} />
           </button>
-          <button type="button" className={`g-opt ${!own ? 'g-opt--ink' : ''}`} disabled={!s.handoffAvailable || onBase} onClick={() => { setMode('web'); onWebsite(); }} data-testid="sign-web">
+          <button type="button" className={`g-opt ${!own ? 'g-opt--ink' : ''}`} disabled={!s.handoffAvailable || baseOff} onClick={() => { setMode('web'); onWebsite(); }} data-testid="sign-web">
             <span className="g-opt__ic"><Icon name="globe" /></span>
             <span>
               <b>My other wallet</b>
-              <small>{onBase ? 'Not for Base yet: Base transactions are signed with the Omega wallet here.' : s.handoffAvailable ? 'Opens the Omega website. Sign there with the wallet you use (MetaMask, Rabby, …). The result comes back here.' : HANDOFF_OFF_TEXT}</small>
+              <small>{baseOff ? remoteReason(job.material.chainId, 'send') : s.handoffAvailable ? 'Opens the Omega website. Sign there with the wallet you use (MetaMask, Rabby, …). The result comes back here.' : HANDOFF_OFF_TEXT}</small>
             </span>
             <Icon name="chevron" size={14} />
           </button>
@@ -722,13 +729,20 @@ export function Send({ embedded }: { embedded?: boolean } = {}) {
     setErr(null);
     try {
       const recipient = getAddress(to.trim());
+      // SEC-V-01: a vault or agent wallet that exists on another chain only is refused (the send would be stuck).
+      if (!getReadableChain(chainId)?.testnet) {
+        const readers: Record<number, ReturnType<typeof rc> | undefined> = {};
+        for (const id of Object.keys(OMEGA_DEPLOYMENTS).map(Number)) if (id !== chainId && omegaAccountFactories(id).length && getReadableChain(id) && !getReadableChain(id)!.testnet) readers[id] = rc(id);
+        const g = await checkOmegaAccountChain({ to: recipient, destChainId: chainId, dest: rc(chainId), readers }).catch(() => null);
+        if (g && !g.ok) throw new Error(g.message);
+      }
       const sym = asset.symbol;
       const dec = asset.decimals;
       // Omega fee on a plain send (PUBLIC_SEND, starts at 0): a direct transfer unless the live rate is above 0.
       // Base: always a plain transfer with no Omega fee (same as the web app).
-      const onBase = chainId === BASE_CHAIN_ID;
+      const onBase = chainId === BASE_CHAIN_ID || isNextChain(chainId);
       const f = onBase ? { bps: 0, deployed: false, charger: undefined as `0x${string}` | undefined } : await resolveOmegaFee(rc(chainId), 'PUBLIC_SEND');
-      const line = onBase ? { charged: false, text: 'None (a plain transfer on Base)', net: raw } : omegaFeeLine({ product: 'PUBLIC_SEND', amount: raw, bps: f.bps, deployed: f.deployed, format: (x) => `${fmt(x, dec, 8)} ${sym}` });
+      const line = onBase ? { charged: false, text: `None (a plain transfer on ${remoteName(chainId)})`, net: raw } : omegaFeeLine({ product: 'PUBLIC_SEND', amount: raw, bps: f.bps, deployed: f.deployed, format: (x) => `${fmt(x, dec, 8)} ${sym}` });
       if (line.charged && !f.charger) throw new Error('The Omega send contract is not known on this network, so this send cannot run.');
       if (line.charged && !isNative) {
         // Token send with an Omega fee: the send contract pulls the token, so it needs an exact permission first.
@@ -836,6 +850,10 @@ export function Receive({ embedded }: { embedded?: boolean } = {}) {
           {chain?.id === BASE_CHAIN_ID ? (
             <Note tone="dotted">
               Ask the sender to choose <b>Base</b> (chain 8453). ETH and tokens sent on another network arrive on that network, not on Base. Your address looks the same on many networks, but that doesn’t mean an exchange or app supports Base: check before you withdraw to it.
+            </Note>
+          ) : chain && isNextChain(chain.id) ? (
+            <Note tone="dotted">
+              Ask the sender to choose <b>{chain.name}</b> (chain {chain.id}). ETH and tokens sent on another network arrive on that network, not on {chain.name}. Your address looks the same on many networks, but that doesn’t mean an exchange or app supports {chain.name}: check before you withdraw to it.
             </Note>
           ) : null}
         </div>

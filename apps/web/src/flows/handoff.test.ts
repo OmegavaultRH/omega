@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { checkExtensionId, configuredExtensionIds, kindFor, markUsed, parseHandoffFragment, payloadCommitment, sendToExtension, usedRecord, validateHandoff } from './handoff.ts';
+import { encodeErrorResult, parseAbi } from 'viem';
+import { TX_GAS_CAP } from '@omega/chain';
+import { checkExtensionId, configuredExtensionIds, handoffGasLimit, HANDOFF_GAS_LIMIT_CAP, kindFor, markUsed, needsHandoffGas, parseHandoffFragment, payloadCommitment, prepareHandoffGas, sendToExtension, usedRecord, validateHandoff } from './handoff.ts';
+import { baseHandoffOffered } from './multichain.ts';
 import type { KV } from '../lib/persist.ts';
 
 const P = { jobId: 'job_abcdef12', token: 'a'.repeat(32), ext: 'b'.repeat(32) };
@@ -75,6 +78,56 @@ describe('handoff', () => {
     expect(bridge.ok && bridge.v.problems).toEqual(['unsupported_chain']);
     const wrongParent = validateHandoff(data({ tx: { to: '0x1A07cc4BD17E0118BdB54D70990D2158AbAD7a2D', data: '0x439370b1', value: '1', chainId: 11155111 } }), P, 1_000);
     expect(wrongParent.ok && wrongParent.v.problems).toEqual(['unsupported_chain']);
+  });
+
+  it('accepts Base (8453) only where this build offers Base, and still refuses every other chain', () => {
+    const baseTx = { to: '0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc', data: '0x', value: '1', chainId: 8453 };
+    const on = validateHandoff(data({ tx: baseTx }), P, 1_000, { base: true });
+    if (!on.ok) throw new Error(on.error);
+    expect(on.v.problems).toEqual([]);
+    expect(on.v.tx.chainId).toBe(8453);
+    // The commitment stays over (chainId, to, value, keccak(data)): no gas in it.
+    expect(on.v.commitment).toBe(payloadCommitment({ chainId: 8453, to: baseTx.to.toLowerCase() as `0x${string}`, data: '0x', value: 1n }));
+    const off = validateHandoff(data({ tx: baseTx }), P, 1_000, { base: false });
+    expect(off.ok && off.v.problems).toEqual(['unsupported_chain']);
+    for (const chainId of [10, 42161, 137, 84532]) {
+      const r = validateHandoff(data({ tx: { ...baseTx, chainId } }), P, 1_000, { base: true });
+      expect(r.ok && r.v.problems, String(chainId)).toEqual(['unsupported_chain']);
+    }
+    // Every other check still applies to a Base payload.
+    const bad = validateHandoff(data({ jobId: 'job_other123', expiresAt: 500, reviewedDigest: '', tx: baseTx }), P, 1_000, { base: true });
+    expect(bad.ok && bad.v.problems.sort()).toEqual(['expired', 'job_mismatch', 'not_reviewed']);
+    // Production and local web builds offer Base sends today, so both offer Base handoffs; the default follows the build.
+    expect(baseHandoffOffered('production')).toBe(true);
+    expect(baseHandoffOffered('local')).toBe(true);
+    expect(validateHandoff(data({ tx: baseTx }), P, 1_000).ok && (validateHandoff(data({ tx: baseTx }), P, 1_000) as { v: { problems: string[] } }).v.problems).toEqual([]);
+  });
+
+  it('Base handoff gas: an explicit limit from the estimate, below the 2^24 cap', () => {
+    expect(needsHandoffGas(8453)).toBe(true);
+    expect(needsHandoffGas(4663)).toBe(false);
+    expect(handoffGasLimit(21_000n)).toBe(57_300n);
+    expect(handoffGasLimit(13_000_000n)).toBe(HANDOFF_GAS_LIMIT_CAP);
+    expect(handoffGasLimit(HANDOFF_GAS_LIMIT_CAP)).toBeNull();
+    expect(handoffGasLimit(0n)).toBeNull();
+    expect(HANDOFF_GAS_LIMIT_CAP < TX_GAS_CAP).toBe(true);
+  });
+
+  it('prepareHandoffGas test-runs from the reviewed sender; a revert is plain words and gives no gas', async () => {
+    const tx = { chainId: 8453, to: '0x9965507d1a55bcc2695c58ba16fb37d819b0a4dc' as const, data: '0xabcdef01' as const, value: 0n };
+    const from = '0x1111111111111111111111111111111111111111' as const;
+    const seen: unknown[] = [];
+    const ok = await prepareHandoffGas({ estimateGas: async (a: unknown) => (seen.push(a), 100_000n) } as never, from, tx);
+    expect(ok).toEqual({ ok: true, gas: 160_000n, estimate: 100_000n });
+    expect(seen[0]).toMatchObject({ account: from, to: tx.to, data: tx.data, value: 0n });
+    const revert = encodeErrorResult({ abi: parseAbi(['error Error(string)']), errorName: 'Error', args: ['not the owner'] });
+    const failed = await prepareHandoffGas({ estimateGas: async () => { throw Object.assign(new Error('execution reverted'), { cause: { data: revert } }); } } as never, from, tx);
+    expect(failed).toMatchObject({ ok: false, message: /would fail: not the owner\. Nothing can be signed/ });
+    const proposalGone = encodeErrorResult({ abi: parseAbi(['error ProposalNotPending(bytes32 hash)']), errorName: 'ProposalNotPending', args: [`0x${"7".repeat(64)}`] });
+    const agentFail = await prepareHandoffGas({ estimateGas: async () => { throw { data: proposalGone }; } } as never, from, tx);
+    expect(agentFail).toMatchObject({ ok: false, message: /would fail: this request is no longer pending/ });
+    const tooBig = await prepareHandoffGas({ estimateGas: async () => 16_500_000n } as never, from, tx);
+    expect(tooBig).toMatchObject({ ok: false, message: /above what one Base transaction may use/ });
   });
 
   it('wraps chrome.runtime.sendMessage with validation and lastError handling', async () => {

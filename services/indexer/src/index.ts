@@ -6,4 +6,5 @@ export * from './store.ts';
 export * from './config.ts';
 export * from './redact.ts';
 export * from './abi/economics.ts';
+export * from './abi/agents.ts';
 export { FakeChain, makeLog } from './testing/fakeChain.ts';

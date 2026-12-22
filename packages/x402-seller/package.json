@@ -1,0 +1,59 @@
+{
+  "name": "@omega/x402-seller",
+  "version": "0.3.0",
+  "private": true,
+  "description": "x402 paywall middleware for any HTTP API: answers 402 with your price in USDC on Base or USDG on Robinhood Chain, verifies the payment with a facilitator before your handler runs and settles it after. Fetch and Node http adapters. No dependencies.",
+  "keywords": [
+    "omega",
+    "omegavault",
+    "x402",
+    "http-402",
+    "paywall",
+    "payments",
+    "usdc",
+    "usdg",
+    "base",
+    "robinhood-chain",
+    "ai-agents"
+  ],
+  "license": "MIT",
+  "author": "OMEGA (https://omegavault.tech)",
+  "homepage": "https://docs.omegavault.tech/developers/agents",
+  "bugs": {
+    "url": "https://github.com/OmegavaultRH/omega/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OmegavaultRH/omega.git",
+    "directory": "packages/x402-seller"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "build": "node ../../scripts/sdk/build.mjs --no-stage x402-seller"
+  },
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

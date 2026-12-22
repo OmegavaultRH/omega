@@ -14,6 +14,7 @@ import { AssetIcon, TokenChip } from '../components/TokenPicture.tsx';
 import { ConnectWalletPrompt } from '../components/ConnectWalletPrompt.tsx';
 import { ChainTokens, NetworkBalances, NetworkSwitch, NotOnNetwork, useNetworkView } from '../components/Networks.tsx';
 import { VIEW_NETWORK, isRemoteView, remoteViews } from '../flows/multichain.ts';
+import { vaultsMissingOn } from '../flows/writeGate.ts';
 
 /** assetId is `chainId:address|native`. */
 const tokenOf = (id: string) => {
@@ -68,7 +69,7 @@ export default function Overview() {
             </Section>
           ))
         : null}
-      {v.account && remote ? <NotOnNetwork network={remote} op="vault_deposit" testId={netView === 'base' ? 'base-home-note' : `${netView}-home-note`} /> : null}
+      {v.account && remote && vaultsMissingOn(remote.chainId) ? <NotOnNetwork network={remote} op="vault_deposit" testId={netView === 'base' ? 'base-home-note' : `${netView}-home-note`} /> : null}
       {remote && v.account ? null : !v.account ? (
         <div className="w-split w-sec">
           <ConnectWalletPrompt />

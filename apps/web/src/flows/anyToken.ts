@@ -51,9 +51,10 @@ import {
   type TokenMetadata,
   type TwapCheck,
   type UniversalRouteCheck,
+  remoteChain,
 } from '@omega/chain';
 import { AssetSchema, assetId, QuoteSchema, type Asset, type Quote, type QuoteInput } from '@omega/domain';
-import { analyzeTransaction, decodeCalldata, verifyUniversalSwapCall, type TokenRiskReport } from '@omega/security';
+import { OMEGA_PINNED_VENUES_NEXT, omegaPinnedVenues, analyzeTransaction, decodeCalldata, verifyUniversalSwapCall, type TokenRiskReport } from '@omega/security';
 import type { Fresh } from '../data/queryCache.ts';
 import { isAddressInput } from './send.ts';
 import { approvalStep, knownContract, material, payoutChecks, QUOTE_TTL_MS, slippageWarning, MAX_SLIPPAGE_BPS, ZERO_ADDRESS, type BuiltTx, type ReviewCheck, type SwapStep } from './swap.ts';
@@ -78,6 +79,11 @@ export const ANY_TOKEN_TEXT = {
   baseNotDeployed: 'Swaps on Base open once Omega’s swap contract is deployed on Base. Until then there is no price and nothing can be swapped here.',
   baseOmegaOnly: 'On Base, swaps run only through the Omega swap contract. It is not open yet, so this route can’t run.',
 } as const;
+
+/** The same two sentences for the next networks (Arbitrum One, OP Mainnet, Ethereum). */
+export const remoteNotDeployedText = (chainId: number): string => (chainId === BASE_CHAIN ? ANY_TOKEN_TEXT.baseNotDeployed : `Swaps on ${remoteName(chainId)} open once Omega’s swap contract is deployed on ${remoteName(chainId)}. Until then there is no price and nothing can be swapped here.`);
+export const remoteOmegaOnlyText = (chainId: number): string => (chainId === BASE_CHAIN ? ANY_TOKEN_TEXT.baseOmegaOnly : `On ${remoteName(chainId)}, swaps run only through the Omega swap contract. It is not open yet, so this route can’t run.`);
+const remoteName = (chainId: number) => remoteChain(chainId)?.name ?? `chain ${chainId}`;
 
 // ---------------------------------------------------------------------------------------------- identity
 
@@ -114,6 +120,8 @@ export const PINNED_VENUES_8453: readonly `0x${string}`[] = [
 
 export function pinnedVenues(chainId: number): `0x${string}`[] {
   if (chainId === BASE_CHAIN) return [...PINNED_VENUES_8453];
+  // The next networks: the shared list (@omega/security), pinned only once their swap router is deployed.
+  if (OMEGA_PINNED_VENUES_NEXT[chainId]) return omegaPinnedVenues(chainId);
   if (chainId !== 4663) return [];
   const pons = [omegaDeployment(chainId, 'ponsV2Venue'), omegaDeployment(chainId, 'swapRouterPonsV2Venue')].filter((x): x is `0x${string}` => !!x).map((x) => x.toLowerCase() as `0x${string}`);
   return [...new Set([...PINNED_VENUES_4663, ...pons])];
@@ -493,6 +501,8 @@ export async function fetchAnyTokenQuote(rc: ReadClient, i: AnyQuoteRequest): Pr
   // Base: Omega routes only, through the Omega swap contract in the deployments file. Before it is deployed there is
   // no price at all (no direct Uniswap route, no fee-free fallback).
   if (chainId === BASE_CHAIN && !universalAdapter(chainId)) throw new Error(ANY_TOKEN_TEXT.baseNotDeployed);
+  // The next networks: the same rule (Omega routes only, nothing before the swap router is in the deployments file).
+  if (chainId !== BASE_CHAIN && remoteChain(chainId) && !universalAdapter(chainId)) throw new Error(remoteNotDeployedText(chainId));
   if (slippageWarning(i.slippageBps) === 'invalid') throw new Error(`Slippage must be between 1 and ${MAX_SLIPPAGE_BPS} bps.`);
   // Plain ETH out: routes are found to WETH. Straight on Uniswap the router unwraps it in the same transaction; through
   // the Omega swap contract (which delivers WETH) one more step, WETH.withdraw of exactly what arrived, follows.
@@ -524,7 +534,7 @@ export async function fetchAnyTokenQuote(rc: ReadClient, i: AnyQuoteRequest): Pr
   if (check && check.feeBps !== feeBps) throw new Error(ANY_TOKEN_TEXT.feeChanging);
   // The plain Uniswap route (no Omega fee) is offered on Robinhood Chain only; elsewhere a route runs through Omega or not at all.
   const directOk = chainId === ANY_CHAIN;
-  const baseReason = !adapter && !directOk ? ANY_TOKEN_TEXT.baseOmegaOnly : priceOnlyReason(route, check);
+  const baseReason = !adapter && !directOk ? remoteOmegaOnlyText(chainId) : priceOnlyReason(route, check);
   const reason = baseReason && omegaOpensAt ? `${baseReason} ${omegaOpensText(omegaOpensAt)}` : baseReason;
   const mode: AnyTokenMode = adapter ? (reason ? 'quote_only' : 'omega') : directOk ? routeMode(route) : 'quote_only';
   const fees = await estimateFees(rc).catch(() => undefined);

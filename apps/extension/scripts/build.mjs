@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zipDir } from './zip.mjs';
 import { assertReleaseManifest } from './manifest-check.mjs';
-import { baseRpcOverride, extensionPagesCsp } from '../src/shared/csp.ts';
+import { baseRpcOverride, extensionPagesCsp, EXTENSION_NEXT_RPCS } from '../src/shared/csp.ts';
 import { tokenLogosPlugin } from '@omega/tokens/vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -170,7 +170,9 @@ if (privacyKeysPin) {
 }
 
 // connect-src hosts (RPCs and keyless partner bridge APIs) are listed in src/shared/csp.ts, which has a unit test.
-const csp = extensionPagesCsp([...(devRpcUrl ? [new URL(devRpcUrl).origin] : []), ...(apiUrl && !(devRpcUrl && new URL(devRpcUrl).origin === apiUrl) ? [apiUrl] : []), ...(wcRelayUrl ? [new URL(wcRelayUrl).origin.replace(/^http/, 'ws')] : []), ...(dev ? [new URL(webAppUrl).origin, new URL(privacyRelayerUrl).origin].filter((o) => !o.startsWith('https://')) : [])], { walletConnect: !!wcProjectId, privacy: true });
+// The next networks' RPCs: dev / e2e builds always; release builds once the network's deployment record exists.
+const nextRpcs = Object.entries(EXTENSION_NEXT_RPCS).filter(([id]) => dev || existsSync(join(root, '../..', 'contracts/deployments', id, 'omega.json'))).map(([, u]) => u);
+const csp = extensionPagesCsp([...(devRpcUrl ? [new URL(devRpcUrl).origin] : []), ...(apiUrl && !(devRpcUrl && new URL(devRpcUrl).origin === apiUrl) ? [apiUrl] : []), ...(wcRelayUrl ? [new URL(wcRelayUrl).origin.replace(/^http/, 'ws')] : []), ...(dev ? [new URL(webAppUrl).origin, new URL(privacyRelayerUrl).origin].filter((o) => !o.startsWith('https://')) : [])], { walletConnect: !!wcProjectId, privacy: true, nextRpcs });
 const icons = { 16: 'icons/omega-16.png', 32: 'icons/omega-32.png', 48: 'icons/omega-48.png', 128: 'icons/omega-128.png' };
 const description = 'Omega: checked wallet, transaction review and proof for Robinhood Chain.';
 const manifest = firefox

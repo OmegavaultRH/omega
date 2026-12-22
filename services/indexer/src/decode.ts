@@ -5,10 +5,15 @@
 import { decodeEventLog, encodeAbiParameters, encodeEventTopics, toEventSelector, type Abi, type AbiEvent, type Hex } from 'viem';
 import { HOODLOCK_ABI } from '@omega/chain';
 import { ECONOMICS_ABIS, type EconomicsContractName } from './abi/economics.ts';
+import { AGENT_ABIS, type AgentContractName } from './abi/agents.ts';
 
-export type ContractName = 'RobinhoodLocker' | EconomicsContractName;
+export type ContractName = 'RobinhoodLocker' | EconomicsContractName | AgentContractName;
 
-export const ABIS: Readonly<Record<ContractName, Abi>> = { RobinhoodLocker: HOODLOCK_ABI as unknown as Abi, ...(ECONOMICS_ABIS as unknown as Record<EconomicsContractName, Abi>) };
+export const ABIS: Readonly<Record<ContractName, Abi>> = {
+  RobinhoodLocker: HOODLOCK_ABI as unknown as Abi,
+  ...(ECONOMICS_ABIS as unknown as Record<EconomicsContractName, Abi>),
+  ...(AGENT_ABIS as unknown as Record<AgentContractName, Abi>),
+};
 
 export const ECONOMICS_CONTRACTS = Object.keys(ECONOMICS_ABIS) as EconomicsContractName[];
 

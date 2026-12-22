@@ -35,7 +35,8 @@ export const DEPLOYMENTS_8453: DeploymentsFile | null = {
     "shieldedSwapAdapter": "0x1084728D6140497806184Bc066724d56FA84f433",
     "withdrawPQVerifier": "0x7F9886a33174c28678Ada1AAc27CB648c80aa331",
     "withdrawVerifier": "0x51Fa24fa41d02C2d8E275a6C419953317CCF7a1E",
-    "agentWalletFactory": "0x9B45cD136775A84525Dc3b8657cdfbFcE62e779f"
+    "agentWalletFactory": "0x9B45cD136775A84525Dc3b8657cdfbFcE62e779f",
+    "agentWalletFactoryV2": "0x245A47aE8cF9538638A0BFFC1717ffBD99d5BA14"
   },
   "transactions": [
     {

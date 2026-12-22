@@ -28,6 +28,8 @@ export * from './launchpads.ts';
 export * from './deployPlan.ts';
 export * from './deployPlanLabels.ts';
 export * from './deployments.ts';
+export * from './remoteChains.ts';
+export * from './crossChainGuard.ts';
 export * from './xchain.ts';
 export * from './txErrors.ts';
 export * from './opStack.ts';

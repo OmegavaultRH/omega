@@ -7,8 +7,8 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { privateKeyToAccount } from 'viem/accounts';
-import { decodeFunctionData, getAddress } from 'viem';
-import { UNIVERSAL_ADAPTER_ABI } from '@omega/chain';
+import { decodeFunctionData, formatEther, getAddress } from 'viem';
+import { UNIVERSAL_ADAPTER_ABI, acrossFlooredOutput, acrossNetRequest } from '@omega/chain';
 import { stealthKeysFromWalletSignature } from '@omega/crypto';
 import { chromium } from 'playwright';
 import { mockWalletScript, mockExtensionScript } from './mocks.mjs';
@@ -29,6 +29,7 @@ import { multichainTests, baseForkTests } from './multichain.mjs';
 import { baseSwapForkTests } from './base-swap-fork.mjs';
 import { baseVaultForkTests } from './base-vault-fork.mjs';
 import { agentsForkTests } from './agents-fork.mjs';
+import { handoffBaseForkTests } from './handoff-base-fork.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // OMEGA_WEB_E2E_PORT / OMEGA_WEB_E2E_OUTDIR let the suite run next to a running `vite preview` of apps/web/dist on 3200
@@ -90,7 +91,7 @@ async function waitHttp(url, ms = 30_000) {
 }
 
 /** Context with the mock wallet; records every JSON-RPC method sent to the public mainnet RPC. */
-async function ctx(browser, { wallet, viewport = { width: 1440, height: 900 }, reducedMotion, ext, mockBalance, mockL1, mockTokenBalance, mockChain, forkRpc, forkSends } = {}) {
+async function ctx(browser, { wallet, viewport = { width: 1440, height: 900 }, reducedMotion, ext, mockBalance, mockL1, mockTokenBalance, mockChain, forkRpc, forkSends, tokenLists } = {}) {
   const c = await browser.newContext({ viewport, acceptDownloads: true, ...(reducedMotion ? { reducedMotion: 'reduce' } : {}) });
   if (wallet) await c.addInitScript({ content: mockWalletScript(wallet) });
   if (ext) await c.addInitScript({ content: mockExtensionScript(ext) });
@@ -148,10 +149,40 @@ async function ctx(browser, { wallet, viewport = { width: 1440, height: 900 }, r
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify(Array.isArray(body) ? body.map(one) : one(body)) });
     });
   }
+  if (tokenLists) await mockTokenLists(c, tokenLists === true ? {} : tokenLists);
   const page = await c.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   return { c, page, rpcMethods, errors };
+}
+
+// The token picker's lists (labeled, synthetic): Relay's public token list (api.relay.link/currencies/v2) answers the
+// three registry tokens only, without pictures; HoodLock's holdings index answers `held` (default none) and has no
+// logos. Any other token is found by pasting its contract address, which the app reads from the chain itself.
+const RELAY_LIST_4663 = [
+  { chainId: 4663, address: '0x0000000000000000000000000000000000000000', symbol: 'ETH', name: 'Ether', decimals: 18, metadata: { verified: true } },
+  { chainId: 4663, address: USDG_4663, symbol: 'USDG', name: 'Global Dollar', decimals: 6, metadata: { verified: true } },
+  { chainId: 4663, address: WETH, symbol: 'WETH', name: 'Wrapped Ether', decimals: 18, metadata: { verified: true } },
+];
+async function mockTokenLists(c, { held = [], calls = [] } = {}) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST, GET' };
+  await c.route('https://api.relay.link/currencies/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    let q = {};
+    try {
+      q = JSON.parse(route.request().postData() ?? '{}');
+    } catch {}
+    calls.push(`relay:${q.address ?? q.term ?? (q.verified ? 'verified' : '')}`);
+    const term = String(q.term ?? '').toLowerCase();
+    const list = RELAY_LIST_4663.filter((t) => (q.chainIds ?? []).includes(t.chainId) && (q.address ? t.address === String(q.address).toLowerCase() : term ? t.symbol.toLowerCase().startsWith(term) || t.name.toLowerCase().includes(term) : true));
+    return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(list) });
+  });
+  await c.route('https://hoodlock.tech/api/**', async (route) => {
+    const u = new URL(route.request().url());
+    calls.push(`hoodlock:${u.pathname}`);
+    if (u.pathname === '/api/wallet/tokens') return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ items: held }) });
+    return route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: '{}' });
+  });
 }
 
 /**
@@ -271,27 +302,29 @@ const tests = {
   // extension/mobile deep link pre-fills the page.
   async swap_any_token(browser) {
     const chain = syntheticChain({ user: USER });
-    const { c, page, rpcMethods, errors } = await ctx(browser, { wallet: { account: USER, chainId: '0x1237', mode: 'reject' }, mockChain: chain });
+    const { c, page, rpcMethods, errors } = await ctx(browser, { wallet: { account: USER, chainId: '0x1237', mode: 'reject' }, mockChain: chain, tokenLists: true });
     const NEWT = SYN_TOKENS.NEWT.address;
     const TRAP = SYN_TOKENS.TRAP.address;
     await page.goto(`${BASE}/swap`);
     await connect(page);
-    // Pick NEWT from the discovery list (tokens with new pools).
+    // Any token by its contract address (the one token picker): no list knows NEWT, so the app reads it from the chain.
     await page.getByTestId('swap-out').click();
     const box = page.getByRole('combobox', { name: 'Search by symbol, name or address' });
     await box.waitFor();
+    await box.fill(NEWT);
     const opt = page.getByTestId(`token-option-${NEWT}`);
     await opt.waitFor({ timeout: 30_000 });
-    expect((await opt.locator(`svg[data-identicon="${NEWT}"]`).count()) === 1, 'generated identicon for the discovered token');
-    expect((await opt.innerText()).includes(getAddress(NEWT)), 'full (checksummed) address printed in the list');
+    await opt.getByText('Unverified', { exact: true }).waitFor();
+    expect((await opt.innerText()).includes('NEWT'), 'symbol read from the token contract');
     const imgSrcs = await page.locator('img').evaluateAll((xs) => xs.map((x) => x.getAttribute('src') ?? ''));
     expect(imgSrcs.every((u) => u.startsWith('/token-logos/') || u.startsWith('data:image/png;base64,')), `only shipped logos or API pictures (data:), got ${imgSrcs.join(', ')}`);
     if (!noShots) await page.screenshot({ path: `${SHOTS}/state-swap-anytoken-picker-1440.png` });
-    await opt.locator('.om-ap__sym').click();
+    await opt.click();
     await box.waitFor({ state: 'detached' });
-    expect((await page.getByTestId('swap-out').getAttribute('aria-label')).startsWith(`To: NEWT, unverified, ${NEWT}`), 'To shows NEWT by address');
+    // The pick reads the token from its contract first, then To shows NEWT by its address.
+    await page.getByTestId('swap-out').and(page.locator(`[aria-label^="To: NEWT, unverified, ${NEWT}" i]`)).waitFor({ timeout: 30_000 });
     await page.getByTestId('swap-out-address').getByText(getAddress(NEWT)).waitFor();
-    // Token check before review: brand new → high → checkbox.
+    // Token check before the swap: brand new → high → checkbox.
     const risk = page.getByTestId(`risk-${NEWT}`);
     await risk.and(page.locator('[data-level="high"]')).waitFor({ timeout: 30_000 });
     await risk.getByText(/brand new/).first().waitFor();
@@ -301,25 +334,22 @@ const tests = {
     await page.locator('[data-route-mode="omega"]').waitFor();
     for (const label of ['Minimum you get', 'Omega fee']) await receipt.getByText(label, { exact: true }).first().waitFor();
     await receipt.getByText(/^0\.30% \(/).first().waitFor();
-    const review = page.getByRole('button', { name: 'Review swap' });
-    expect(await review.isDisabled(), 'Review disabled until the high-risk checkbox is ticked');
+    // One button: Swap goes straight to the wallet (no review screen), only after the high-risk acknowledgement.
+    const swap = page.getByRole('button', { name: 'Swap', exact: true });
+    expect(await swap.isDisabled(), 'Swap disabled until the high-risk checkbox is ticked');
     await page.getByTestId('risk-gate-reason').waitFor();
     await page.getByTestId('risk-ack').check();
-    await review.waitFor();
-    expect(!(await review.isDisabled()), 'Review enabled after the acknowledgement');
-    await review.click();
-    await page.getByTestId('tx-flow').waitFor();
-    await page.getByTestId('security-summary').getByText(/(\d+)\/\1 checks match/).waitFor();
+    await waitUntil(async () => !(await swap.isDisabled()), 15_000, 'Swap enabled after the acknowledgement');
+    await swap.click();
+    await page.getByText('You said no in your wallet. Nothing was sent.').waitFor({ timeout: 15_000 });
+    expect((await page.getByTestId('tx-flow').count()) === 0, 'no review screen');
     if (!noShots) await tallShot(page, `${SHOTS}/state-swap-anytoken-review-1440.png`);
-    await page.getByTestId('live-ack').check();
-    await page.getByRole('button', { name: 'Authorize' }).click();
-    await page.getByTestId('tx-rejected').waitFor({ timeout: 15_000 });
     const sent = await page.evaluate(() => window.__sentTx);
     expect(sent.length === 1, `expected one wallet request, got ${sent.length}`);
     const tx = sent[0];
     const sq = expectOmegaSwap(tx, { user: USER, tokenIn: WETH, tokenOut: NEWT, amountIn: 1_000_000_000_000_000n, venues: [ROUTER], feeBps: SWAP_FEE_BPS });
     expect(sq.legs.length === 1 && sq.legs[0].tokenOut.toLowerCase() === NEWT, 'one Uniswap v3 leg WETH → NEWT');
-    // Pasted trap token: blocked, no review.
+    // Pasted trap token, chosen with the keyboard (Enter picks the first result): blocked, no swap.
     await page.getByTestId('swap-out').click();
     await box.waitFor();
     await box.fill(TRAP);
@@ -330,7 +360,7 @@ const tests = {
     await page.getByTestId(`risk-${TRAP}`).getByText('We could not sell it in a test').first().waitFor();
     await page.getByText('You can’t swap this token here.').waitFor();
     await page.getByLabel('Swap price').waitFor({ timeout: 30_000 });
-    expect(await page.getByRole('button', { name: 'Review swap' }).isDisabled(), 'Review disabled for a blocked token');
+    expect(await page.getByRole('button', { name: 'Swap', exact: true }).isDisabled(), 'Swap disabled for a blocked token');
     if (!noShots) await tallShot(page, `${SHOTS}/state-swap-anytoken-blocked-1440.png`);
     // Deep link (extension / mobile hand-off): tokens and amount pre-filled, nothing signed.
     await page.goto(`${BASE}/swap?in=ETH&out=${NEWT}&amount=0.002`);
@@ -339,7 +369,7 @@ const tests = {
     await page.getByText('Opened from a link').waitFor();
     expect(!rpcMethods.includes('eth_sendRawTransaction'), 'nothing broadcast');
     expect(errors.length === 0, `page errors: ${errors}`);
-    results.push({ name: 'swap_any_token:detail', ok: true, note: `synthetic chain only; NEWT high → ack → swap() on the Omega swap router ${tx.to} (v3 leg via SwapRouter02, fee ${sq.feeBps} bps, ${(tx.data.length - 2) / 2} bytes), rejected 4001; TRAP blocked; deep link ok; RPC: ${[...new Set(chain.calls.map((x) => x.split(':')[0]))].join(',')}` });
+    results.push({ name: 'swap_any_token:detail', ok: true, note: `synthetic chain + token lists only; NEWT pasted (read from the chain) high → ack → one-click swap() on the Omega swap router ${tx.to} (v3 leg via SwapRouter02, fee ${sq.feeBps} bps, ${(tx.data.length - 2) / 2} bytes), rejected 4001; TRAP pasted + Enter → blocked; deep link ok; RPC: ${[...new Set(chain.calls.map((x) => x.split(':')[0]))].join(',')}` });
     await c.close();
   },
 
@@ -355,7 +385,7 @@ const tests = {
     const notes = [];
     for (const theme of ['paper', 'graphite']) {
       const chain = syntheticChain({ user: USER });
-      const { c, page, errors } = await ctx(browser, { wallet: { account: USER, chainId: '0x1237', mode: 'reject' }, mockChain: chain });
+      const { c, page, errors } = await ctx(browser, { wallet: { account: USER, chainId: '0x1237', mode: 'reject' }, mockChain: chain, tokenLists: true });
       // The devnet build's CSP allows the local API origin; the app asks it for creator pictures.
       await c.addInitScript(`localStorage.setItem('omega.web.v1.settings', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('omega.web.v1.settings')||'{}'), { apiBaseUrl: 'http://127.0.0.1:3500', theme: '${theme}', transparency: 'full' })))`);
       let mode = 'none'; // first pass: the API has no picture for anything (identicons)
@@ -374,14 +404,15 @@ const tests = {
         const u = r.url();
         if (r.resourceType() === 'image' && !u.startsWith('data:') && !u.startsWith(`${BASE}/`)) foreignImages.push(u);
       });
-      const openPicker = async () => {
+      const box = page.getByRole('combobox', { name: 'Search by symbol, name or address' });
+      // The one token picker: any token by pasting its contract address (no list knows NEWT or TRAP).
+      const pasted = async (addr) => {
         await page.getByTestId('swap-out').click();
-        await page.getByRole('combobox', { name: 'Search by symbol, name or address' }).waitFor();
-        await page.getByTestId(`token-option-${NEWT}`).waitFor({ timeout: 30_000 });
-      };
-      const closePicker = async () => {
-        await page.keyboard.press('Escape');
-        await page.getByRole('combobox', { name: 'Search by symbol, name or address' }).waitFor({ state: 'detached' });
+        await box.waitFor();
+        await box.fill(addr);
+        const opt = page.getByTestId(`token-option-${addr}`);
+        await opt.waitFor({ timeout: 30_000 });
+        return opt;
       };
       await page.goto(`${BASE}/swap`);
       await connect(page);
@@ -391,77 +422,61 @@ const tests = {
       await page.waitForFunction(() => [...document.querySelectorAll('[data-token-icon="verified"] img')].every((i) => i.complete && i.naturalWidth > 0));
       const src = await ethIcon.getAttribute('src');
       expect(/^\/token-logos\/[0-9a-f]{16}\.png$/.test(src), `verified logo from this origin, got ${src}`);
-      // Pass 1: the API has no pictures → identicons for NEWT and TRAP, addresses printed.
-      await openPicker();
+      // The picker with nothing typed: the registry tokens with the logos shipped with the app (ETH included).
+      await page.getByTestId('swap-out').click();
+      await box.waitFor();
+      const rowImgs = page.locator('.br-tpd__row img');
+      await rowImgs.first().waitFor({ timeout: 15_000 });
+      await page.waitForFunction(() => [...document.querySelectorAll('.br-tpd__row img')].every((i) => i.complete && i.naturalWidth > 0));
+      const pickerSrcs = await rowImgs.evaluateAll((xs) => xs.map((x) => x.getAttribute('src') ?? ''));
+      expect(pickerSrcs.length >= 2 && pickerSrcs.every((u) => /^\/token-logos\/[0-9a-f]{16}\.png$/.test(u)), `picker logos from this origin, got ${pickerSrcs.join(', ')}`);
+      await page.keyboard.press('Escape');
+      await box.waitFor({ state: 'detached' });
+      // Pass 1: the API has no pictures → NEWT gets an identicon; its row in the picker shows letters, no picture.
       {
-        const opt = page.getByTestId(`token-option-${NEWT}`);
-        await opt.locator('[data-token-icon="identicon"]').waitFor();
-        expect((await opt.locator(`svg[data-identicon="${NEWT}"]`).count()) === 1, 'identicon for NEWT when the API has no picture');
-        expect((await opt.innerText()).includes(getAddress(NEWT)), 'full address printed for NEWT');
+        const opt = await pasted(NEWT);
+        await opt.getByText('Unverified', { exact: true }).waitFor();
+        expect((await opt.locator('img').count()) === 0, 'no picture for an unknown token in the picker');
+        await opt.click();
+        await box.waitFor({ state: 'detached' });
+        await page.getByTestId('swap-out').locator('[data-token-icon="identicon"]').waitFor({ timeout: 15_000 });
+        expect((await page.getByTestId('swap-out').locator(`svg[data-identicon="${NEWT}"]`).count()) === 1, 'identicon for NEWT when the API has no picture');
+        await page.getByTestId('swap-out-address').getByText(getAddress(NEWT)).waitFor();
       }
-      for (const a of ['0x0bd7d308f8e1639fab988df18a8011f41eacad73', '0x5fc5360d0400a0fd4f2af552add042d716f1d168']) await page.locator(`.om-ap__opt [data-token-icon="verified"][data-token-address="${a}"]`).waitFor();
-      await closePicker();
       // Pass 2: the API now has a creator picture for NEWT and calls TRAP a look-alike of USDG (fresh page, empty cache).
       mode = 'api';
       await page.reload();
       await page.getByTestId('swap-out').waitFor();
-      await openPicker();
-      const newt = page.getByTestId(`token-option-${NEWT}`);
-      const trap = page.getByTestId(`token-option-${TRAP}`);
-      await newt.locator('[data-token-icon="creator"] img').waitFor({ timeout: 15_000 });
-      expect((await newt.locator('[data-token-icon="creator"] img').getAttribute('src')).startsWith('data:image/png;base64,'), 'creator picture as a data: URL');
-      // Picker rows keep one short chip: a creator picture is "Unverified" (amber dot on the picture).
-      await newt.locator('.om-badge--unverified').getByText('Unverified').waitFor();
-      // TRAP is found by pasting its address (its pool is too old for the "new pools" list); the API calls it a look-alike.
-      const box = page.getByRole('combobox', { name: 'Search by symbol, name or address' });
-      await box.fill(TRAP);
-      await trap.locator('[data-token-icon="lookalike"]').waitFor({ timeout: 30_000 });
-      await trap.locator('[data-token-logo-tag="lookalike"]').getByText('Look-alike').waitFor();
+      // TRAP, chosen with the keyboard: the field shows the warning sign (no picture), the tag and the full address.
+      await pasted(TRAP);
       await box.press('Enter');
       await box.waitFor({ state: 'detached' });
-      await page.getByTestId('swap-out').locator('[data-token-icon="lookalike"]').waitFor();
+      await page.getByTestId('swap-out').locator('[data-token-icon="lookalike"]').waitFor({ timeout: 15_000 });
+      expect((await page.getByTestId('swap-out').locator('[data-token-icon="lookalike"] img').count()) === 0, 'no picture for a look-alike');
       await page.getByTestId('swap-out-tag').locator('[data-token-logo-tag="lookalike"]').waitFor();
       await page.getByTestId('swap-out-address').getByText(getAddress(TRAP)).waitFor();
-      // Re-open: registry (verified), NEWT (creator) and TRAP (look-alike) side by side.
-      await openPicker();
-      await trap.locator('[data-token-icon="lookalike"]').waitFor({ timeout: 15_000 });
-      expect((await trap.locator('[data-token-icon="lookalike"] img').count()) === 0, 'no picture for a look-alike');
-      await trap.locator('[data-token-logo-tag="lookalike"]').getByText('Look-alike').waitFor();
-      for (const a of [NEWT, TRAP]) expect((await page.getByTestId(`token-option-${a}`).innerText()).includes(getAddress(a)), `address still printed for ${a}`);
-      await page.waitForFunction(() => [...document.querySelectorAll('.om-ap__opt img')].every((i) => i.complete && i.naturalWidth > 0));
-      await page.waitForTimeout(350);
-      await page.screenshot({ path: `${DIR}/swap-picker-${theme}.png` });
-      await page.locator('#w-anytok-list').evaluate((el) => (el.scrollTop = el.scrollHeight));
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: `${DIR}/swap-picker-scrolled-${theme}.png` });
-      // Choose NEWT: the field shows the creator picture, the tag and the full address.
-      await newt.locator('.om-ap__sym').click();
-      await page.getByRole('combobox', { name: 'Search by symbol, name or address' }).waitFor({ state: 'detached' });
-      await page.getByTestId('swap-out').locator('[data-token-icon="creator"]').waitFor();
+      // Choose NEWT: the field shows the creator picture (data: URL from the Omega API), the tag and the full address.
+      await (await pasted(NEWT)).click();
+      await box.waitFor({ state: 'detached' });
+      const creator = page.getByTestId('swap-out').locator('[data-token-icon="creator"] img');
+      await creator.waitFor({ timeout: 15_000 });
+      expect((await creator.getAttribute('src')).startsWith('data:image/png;base64,'), 'creator picture as a data: URL');
       await page.getByTestId('swap-out-tag').locator('[data-token-logo-tag="creator"]').waitFor();
       await page.getByTestId('swap-out-address').getByText(getAddress(NEWT)).waitFor();
-      // Price + review: the pair shows both pictures and full addresses.
+      // Price: the pair shows both pictures, the creator words and full addresses.
       await page.getByTestId(`risk-${NEWT}`).and(page.locator('[data-level="high"]')).waitFor({ timeout: 30_000 });
       await page.getByLabel(/You pay/).fill('0.001');
       await page.getByLabel('Swap price').waitFor({ timeout: 30_000 });
-      const pair = page.getByTestId('swap-pair');
+      const pair = page.getByTestId('swap-pair').first();
       await pair.locator('[data-token-icon="verified"]').waitFor();
       await pair.locator('[data-token-icon="creator"]').waitFor();
+      await pair.locator('[data-token-logo-tag="creator"]').getByText('from the creator · not verified').waitFor();
       await pair.getByText(getAddress(NEWT)).waitFor();
+      await pair.getByText('Native asset').waitFor();
       await page.getByTestId('risk-ack').check();
       await pair.scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
       await page.screenshot({ path: `${DIR}/swap-price-${theme}.png` });
-      await page.getByRole('button', { name: 'Review swap' }).click();
-      await page.getByTestId('tx-flow').waitFor();
-      const rpair = page.getByTestId('swap-review-pair');
-      await rpair.locator('[data-token-icon="creator"]').waitFor();
-      await rpair.locator('[data-token-logo-tag="creator"]').getByText('from the creator · not verified').waitFor();
-      await rpair.getByText(getAddress(NEWT)).waitFor();
-      await rpair.getByText('Native asset').waitFor();
-      await rpair.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(250);
-      await page.screenshot({ path: `${DIR}/swap-review-${theme}.png` });
       // Home: the hero and the "Your tokens" table carry the shipped ETH logo.
       await page.goto(`${BASE}/`);
       await page.getByRole('heading', { level: 1, name: 'Overview' }).waitFor();
@@ -481,29 +496,31 @@ const tests = {
       notes.push(`${theme}: verified ${src}; API calls ${[...new Set(logoCalls.map((x) => x.split(':')[0]))].join('/')} (${logoCalls.length}); owned-table icon ${hasOwned ? 'yes' : 'no rows'}`);
       await c.close();
     }
-    results.push({ name: 'token_logos:detail', ok: true, note: `synthetic chain + mocked /v1/token-logo; NEWT creator (data:), TRAP look-alike of USDG, identicons on 404; no third-party images. ${notes.join(' · ')}` });
+    results.push({ name: 'token_logos:detail', ok: true, note: `synthetic chain + token lists + mocked /v1/token-logo; picker logos (ETH included) from this origin; NEWT creator (data:), TRAP look-alike of USDG, identicon on 404; no third-party images. ${notes.join(' · ')}` });
   },
 
   async swap_review_rejected(browser) {
-    const { c, page, rpcMethods, errors } = await ctx(browser, { wallet: { account: USER, chainId: '0x1237', mode: 'reject' }, mockBalance: true });
+    const { c, page, rpcMethods, errors } = await ctx(browser, { wallet: { account: USER, chainId: '0x1237', mode: 'reject' }, mockBalance: true, tokenLists: true });
     await page.goto(`${BASE}/swap`);
     await connect(page);
     expect((await page.locator('select').count()) === 0, 'no native <select> on Swap');
     await page.getByTestId('swap-in').getByText('Verified').waitFor();
     // Keyboard-only token choice through the design-system AssetPicker sheet.
-    const pick = async (field, query, symbol) => {
+    const pick = async (field, query, symbol, address) => {
       await page.getByTestId(field).focus();
       await page.keyboard.press('Enter');
       const box = page.getByRole('combobox', { name: 'Search by symbol, name or address' });
       await box.waitFor();
       await box.focus();
       await page.keyboard.type(query);
+      // The results for what was typed, the checked token first; Enter picks it.
+      await page.locator('.br-tpd__row').first().and(page.getByTestId(`token-option-${address}`)).waitFor({ timeout: 15_000 });
       await page.keyboard.press('Enter');
       await box.waitFor({ state: 'detached' });
       expect((await page.getByTestId(field).getAttribute('aria-label')).startsWith(`${field === 'swap-in' ? 'From' : 'To'}: ${symbol}, verified`), `${field} shows ${symbol}`);
     };
-    await pick('swap-out', 'weth', 'WETH');
-    await pick('swap-out', '0x5fc5', 'USDG');
+    await pick('swap-out', 'weth', 'WETH', WETH);
+    await pick('swap-out', USDG_4663, 'USDG', USDG_4663);
     if (!noShots) {
       await page.getByTestId('swap-in').click();
       await page.getByRole('combobox', { name: 'Search by symbol, name or address' }).waitFor();
@@ -556,10 +573,10 @@ const tests = {
       await page.getByTestId('swap-out').and(page.locator(`[aria-label^="To: ${to},"]`)).waitFor({ timeout: 30_000 });
     };
     const agrees = async (amount) => {
-      const review = page.getByRole('button', { name: 'Review swap' });
+      const review = page.getByRole('button', { name: 'Swap', exact: true });
       await page.getByLabel('Swap price').waitFor({ timeout: 30_000 });
       await page.getByText(/^Balance [1-9][\d,.]* USDG$/).first().waitFor({ timeout: 60_000 });
-      await waitUntil(async () => !(await review.isDisabled()), 60_000, `Review swap enabled for ${amount} USDG`);
+      await waitUntil(async () => !(await review.isDisabled()), 60_000, `Swap enabled for ${amount} USDG`);
       expect((await page.locator('.sw-amount .om-field__error').count()) === 0, `no amount error for ${amount} USDG`);
       expect((await page.getByText(/valid amount|Fix the amount|Not enough USDG/).count()) === 0, `no stale amount message for ${amount} USDG`);
     };
@@ -580,17 +597,15 @@ const tests = {
     await page.getByLabel(/You pay/).fill('2.5');
     await page.getByText('Not enough USDG.').first().waitFor({ timeout: 30_000 });
     await agrees('2.5');
-    // The review opens (first step: approve USDG); the wallet is asked, says no, nothing is sent.
-    await page.getByRole('button', { name: 'Review swap' }).click();
-    await page.getByTestId('tx-flow').waitFor();
-    await page.getByTestId('live-ack').check();
-    await page.getByRole('button', { name: 'Authorize' }).click();
-    await page.getByTestId('tx-rejected').waitFor({ timeout: 15_000 });
+    // One click: the first step (approve USDG) goes straight to the wallet, which says no; nothing is sent.
+    await page.getByRole('button', { name: 'Swap', exact: true }).click();
+    await page.getByText('You said no in your wallet. Nothing was sent.').waitFor({ timeout: 15_000 });
+    expect((await page.getByTestId('tx-flow').count()) === 0, 'no review screen');
     const sent = await page.evaluate(() => window.__sentTx);
     expect(sent.length === 1 && sent[0].to.toLowerCase() === USDG && sent[0].data.startsWith('0x095ea7b3'), `first request approves USDG (${sent[0]?.to} ${sent[0]?.data?.slice(0, 10)})`);
     expect(!rpcMethods.includes('eth_sendRawTransaction'), 'nothing broadcast');
     expect(errors.length === 0, `page errors: ${errors}`);
-    results.push({ name: 'swap_usdg_eth:detail', ok: true, note: 'link ?out=ETH&amount=5 (balance held back 4 s) → USDG → ETH, price + Review on; typed 2.5 while the balance read 0 → "Not enough USDG", then the real balance → no stale amount error, Review on; approve(USDG) asked and rejected (4001)' });
+    results.push({ name: 'swap_usdg_eth:detail', ok: true, note: 'link ?out=ETH&amount=5 (balance held back 4 s) → USDG → ETH, price + Swap on; typed 2.5 while the balance read 0 → "Not enough USDG", then the real balance → no stale amount error, Swap on; one click → approve(USDG) asked and rejected (4001)' });
     if (!noShots) await tallShot(page, `${SHOTS}/state-swap-usdg-eth-1440.png`);
     await c.close();
   },
@@ -612,23 +627,35 @@ const tests = {
     await c.route('https://api.relay.link/**', async (route) => {
       apiCalls.push('relay');
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' } });
-      await route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: swapUser(readFileSync(new URL('relay-quote-eth-4663-1.json', FX), 'utf8')) });
+      // Relay is quoted for the deposit after the Omega fee (the Omega Relay contract takes it on top): the recorded
+      // quote is moved to the amount asked for, as packages/chain/src/relayFee.test.ts does.
+      const j = JSON.parse(swapUser(readFileSync(new URL('relay-quote-eth-4663-1.json', FX), 'utf8')));
+      const amount = String(JSON.parse(route.request().postData() ?? '{}').amount ?? '');
+      if (/^\d+$/.test(amount)) {
+        j.details.currencyIn.amount = amount;
+        if (j.protocol?.v2?.paymentDetails) j.protocol.v2.paymentDetails.amount = amount;
+        for (const st of j.steps) if (st.id === 'deposit') st.items[0].data.value = amount;
+      }
+      await route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(j) });
     });
     await page.goto(`${BASE}/bridge`);
     await connect(page);
     const box = page.getByTestId('route-compare');
     await box.waitFor();
     await box.getByLabel('Amount (ETH)').fill('0.1');
-    await box.getByRole('button', { name: 'Get prices' }).click();
+    await box.getByRole('button', { name: /^(Get|Refresh) prices$/ }).click();
     const table = page.getByRole('region', { name: 'Bridge routes' });
     await table.waitFor({ timeout: 15_000 });
     for (const id of ['across', 'relay']) await page.getByTestId(`route-${id}`).waitFor();
     if (await page.getByTestId('route-canonical').count()) throw new Error('the official bridge is no longer offered on /bridge');
-    await page.getByTestId('route-across').getByTitle('0.099868733274651514 ETH').waitFor();
-    // Across goes through the fee wrapper (BRIDGE_ACROSS); Relay charges no Omega fee (its app fee could not be
-    // claimed by the sink contract).
+    // Across is quoted for the amount after the Omega fee (10 bps, live fee table), then floored to the 4663 minimum
+    // relayer fee: the full-precision amount on hover is exactly that.
+    const acrossNet = acrossNetRequest({ originChainId: 4663, destinationChainId: 1, asset: 'ETH', amount: 10n ** 17n, depositor: USER, recipient: USER }, { wrapper: '0x4925669b7f9ef4b11fab16e80d25d1768b10990b', bps: 10 }).amount;
+    await page.getByTestId('route-across').getByTitle(`${formatEther(acrossFlooredOutput(4663, acrossNet, 99_868_733_274_651_514n))} ETH`, { exact: true }).waitFor();
+    // Across goes through the Omega Across contract (BRIDGE_ACROSS), Relay through the Omega Relay contract (BRIDGE_FAST,
+    // live since 2026-12-18): both show the Omega fee they include.
     await page.getByTestId('omega-fee-across').getByText(/Includes Omega fee/).waitFor();
-    await page.getByTestId('omega-fee-relay').getByText('Omega fee: none yet').waitFor();
+    await page.getByTestId('omega-fee-relay').getByText(/Includes Omega fee/).waitFor();
     if (!noShots) await tallShot(page, `${SHOTS}/state-bridge-routes-1440.png`);
     // One click (owner 2026-12-17): "Bridge" goes straight to the wallet, no review screen.
     await page.getByTestId('bridge-go-across').click();
@@ -645,7 +672,7 @@ const tests = {
     expect(tx.data.toLowerCase().includes(USER.slice(2).toLowerCase()), 'recipient/depositor is the connected account');
     expect(!rpcMethods.some((m) => /sendRawTransaction|sendTransaction/.test(m)), 'nothing broadcast');
     expect(errors.length === 0, `page errors: ${errors}`);
-    results.push({ name: 'bridge_partner_routes_rejected:detail', ok: true, note: `Across/Relay APIs from recorded fixtures (${[...new Set(apiCalls)].join(',')}); 3 routes compared; Across deposit via the Omega wrapper to ${tx.to} (${(tx.data.length - 2) / 2} bytes, value ${tx.value}) rejected with 4001` });
+    results.push({ name: 'bridge_partner_routes_rejected:detail', ok: true, note: `Across/Relay APIs from recorded fixtures (${[...new Set(apiCalls)].join(',')}); Across and Relay compared, both with the Omega fee; Across deposit via the Omega wrapper to ${tx.to} (${(tx.data.length - 2) / 2} bytes, value ${tx.value}) rejected with 4001` });
     await c.close();
   },
 
@@ -759,16 +786,17 @@ const tests = {
     await page.getByTestId('send-to').fill(FRIEND);
     await page.locator('[data-testid="send-to-check"][data-level="ok"], [data-testid="send-to-check"][data-level="warn"]').waitFor({ timeout: 45_000 });
     if ((await page.getByTestId('send-to-check').getAttribute('data-level')) === 'warn') await page.getByTestId('send-warn-ack').check();
-    await page.getByLabel(/Amount \(/).fill('0.001');
+    // 0.0001 ETH: the account holds well under 0.001 ETH now (0.00084 on 2026-12-21), and Send stays off above the balance.
+    await page.getByLabel(/Amount \(/).fill('0.0001');
     await page.getByTestId('send-review').click();
     await page.getByText('You said no in your wallet. Nothing was sent.').waitFor({ timeout: 30_000 }).catch(async () => { throw new Error(`no decline message: ${(await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(-300)}`); });
     expect((await page.getByTestId('tx-flow').count()) === 0, 'no review screen');
     const sent = await page.evaluate(() => window.__sentTx);
     expect(sent.length === 1, `one wallet request, got ${sent.length}`);
-    expect(sent[0].to.toLowerCase() === FRIEND && BigInt(sent[0].value) === 10n ** 15n && (sent[0].data ?? '0x') === '0x', `exact 0.001 ETH to the friend: ${JSON.stringify(sent[0])}`);
+    expect(sent[0].to.toLowerCase() === FRIEND && BigInt(sent[0].value) === 10n ** 14n && (sent[0].data ?? '0x') === '0x', `exact 0.0001 ETH to the friend: ${JSON.stringify(sent[0])}`);
     expect(!rpcMethods.includes('eth_sendRawTransaction'), 'nothing broadcast');
     expect(errors.length === 0, `page errors: ${errors}`);
-    results.push({ name: 'send_one_click_rejected:detail', ok: true, note: 'Send → wallet asked for exactly 0.001 ETH to the friend, no review screen; declined → "Nothing was sent"' });
+    results.push({ name: 'send_one_click_rejected:detail', ok: true, note: 'Send → wallet asked for exactly 0.0001 ETH to the friend, no review screen; declined → "Nothing was sent"' });
     await c.close();
   },
 
@@ -899,71 +927,52 @@ const tests = {
       await page.getByText(/Balance 0(\.0+)? ETH/).first().waitFor({ timeout: 20_000 });
       await page.getByLabel(/You pay/).fill('5');
       await page.getByText('More than your available balance.').first().waitFor();
-      const review = page.getByRole('button', { name: 'Review swap' });
-      expect((await review.count()) === 0 || (await review.isDisabled()), 'no review for an amount above the balance');
+      const swap = page.getByRole('button', { name: 'Swap', exact: true });
+      await swap.waitFor();
+      expect(await swap.isDisabled(), 'no swap for an amount above the balance');
       expect(errors.length === 0, `page errors: ${errors}`);
       await c.close();
     }
-    // 4) Transparency: the API's contract list as production serves it (null fields for HoodLock's own contract).
-    {
-      const { c, page, errors } = await ctx(browser, {});
-      const items = [
-        { chainId: 4663, chain: 'Robinhood Chain', name: 'FeeCollector', address: null, status: 'not deployed', owner: 'Omega', upgradeable: false, sourceVerified: false },
-        { chainId: 4663, chain: 'Robinhood Chain', name: 'HoodLock RobinhoodLocker', address: '0xd0f7d8c6e9f6d80c297bebe4f7fd1b9c8125c32f', status: 'external (third-party, read-only)', owner: 'HoodLock (not Omega)', upgradeable: null, sourceVerified: null },
-      ];
-      // Every other API read is answered by the production API (read-only GET), whatever API base this build uses.
-      await c.route(/^(http:\/\/127\.0\.0\.1:3500|https:\/\/api\.omegavault\.tech)\/v1\//, async (r) => {
-        const u = new URL(r.request().url());
-        if (u.pathname === '/v1/contracts') return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ items }) });
-        if (r.request().method() !== 'GET') return r.abort();
-        try {
-          const res = await fetch(`https://api.omegavault.tech${u.pathname}${u.search}`, { signal: AbortSignal.timeout(15_000) });
-          return await r.fulfill({ status: res.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: await res.text() });
-        } catch {
-          return r.abort().catch(() => undefined);
-        }
-      });
-      // The devnet build's CSP allows the local API port only; the route above answers it.
-      await c.addInitScript(`localStorage.setItem('omega.web.v1.settings', JSON.stringify({ apiBaseUrl: 'http://127.0.0.1:3500' }))`);
-      await page.goto(`${BASE}/transparency`);
-      await page.getByText('Omega API /v1/contracts').waitFor({ timeout: 20_000 });
-      await page.getByRole('cell', { name: 'HoodLock RobinhoodLocker' }).waitFor();
-      expect((await page.getByText('Built-in list (server not reachable)').count()) === 0, 'contract list not reported as unreachable');
-      expect(errors.length === 0, `page errors: ${errors}`);
-      await c.close();
-    }
-    results.push({ name: 'plain_errors:detail', ok: true, note: 'RPC down → "Network not answering" + Unknown balance; wallet chain 1 → asked to switch to 4663 on connect; refused → wrong-network note (chain 1 vs 4663); 5 ETH on a 0-balance account → "More than your available balance." and no review; /v1/contracts with null fields → shown as the API list' });
+    // 4) The API's contract list with null fields: apps/web/src/flows/transparencyContracts.test.ts (its page is not routed).
+    results.push({ name: 'plain_errors:detail', ok: true, note: 'RPC down → "Network not answering" + Unknown balance; wallet chain 1 → asked to switch to 4663 on connect; refused → wrong-network note (chain 1 vs 4663); 5 ETH on a 0-balance account → "More than your available balance." and Swap off' });
   },
 
+  // Owner 2026-12-19: the Transparency page stays hidden until Omega has users and earned fees (TRANSPARENCY_PAGE_OPEN in
+  // apps/web/src/app/pageFlags.ts). The route answers "Page not found"; no nav item, no command, nothing fetched for it.
   async transparency_empty_and_demo(browser) {
     const { c, page, errors } = await ctx(browser, {});
-    await c.route('http://127.0.0.1:3500/**', (r) => r.abort());
+    const apiCalls = [];
+    await c.route('http://127.0.0.1:3500/**', (r) => (apiCalls.push(new URL(r.request().url()).pathname), r.abort()));
     await page.goto(`${BASE}/transparency`);
-    // Owner 2026-12-18: no "not available" box, no period picker, no demo switch, no fee source note, and the
-    // multisig signers link only for a connected team wallet.
-    await page.getByTestId('fee-notice').waitFor({ timeout: 20_000 });
-    await page.waitForTimeout(1500);
-    expect((await page.getByText('Numbers not available right now').count()) === 0, 'no "not available" box');
+    await page.getByText('Page not found').first().waitFor({ timeout: 20_000 });
+    expect((await page.getByTestId('fee-notice').count()) === 0, 'no transparency sections');
     expect((await page.getByRole('switch', { name: 'Demo dataset' }).count()) === 0, 'no demo switch');
-    expect((await page.getByRole('group', { name: 'Period' }).count()) === 0, 'no period picker');
-    expect((await page.getByText('Read now from the fee contract').count()) === 0, 'no fee source note');
-    expect((await page.getByTestId('open-fee-admin').count()) === 0, 'signers link hidden when signed out');
+    expect((await page.locator('a[href="/transparency"]').count()) === 0, 'no link to the hidden page');
+    await page.keyboard.press('Control+k');
+    const cmd = page.getByRole('combobox', { name: 'Search commands' });
+    await cmd.waitFor();
+    await page.keyboard.type('transparency');
+    await page.waitForTimeout(400);
+    expect((await page.getByRole('option', { name: /Transparency|Demo dataset/ }).count()) === 0, 'no command opens it');
+    await page.keyboard.press('Escape');
+    expect(!apiCalls.some((x) => /revenue|team-ledger|burns|contracts/.test(x)), `nothing fetched for it: ${apiCalls.join(', ')}`);
     expect(errors.length === 0, `page errors: ${errors}`);
-    if (!noShots) await tallShot(page, `${SHOTS}/state-transparency-demo-1440.png`);
+    if (!noShots) await tallShot(page, `${SHOTS}/state-transparency-hidden-1440.png`);
     await c.close();
+    results.push({ name: 'transparency_empty_and_demo:detail', ok: true, note: 'page hidden (owner 2026-12-19): /transparency → Page not found, no nav link, no command, no API reads for it' });
   },
 
   async fees_public_and_admin(browser) {
     const { c, page, errors } = await ctx(browser, {});
     await c.route('http://127.0.0.1:3500/**', (r) => r.abort());
-    await page.goto(`${BASE}/transparency`);
+    // The public fee table lives on /fees (its old home, the Transparency page, is hidden).
+    await page.goto(`${BASE}/fees`);
     await page.getByTestId('fee-notice').waitFor({ timeout: 20_000 });
     const notice = await page.getByTestId('fee-notice').innerText();
     expect(/Fee changes are announced 48 hours ahead/.test(notice), `fee notice: ${notice}`);
     expect((await page.getByTestId('fee-SWAP_STANDARD').innerText()).includes('0.30%'), 'swap fee 0.30%');
     expect((await page.getByTestId('fee-POOL_DEPOSIT').innerText()).includes('0.25%'), 'deposit fee 0.25%');
     expect((await page.getByTestId('fee-SWAP_SHIELDED').innerText()).includes('0.50%'), 'private swap 0.50%');
-    await page.goto(`${BASE}/fees`);
     // The change form sits in the folded "For multisig signers" section of /fees.
     await page.getByTestId('fees-signers').locator(':scope > summary').click();
     await page.getByTestId('fee-product').waitFor();
@@ -1239,11 +1248,18 @@ const tests = {
     await c.close();
   },
 
-  // Extension "Send privately" hands a destination to the web app in the fragment; the send tab opens pre-filled.
+  // An old extension "Send privately" link (/privacy#send=<destination>). The privacy tools are hidden (owner
+  // 2026-12-17; the extension now pays receive codes from its own private balance): the link opens the Privacy guide
+  // in Help, and the destination does not stay in the address bar. (Pre-fill with the tools on: the privacy fork run.)
   async privacy_send_prefill(browser) {
     const { c, page, errors } = await ctx(browser, {});
-    await page.goto(`${BASE}/privacy#send=${encodeURIComponent('st:eth:0x' + '02' + 'ab'.repeat(32) + '03' + 'cd'.repeat(32))}`);
-    await page.getByRole('tab', { name: 'Send', exact: true, selected: true }).waitFor();
+    const dest = 'st:eth:0x' + '02' + 'ab'.repeat(32) + '03' + 'cd'.repeat(32);
+    await page.goto(`${BASE}/privacy#send=${encodeURIComponent(dest)}`);
+    await page.waitForURL(`${BASE}/help/privacy`, { timeout: 20_000 });
+    await page.getByText('Private payments in OMEGA').first().waitFor();
+    expect(!page.url().includes('send=') && !page.url().includes('st:eth'), `destination dropped from the address bar: ${page.url()}`);
+    expect((await page.getByRole('tab', { name: 'Send', exact: true }).count()) === 0, 'no private send tab');
+    expect((await page.getByText(dest.slice(0, 24)).count()) === 0, 'destination not shown anywhere');
     expect(errors.length === 0, `page errors: ${errors}`);
     await c.close();
   },
@@ -1383,6 +1399,8 @@ Object.assign(tests, baseSwapForkTests({ ctx, expect, SHOTS, noShots, procs, tmp
 Object.assign(tests, baseVaultForkTests({ ctx, expect, SHOTS, noShots, procs, tmp: TMP, port: Number(process.env.OMEGA_WEB_E2E_BASEVAULT_PORT ?? PORT + 4), results }));
 // Agent wallets (/agents) on LOCAL forks against the real deployed agent wallet factories (e2e/agents-fork.mjs): own forks, build and preview.
 Object.assign(tests, agentsForkTests({ ctx, expect, SHOTS, noShots, procs, tmp: TMP, port: Number(process.env.OMEGA_WEB_E2E_AGENTS_PORT ?? PORT + 5), results }));
+// Extension handoff on Base on a LOCAL fork of Base (e2e/handoff-base-fork.mjs): own fork, the suite's build.
+Object.assign(tests, handoffBaseForkTests({ ctx, connect, expect, BASE, SHOTS, noShots, procs }));
 // Deployed-contract tests (e2e/exec-tests.mjs) run against the fork build; they get the helpers they need.
 for (const [name, fn] of Object.entries(execTests)) tests[name] = (browser) => fn(browser, { ctx, connect, fork: execFork, base: EXEC_BASE, results, noShots, shots: SHOTS, tallShot, tmp: TMP });
 
@@ -1461,7 +1479,10 @@ execSync(`npx vite build --outDir ${TMP}/prod-dist-${PORT} --emptyOutDir`, { cwd
   results.push({ name: 'prod_build_csp', ok, note: `production connect-src: ${csp.split('; ').find((d) => d.startsWith('connect-src'))}` });
   console.log(ok ? 'PASS' : 'FAIL', 'prod_build_csp');
 }
-execSync(`npx vite build --mode devnet${OUTDIR ? ` --outDir ${OUTDIR} --emptyOutDir` : ''}`, { cwd: ROOT, stdio: 'ignore', env: { ...process.env, VITE_CEREMONY_ORIGINS: `http://127.0.0.1:${CEREMONY_PORT}` } });
+// The handoff tests open links that name this unpacked-extension id: the build must know it (a local .env.devnet may
+// name another checkout's id; the variable from the environment wins).
+const E2E_EXTENSION_ID = 'bljndhadbeejlcaohjggpojmhlkjcikf';
+execSync(`npx vite build --mode devnet${OUTDIR ? ` --outDir ${OUTDIR} --emptyOutDir` : ''}`, { cwd: ROOT, stdio: 'ignore', env: { ...process.env, VITE_CEREMONY_ORIGINS: `http://127.0.0.1:${CEREMONY_PORT}`, VITE_EXTENSION_DEV_ID: E2E_EXTENSION_ID } });
 let devnet = null;
 const DEVNET_TESTS = ['devnet_vault', 'privacy_shielded_devnet'];
 if (!only || only.some((n) => DEVNET_TESTS.includes(n))) {
@@ -1543,6 +1564,18 @@ for (const [name, fn] of Object.entries(tests)) {
   } catch (e) {
     results.push({ name, ok: false, ms: Date.now() - t, note: e.message.split('\n')[0] });
     console.log('FAIL', name, e.message.split('\n').slice(0, 3).join(' | '));
+    // OMEGA_WEB_E2E_FAIL_DIR=<dir>: screenshot and text of every page the failed test left open (for debugging).
+    if (process.env.OMEGA_WEB_E2E_FAIL_DIR) {
+      mkdirSync(process.env.OMEGA_WEB_E2E_FAIL_DIR, { recursive: true });
+      let i = 0;
+      for (const p of browser.contexts().flatMap((x) => x.pages())) {
+        const f = `${process.env.OMEGA_WEB_E2E_FAIL_DIR}/${name}-${i++}`;
+        await p.screenshot({ path: `${f}.png`, fullPage: true }).catch(() => undefined);
+        writeFileSync(`${f}.txt`, `${p.url()}\n\n${await p.evaluate(() => document.body.innerText).catch(() => '')}`);
+      }
+    }
+    // A failed test leaves its context open: close it so the next test starts clean.
+    await Promise.all(browser.contexts().map((x) => x.close().catch(() => undefined)));
   }
 }
 if (!noShots && (!only || only.includes('shots'))) await screenshots(browser);

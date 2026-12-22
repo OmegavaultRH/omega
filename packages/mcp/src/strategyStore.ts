@@ -115,6 +115,11 @@ export interface PaymentRecord {
   nonce: number;
   at: number;
   reason?: string;
+  /** How it pays: a direct transfer (default, older records) or a registered EIP-3009 authorization (`hash` is the
+   *  registration transaction, `digest` what the wallet's isValidSignature accepts). */
+  method?: 'direct-transfer' | 'eip3009';
+  digest?: Hex;
+  authorization?: { validAfter: string; validBefore: string; nonce: Hex };
 }
 
 export interface StoreState {

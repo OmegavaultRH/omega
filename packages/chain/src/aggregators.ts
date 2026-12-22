@@ -152,6 +152,26 @@ export const UNISWAP_V4_DEPLOYMENTS: Readonly<Record<number, { quoter: Addr; poo
     stateView: '0xa3c0c9b65bad0b08107aa264b0f3db444b867a71',
     weth: '0x4200000000000000000000000000000000000006',
   },
+  // Arbitrum One, OP Mainnet, Unichain: Uniswap's v4 deployment page; StateView.poolManager() and V4Quoter.poolManager()
+  // read on each chain 2026-12-22 and equal to the PoolManager pinned in contracts/deploy/<chain>.config.json.
+  42161: {
+    quoter: '0x3972c00f7ed4885e145823eb7c655375d275a1c5',
+    poolManager: '0x360e68faccca8ca495c1b759fd9eee466db9fb32',
+    stateView: '0x76fd297e2d437cd7f76d50f01afe6160f86e9990',
+    weth: '0x82af49447d8a07e3bd95bd0d56f35241523fbab1',
+  },
+  10: {
+    quoter: '0x1f3131a13296fb91c90870043742c3cdbff1a8d7',
+    poolManager: '0x9a13f98cb987694c9f086b1f5eb990eea8264ec3',
+    stateView: '0xc18a3169788f4f75a170290584eca6395c75ecdb',
+    weth: '0x4200000000000000000000000000000000000006',
+  },
+  130: {
+    quoter: '0x333e3c607b141b18ff6de9f258db6e77fe7491e0',
+    poolManager: '0x1f98400000000000000000000000000000000004',
+    stateView: '0x86e8631a016f9068c3f085faf484ee3f5fdee8f2',
+    weth: '0x4200000000000000000000000000000000000006',
+  },
 };
 export const V4_POOL_PARAMS = [
   { fee: 100, tickSpacing: 1 },

@@ -44,6 +44,8 @@ async function enrolledKeys(url, vault) {
  * itself) when the vault is not shown yet, otherwise "Add this browser" / "Start again" on its card.
  */
 async function addThisBrowser(page, words, pass = 'recovered device passphrase') {
+  // After a reload the saved vault card renders a moment after the page: wait briefly before choosing the path.
+  await page.getByTestId('vault-record').first().waitFor({ timeout: 8_000 }).catch(() => undefined);
   if (!(await page.getByTestId('vault-record').count())) {
     await page.getByTestId('vault-import-open').click();
     await page.getByTestId('vault-import-words').fill(words.join(' '));
@@ -67,7 +69,9 @@ async function linkSecond(A, B, url, vault, label = 'Second browser') {
   // On B: Import vault → "I have a linking code instead".
   await B.page.getByTestId('vault-import-open').click();
   await B.page.getByTestId('vault-import-use-code').click();
-  await B.page.getByTestId('link-offer').fill(offer);
+  await B.page.getByTestId('link-offer').fill(offer).catch(async (e) => {
+    throw new Error(`${e.message.split('\n')[0]} · page: ${(await B.page.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 900)}`);
+  });
   await B.page.getByTestId('link-offer-check').click();
   await B.page.getByText('Omega vault').first().waitFor({ timeout: 30_000 });
   await B.page.getByTestId('link-label').fill(label);
@@ -83,8 +87,10 @@ async function linkSecond(A, B, url, vault, label = 'Second browser') {
   await A.page.getByTestId('pair-device-pass').fill(DEVICE_PASS);
   await A.page.getByTestId('pair-sign').click();
   await authorize(A.page, 'add device');
-  await B.page.getByTestId('link-done').waitFor({ state: 'visible', timeout: 90_000 });
-  await waitFor(async () => Number(await call(url, vault, VAULT, 'activeDeviceCount')) === 2, 30_000, 'two active devices');
+  await waitFor(async () => Number(await call(url, vault, VAULT, 'activeDeviceCount')) === 2, 60_000, 'two active devices');
+  await B.page.getByTestId('link-done').waitFor({ state: 'visible', timeout: 90_000 }).catch(async (e) => {
+    throw new Error(`${e.message.split('\n')[0]} (the vault lists 2 devices) · B: ${(await B.page.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 700)}`);
+  });
 }
 const FEE_CONFIG = parseAbi(['function feeBps(bytes32 product) view returns (uint16)']);
 const WETH_ABI = parseAbi(['function deposit() payable', 'function approve(address,uint256) returns (bool)', 'function balanceOf(address) view returns (uint256)']);
@@ -132,14 +138,17 @@ async function createVault(page, env, { days = 7 }) {
   await page.getByTestId('vault-activate').click();
   await waitFor(async () => (await page.evaluate(() => window.__sentTx.length)) > n0, 60_000, 'create vault sent');
   const created = (await page.evaluate(() => window.__sentTx)).at(-1);
-  expect(created.to.toLowerCase() === env.fork.contracts.vaultFactory, `createVault goes to the deployed factory (${created.to})`);
+  // New vaults go to the newest deployed factory (vaultFactoryV2 on 4663), as in exec-vault.mjs.
+  const factory = (env.fork.contracts.vaultFactoryV2 ?? env.fork.contracts.vaultFactory ?? '').toLowerCase();
+  expect(created.to.toLowerCase() === factory, `createVault goes to the deployed factory ${factory} (${created.to})`);
   await vaultTab(page, 'Details', 180000);
   await page.getByText('matches backup').waitFor({ timeout: 180_000 }).catch(async (e) => {
     throw new Error(`${e.message.split('\n')[0]} · page: ${await screen(page)}`);
   });
-  const addr = await page.getByTestId('vault-record').first().innerText();
-  const vault = addr.match(/Address\s*(0x[0-9a-f]{40})/i)?.[1]?.toLowerCase();
-  expect(vault, `vault address shown: ${addr.slice(0, 300)}`);
+  // The vault's address is on its Deposit tab (the Details tab no longer prints it), as in exec-vault.mjs.
+  await vaultTab(page, 'Deposit');
+  const vault = await depositAddress(page);
+  await vaultTab(page, 'Details');
   return { vault, words };
 }
 
@@ -170,6 +179,9 @@ export const lifecycleExecTests = {
     const offer = await A.page.getByTestId('pair-offer-text').inputValue();
     expect(offer.startsWith('omega-pair:v1?c=4663&v=' + vault), `offer names the vault: ${offer}`);
     const B = await open(browser, env, OTHER);
+    // The linking-code field sits behind Import vault → "I have a linking code instead", as in linkSecond.
+    await B.page.getByTestId('vault-import-open').click();
+    await B.page.getByTestId('vault-import-use-code').click();
     await B.page.getByTestId('link-offer').fill(offer);
     await B.page.getByTestId('link-offer-check').click();
     await B.page.getByText('Omega vault').first().waitFor({ timeout: 30_000 });
@@ -243,7 +255,9 @@ export const lifecycleExecTests = {
       const n0 = await R.page.evaluate(() => window.__sentTx.length);
       await addThisBrowser(R.page, words);
       // Straight to the wallet (no review screen); the decoded checks still gate the send.
-      await waitFor(async () => (await R.page.evaluate(() => window.__sentTx.length)) > n0, 90_000, `${label} sent`);
+      await waitFor(async () => (await R.page.evaluate(() => window.__sentTx.length)) > n0, 90_000, `${label} sent`).catch(async (e) => {
+        throw new Error(`${e.message} · page: ${(await R.page.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 900)}`);
+      });
       const c = 'sent without a review screen';
       const [pk, after] = await waitFor(async () => {
         const p = await call(url, vault, VAULT, 'pendingRecovery');
@@ -332,6 +346,7 @@ export const lifecycleExecTests = {
     await A.page.getByRole('button', { name: 'Close' }).first().click().catch(() => undefined);
     await A.page.reload();
     await ensureConnected(A.page, env);
+    await vaultTab(A.page, 'Devices');
     const selfBtn = A.page.getByTestId(`revoke-pick-${aKey.slice(2, 10)}`);
     await selfBtn.waitFor({ timeout: 60_000 });
     await A.page.waitForFunction((id) => /only device/.test(document.querySelector(`[data-testid="${id}"]`)?.getAttribute('title') ?? ''), `revoke-pick-${aKey.slice(2, 10)}`, { timeout: 60_000 });
@@ -411,8 +426,10 @@ export const lifecycleExecTests = {
     // 4. The NEW kit starts a recovery with the new 7-day wait.
     await R.page.reload();
     await ensureConnected(R.page, env);
+    const n0 = await R.page.evaluate(() => window.__sentTx.length);
     await startRecovery(newKit);
-    await authorize(R.page, 'start recovery with the new kit');
+    // Straight to the wallet (no review screen), as in exec_vault_recovery.
+    await waitFor(async () => (await R.page.evaluate(() => window.__sentTx.length)) > n0, 90_000, 'start recovery with the new kit sent');
     const [, after] = await waitFor(async () => {
       const p = await call(url, vault, VAULT, 'pendingRecovery');
       return p[1] !== 0n ? p : null;
