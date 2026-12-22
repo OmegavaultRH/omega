@@ -8,6 +8,7 @@ import {OmegaFeeConfig} from "../../../src/economics/OmegaFeeConfig.sol";
 import {BuybackReserve} from "../../../src/economics/BuybackReserve.sol";
 import {OmegaUniversalSwapAdapter as U} from "../../../src/dex/OmegaUniversalSwapAdapter.sol";
 import {OmegaSwapRouter as R} from "../../../src/dex/OmegaSwapRouter.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 interface IWethLive {
     function deposit() external payable;
@@ -64,7 +65,7 @@ contract RT6LiveRouterFork is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not 4663");
         forked = true;
     }

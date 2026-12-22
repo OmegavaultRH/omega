@@ -14,6 +14,7 @@ import path from 'node:path';
 import { encodeAbiParameters, encodeFunctionData, erc20Abi, keccak256, toHex } from 'viem';
 import { freePort } from './deploy-admin.mjs';
 import { RH_RPC, serve } from './multichain.mjs';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const FOUNDRY = path.join(os.homedir(), '.foundry/bin');
 const BASE_RPC = 'https://mainnet.base.org';
@@ -35,7 +36,7 @@ const balanceOf = async (url, who) => BigInt(await rpc(url, 'eth_call', [{ to: U
 async function startBaseFork(procs, log) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const proc = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', BASE_RPC, '--chain-id', '8453', '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
+  const proc = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', BASE_RPC, ...forkBlockArgs(8453, BASE_RPC), '--chain-id', '8453', '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
   procs.push(proc);
   for (let i = 0; i < 150; i++) {
     try {

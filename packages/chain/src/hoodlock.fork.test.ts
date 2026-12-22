@@ -27,6 +27,7 @@ import {
   simulateHoodLockTx,
   type HoodLockTx,
 } from './hoodlockWrite.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const FORK = process.env.OMEGA_FORK === '1';
 const LIVE = process.env.OMEGA_LIVE === '1';
@@ -60,7 +61,7 @@ describe.skipIf(!FORK)('HoodLock lock → extend → withdraw on an anvil fork o
   const wethBal = (a: `0x${string}`) => rc.client.readContract({ address: WETH, abi: erc20Abi, functionName: 'balanceOf', args: [a] });
 
   beforeAll(async () => {
-    anvil = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', UPSTREAM, '--port', String(PORT), '--chain-id', '4663', '--silent'], { stdio: 'ignore' });
+    anvil = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', UPSTREAM, ...forkBlockArgs(4663, UPSTREAM), '--port', String(PORT), '--chain-id', '4663', '--silent'], { stdio: 'ignore' });
     for (let i = 0; i < 120; i++) {
       try {
         if ((await rpc('eth_chainId')) === '0x1237') break;

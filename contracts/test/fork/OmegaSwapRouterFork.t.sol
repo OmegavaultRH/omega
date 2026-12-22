@@ -10,6 +10,7 @@ import {IOmegaFeeConfig} from "../../src/economics/interfaces/IOmegaFeeConfig.so
 import {OmegaUniversalSwapAdapter as U} from "../../src/dex/OmegaUniversalSwapAdapter.sol";
 import {OmegaSwapRouter as R} from "../../src/dex/OmegaSwapRouter.sol";
 import {IV4PoolManagerSwap} from "../../src/dex/interfaces/IUniversalVenues.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 interface IERC20F {
     function balanceOf(address) external view returns (uint256);
@@ -97,7 +98,7 @@ contract OmegaSwapRouterForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not 4663");
         forked = true;
         address live = vm.envOr("OMEGA_FORK_SR_LIVE", address(0));

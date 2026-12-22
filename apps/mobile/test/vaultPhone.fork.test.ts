@@ -27,6 +27,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { forkBlock } from '../../../tests/fork/forkBlock.ts';
 import { fileURLToPath } from 'node:url';
 import { formatEther, keccak256, parseAbi, toHex, type Hex } from 'viem';
 import type { ReadClient } from '@omega/chain';
@@ -165,7 +166,7 @@ describe.skipIf(!RUN)('phone vault on a fork of 4663: 24 words â†’ device key â†
     const bin = process.env.ANVIL_BIN ?? path.join(os.homedir(), '.foundry/bin/anvil');
     // Pin the fork to one recent block (the public RPC keeps old state for only minutes; a private RPC has archive state).
     const head = BigInt(await rpc<string>('eth_blockNumber', [], UPSTREAM));
-    const block = process.env.OMEGA_FORK_BLOCK ? BigInt(process.env.OMEGA_FORK_BLOCK) : head - 5n;
+    const block = forkBlock(4663, UPSTREAM) ?? head - 5n; // tests/fork-blocks.json (pinned from OMEGA_FORK_UPSTREAM)
     const cups = Number(process.env.OMEGA_FORK_CUPS ?? (PRIVATE ? 0 : 60));
     const limit = cups > 0 ? ['--compute-units-per-second', String(cups)] : ['--no-rate-limit'];
     anvil = spawn(bin, ['--fork-url', UPSTREAM, '--fork-block-number', block.toString(), '--port', String(PORT), '--host', '127.0.0.1', '--retries', '40', '--fork-retry-backoff', '2000', '--timeout', '60000', ...limit, '--silent'], { stdio: ['ignore', 'ignore', 'pipe'] });

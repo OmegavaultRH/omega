@@ -10,6 +10,7 @@ import {OmegaTransferFeeRouter} from "../../../src/fees/OmegaTransferFeeRouter.s
 import {OmegaUniversalSwapAdapter} from "../../../src/dex/OmegaUniversalSwapAdapter.sol";
 import {OmegaSwapFeeAdapter} from "../../../src/dex/OmegaSwapFeeAdapter.sol";
 import {IPQVerifier} from "../../../src/vault/IPQVerifier.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 interface IERC20RT4 {
     function balanceOf(address) external view returns (uint256);
@@ -329,7 +330,7 @@ contract RT4LiveInvariantForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663 && address(Live.COLLECTOR).code.length != 0, "not a fork of the live core");
         forked = true;
 

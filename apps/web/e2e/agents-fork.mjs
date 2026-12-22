@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { encodeAbiParameters, encodeFunctionData, getContractAddress, keccak256, parseAbi, toHex } from 'viem';
 import { freePort } from './deploy-admin.mjs';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const DEPLOYMENTS = { 8453: fileURLToPath(new URL('../../../packages/chain/src/deployments.8453.ts', import.meta.url)), 4663: fileURLToPath(new URL('../../../packages/chain/src/deployments.4663.ts', import.meta.url)) };
@@ -90,7 +91,7 @@ const waitFor = async (fn, ms, what) => {
 async function startFork(procs, chainId, upstream, log) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const proc = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', upstream, '--chain-id', String(chainId), '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
+  const proc = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', upstream, ...forkBlockArgs(chainId, upstream), '--chain-id', String(chainId), '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
   procs.push(proc);
   for (let i = 0; i < 150; i++) {
     try {

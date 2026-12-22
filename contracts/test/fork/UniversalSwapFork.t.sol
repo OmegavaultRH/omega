@@ -12,6 +12,7 @@ import {OmegaUniversalSwapAdapter as U} from "../../src/dex/OmegaUniversalSwapAd
 import {IV4PoolManagerSwap} from "../../src/dex/interfaces/IUniversalVenues.sol";
 import {MockLOCK} from "../../src/mocks/MockLOCK.sol";
 import {OmegaTokenRiskProbe} from "../../src/dex/lens/OmegaTokenRiskProbe.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 interface IERC20U {
     function balanceOf(address) external view returns (uint256);
@@ -93,7 +94,7 @@ contract UniversalSwapForkTest is EconomicsFixture {
 
     function setUp() public virtual override {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not 4663");
         forked = true;
         lock = new MockLOCK();

@@ -154,6 +154,8 @@ export interface AnalysisReport {
 }
 
 const SEV_ORDER: Severity[] = ['info', 'low', 'medium', 'high', 'critical'];
+/** Addresses nobody holds a key for: the zero address and the usual dead addresses (lower case). */
+export const BURN_ADDRESSES: ReadonlySet<string> = new Set(['0x0000000000000000000000000000000000000000', '0x000000000000000000000000000000000000dead', '0xdead000000000000000042069420694206942069']);
 const lc = (s: string | undefined) => s?.toLowerCase();
 
 class Collector {
@@ -412,6 +414,14 @@ function approvalFindings(c: Collector, node: DecodedCall, ctx: AnalysisContext,
     case 'bridge':
       if (intent?.recipient && node.recipient && lc(intent.recipient) !== node.recipient && !((node.kind === 'router_misc' || node.kind === 'router_payout' || node.kind === 'swap') && (node.recipient === node.target || ROUTER_SENTINELS.has(node.recipient)))) {
         c.add({ category: 'unexpected_recipient', severity: 'high', basis: 'evidence', confidence: 'high', title: 'Recipient is not the one you expected', explanation: `You expected ${intent.recipient}, but funds go to ${node.recipient}.`, evidence: ev({ expected: intent.recipient, actual: node.recipient }), safeActions: ['reject', 'verify_independently'] });
+      }
+      // Funds nobody can ever move again (live test 2026-12-22: both passed as "no known risk").
+      if ((node.kind === 'native_transfer' || node.kind === 'erc20_transfer' || node.kind === 'erc20_transfer_from' || node.kind === 'nft_safe_transfer') && node.recipient) {
+        if (BURN_ADDRESSES.has(node.recipient)) {
+          c.add({ category: 'unexpected_recipient', severity: 'high', basis: 'evidence', confidence: 'high', title: 'Sends to a burn address', explanation: `${node.recipient} is a burn address: nobody holds its key. Anything sent there is lost for good.`, evidence: ev({ recipient: node.recipient }), safeActions: ['reject'] });
+        } else if (node.kind !== 'native_transfer' && node.token && node.recipient === node.token) {
+          c.add({ category: 'unexpected_recipient', severity: 'high', basis: 'evidence', confidence: 'high', title: 'Sends tokens to the token contract itself', explanation: `The recipient is the token contract ${node.token}. Tokens sent to their own contract are almost always lost.`, evidence: ev({ token: node.token, recipient: node.recipient }), safeActions: ['reject', 'verify_independently'] });
+        }
       }
       if (node.kind === 'bridge' && typeof node.args.xchain === 'string') xchainFindings(c, node, nowS, sender, intent, ev);
       // Relay depository: the calldata binds an order id, not a recipient. Say so instead of implying a checked recipient.

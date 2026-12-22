@@ -184,6 +184,30 @@ describe('contract wallets (ERC-1271)', () => {
   });
 });
 
+describe('contract wallets whose registration the RPC does not show yet', () => {
+  it('checks a failing ERC-1271 signature once more after a pause, and only once', async () => {
+    const waits: number[] = [];
+    const { f, hood } = setup({ sleep: async (ms: number) => void waits.push(ms) });
+    hood.fund(WALLET, 50_000n);
+    const auth = { from: WALLET, to: SELLER, value: 10_000n, validAfter: NOW - 10n, validBefore: NOW + 60n, nonce: ('0x' + 'ef'.repeat(32)) as `0x${string}` } as const;
+    const digest = hood.digest(auth);
+    const sig = await PAYER.sign({ hash: digest });
+    const w = registerWallet(hood, PAYER);
+    // the node answers as if the registration were not mined yet, then shows it
+    const real = hood.wallets.get(WALLET.toLowerCase())!;
+    let seen = 0;
+    hood.wallets.set(WALLET.toLowerCase(), (d, s) => (seen++ === 0 ? ('0x' + 'ff'.repeat(4) + '00'.repeat(28)) as `0x${string}` : real(d, s)));
+    await w.register(digest, sig);
+    expect(await f.verify(await eip3009Body(hood, 2, { auth, signature: sig }))).toEqual({ isValid: true, payer: WALLET });
+    expect(waits).toEqual([1_500]);
+    // a signature the wallet never accepts is still refused after the one recheck
+    waits.length = 0;
+    hood.wallets.set(WALLET.toLowerCase(), () => ('0x' + 'ff'.repeat(4) + '00'.repeat(28)) as `0x${string}`);
+    expect((await f.verify(await eip3009Body(hood, 2, { auth, signature: sig }))).invalidReason).toBe('invalid_exact_evm_payload_signature');
+    expect(waits).toEqual([1_500]);
+  });
+});
+
 describe('request parsing', () => {
   it('unsupported network, token, scheme, version; accepted that differs from the requirements', async () => {
     const { f, base } = setup();

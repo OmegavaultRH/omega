@@ -38,6 +38,7 @@ import { decodeEventLog, decodeFunctionResult, encodeAbiParameters, encodeFuncti
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { mockWalletScript } from './mocks.mjs';
 import { RH_RPC, serve } from './multichain.mjs';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -306,7 +307,7 @@ try {
   const forkPort = await port();
   FORK = `http://127.0.0.1:${forkPort}`;
   for (let attempt = 1; ; attempt++) {
-    const anvil = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', FORK_SOURCE, '--chain-id', '8453', '--port', String(forkPort), '--host', '127.0.0.1', '--auto-impersonate', '--no-rate-limit', '--base-fee', String(BASE_GAS_PRICE), '--gas-price', String(BASE_GAS_PRICE), '--silent'], { stdio: 'ignore' });
+    const anvil = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', FORK_SOURCE, ...forkBlockArgs(8453, FORK_SOURCE), '--chain-id', '8453', '--port', String(forkPort), '--host', '127.0.0.1', '--auto-impersonate', '--no-rate-limit', '--base-fee', String(BASE_GAS_PRICE), '--gas-price', String(BASE_GAS_PRICE), '--silent'], { stdio: 'ignore' });
     procs.push(anvil);
     let up = false;
     for (let i = 0; i < 240 && anvil.exitCode === null && !up; i++) {

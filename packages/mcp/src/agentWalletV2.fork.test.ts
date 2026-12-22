@@ -21,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPublicClient, createWalletClient, custom, http, parseEther, type Address, type Hex, type PublicClient } from 'viem';
 import { encodeAgentExecute } from '@omega/chain';
 import { createAgentTools } from './agentTools.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const FORK = process.env.OMEGA_FORK === '1';
 const PORT = Number(process.env.OMEGA_FORK_V2_PORT ?? 8747);
@@ -61,7 +62,7 @@ describe.skipIf(!FORK)('MCP agent signer: requests above the caps on a v2 agent 
   };
 
   beforeAll(async () => {
-    if (process.env.OMEGA_FORK_EXISTING !== '1') anvil = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', UPSTREAM, '--chain-id', '8453', '--port', String(PORT), '--host', '127.0.0.1', '--silent'], { stdio: 'ignore' });
+    if (process.env.OMEGA_FORK_EXISTING !== '1') anvil = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', UPSTREAM, ...forkBlockArgs(8453, UPSTREAM), '--chain-id', '8453', '--port', String(PORT), '--host', '127.0.0.1', '--silent'], { stdio: 'ignore' });
     for (let i = 0; i < 120; i++) {
       try {
         if ((await rpc('eth_chainId')) === '0x2105') break;

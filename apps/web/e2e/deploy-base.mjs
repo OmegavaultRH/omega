@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { freePort, rpc } from './deploy-admin.mjs';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const CONTRACTS = fileURLToPath(new URL('../../../contracts/', import.meta.url));
 const BASE_RPC = 'https://mainnet.base.org';
@@ -17,7 +18,7 @@ const BASE_ADMIN = '0xde91000000000000000000000000000000e2eb5f'; // synthetic st
 export async function prepareBaseDeployFork(tmp, procs) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const proc = spawn(`${os.homedir()}/.foundry/bin/anvil`, ['--fork-url', BASE_RPC, '--chain-id', '8453', '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
+  const proc = spawn(`${os.homedir()}/.foundry/bin/anvil`, ['--fork-url', BASE_RPC, ...forkBlockArgs(8453, BASE_RPC), '--chain-id', '8453', '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
   procs.push(proc);
   for (let i = 0; i < 120; i++) {
     try {

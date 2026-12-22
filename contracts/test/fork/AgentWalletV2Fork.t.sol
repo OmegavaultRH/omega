@@ -11,6 +11,7 @@ import {OmegaVaultFactoryStaged} from "../../src/vault/OmegaVaultFactoryStaged.s
 import {OmegaVaultTypes as T} from "../../src/vault/OmegaVaultTypes.sol";
 import {OmegaUniversalSwapAdapter as U} from "../../src/dex/OmegaUniversalSwapAdapter.sol";
 import {OmegaSwapRouter as R} from "../../src/dex/OmegaSwapRouter.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 interface IERC20F {
     function balanceOf(address) external view returns (uint256);
@@ -563,7 +564,7 @@ abstract contract AgentWalletV2ForkBase is Test {
 /// RPC: OMEGA_BASE_FORK_RPC (e.g. a local `anvil --fork-url https://mainnet.base.org`), else base_mainnet.
 contract AgentWalletV2BaseFork is AgentWalletV2ForkBase {
     function _fork() internal override returns (bool) {
-        vm.createSelectFork(vm.envOr("OMEGA_BASE_FORK_RPC", string("base_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_BASE_FORK_RPC", string("base_mainnet")), 8453);
         require(block.chainid == 8453, "not Base");
         return true;
     }
@@ -598,7 +599,7 @@ contract AgentWalletV2RobinhoodFork is AgentWalletV2ForkBase {
 
     function _fork() internal override returns (bool) {
         string memory up = vm.envOr("OMEGA_FORK_UPSTREAM", string(""));
-        vm.createSelectFork(bytes(up).length != 0 ? up : "rh_mainnet");
+        ForkBlocks.select(bytes(up).length != 0 ? up : "rh_mainnet", 4663);
         require(block.chainid == 4663, "not 4663");
         return true;
     }

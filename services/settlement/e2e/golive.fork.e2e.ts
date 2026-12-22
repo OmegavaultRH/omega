@@ -4,7 +4,7 @@
  *
  *   node services/settlement/e2e/golive.fork.e2e.ts [--rpc <upstream>]
  *
- *  1. anvil --fork-url <upstream> (latest block), forge script DeployOmegaBuyback as the founder (--unlocked)
+ *  1. anvil --fork-url <upstream> (tests/fork-blocks.json: the pinned block from an archive --rpc, latest from the public RPC), forge script DeployOmegaBuyback as the founder (--unlocked)
  *  2. fees in ETH, WETH and USDG through the LIVE payments OmegaFeeSink → FeeCollector; RevenueRouter.settle 40/50/10
  *  3. settlement service: index the live economics contracts from the fork block, reconcile (0 discrepancies)
  *  4. settlement service buyback planner on the REAL $LOCK pools (QuoterV2 + executor TWAP floor) → the keeper sends
@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { createPublicClient, createWalletClient, http, parseAbi, parseEther, decodeEventLog, toHex, type Hex, type PublicClient, type Abi } from 'viem';
 import { openDb, runIndexer, viemRpc, economicsSources, hoodlockSource, EconomicsDeployment, jsonReplacer } from '@omega/indexer';
 import { computeEpoch, runReconciliation, planLiveBuybacks, epochAt, epochEnd, verifyProof, DEFAULT_EPOCH_ORIGIN, DEFAULT_EPOCH_LENGTH, type SettlementConfig } from '../src/index.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../../..');
@@ -81,7 +82,7 @@ async function main() {
   const broadcastDir = join(root, 'contracts/broadcast');
   const hadBroadcast = existsSync(broadcastDir);
   try {
-    anvil = spawn(join(FOUNDRY, 'anvil'), ['--fork-url', UPSTREAM, '--port', String(port), '--host', '127.0.0.1', '--silent', '--no-storage-caching', '--auto-impersonate', '--retries', '40', '--fork-retry-backoff', '3000', '--compute-units-per-second', '40'], { stdio: 'ignore' });
+    anvil = spawn(join(FOUNDRY, 'anvil'), ['--fork-url', UPSTREAM, ...forkBlockArgs(4663, UPSTREAM), '--port', String(port), '--host', '127.0.0.1', '--silent', '--auto-impersonate', '--retries', '40', '--fork-retry-backoff', '3000', '--compute-units-per-second', '40'], { stdio: 'ignore' });
     const pc = createPublicClient({ transport: http(url, { timeout: 120_000 }) }) as PublicClient;
     for (let i = 0; ; i++) {
       try {

@@ -51,10 +51,18 @@ describe('MCP-HTTP-01 signing tools are never offered or run by the hosted serve
     expect(() => t.agentKeyCreate()).toThrow(HOSTED_SIGNING_REFUSAL);
     expect(() => t.agentExecute({ agentWallet: D, transaction: { to: D, data: '0x' } })).toThrow(ToolError);
     expect(t.agentSignerEnabled()).toBe(false);
+    // The privacy tools read a notes file on the machine they run on: never on the hosted server.
+    expect(() => t.privacyNotes({ notesFile: '/etc/passwd' })).toThrow(ToolError);
+    expect(() => t.privacyRagequitBuild({ notesFile: '/etc/passwd', noteId: 'n_0000000000000000' })).toThrow(ToolError);
+    expect(() => t.privacyWithdrawBuild({ notesFile: '/etc/passwd', noteId: 'n_0000000000000000', recipient: D })).toThrow(ToolError);
     expect(calls).toEqual([]);
     const base = await start({ tools: stubTools(calls) });
     await post(base, callTool('omega_agent_execute', { agentWallet: D, transaction: { to: D, data: '0x' } }));
     await post(base, callTool('omega_agent_key_create', {}));
+    const notes = await text(await post(base, callTool('omega_privacy_notes', { notesFile: '/etc/passwd' })));
+    expect(notes.error !== undefined || notes.result?.isError === true).toBe(true);
+    const listed = await text(await post(base, rpc('tools/list')));
+    expect(listed.result!.tools!.map((x) => x.name).filter((x) => x.startsWith('omega_privacy'))).toEqual([]);
     expect(calls).toEqual([]);
   });
 

@@ -10,6 +10,7 @@ import {TickMath} from "../../../src/economics/lib/TickMath.sol";
 import {V3TwapOracle} from "../../../src/economics/lib/V3TwapOracle.sol";
 import {IUniswapV3PoolLike, IUniswapV3FactoryLike} from "../../../src/economics/interfaces/IUniswapV3PoolLike.sol";
 import {noInitialConfig} from "../../../src/economics/lib/BuybackInit.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 interface IQuoterV2 {
     struct QuoteExactInputSingleParams {
@@ -65,7 +66,8 @@ contract RT_BuybackTwapForkTest is Test {
             vm.skip(true);
             return;
         }
-        try vm.createSelectFork("rh_mainnet") {}
+        (bool latest, uint256 pinned) = ForkBlocks.blockFor("rh_mainnet", 4663);
+        try this.forkRobinhood(latest, pinned) {}
         catch {
             console2.log("RPC unreachable: skipping live fork test");
             vm.skip(true);
@@ -75,6 +77,12 @@ contract RT_BuybackTwapForkTest is Test {
         h = new ForkTwapHarness();
         pool = IUniswapV3PoolLike(IUniswapV3FactoryLike(V3_FACTORY).getPool(WETH, USDG, FEE));
         assertTrue(address(pool).code.length > 0, "no WETH/USDG 0.05% pool");
+    }
+
+    /// External so setUp can catch an unreachable RPC.
+    function forkRobinhood(bool latest, uint256 pinned) external {
+        if (latest) vm.createSelectFork("rh_mainnet");
+        else vm.createSelectFork("rh_mainnet", pinned);
     }
 
     function test_live_poolIdentity() public view {

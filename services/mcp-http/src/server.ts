@@ -72,7 +72,8 @@ export const DEFAULT_MCP_HTTP_CONFIG: McpHttpConfig = {
   log: (l) => process.stdout.write(JSON.stringify(l) + '\n'),
 };
 
-const SIGNING = new Set(['agentKeyCreate', 'agentExecute', 'agentPropose', 'agentProposalCancel', 'strategyCreate', 'strategyList', 'strategyStatus', 'strategyCancel', 'strategyScheduler', 'payRequest']);
+// Signing tools and the local tools that read files on the machine (privacy notes): refused by the hosted server.
+const SIGNING = new Set(['agentKeyCreate', 'agentExecute', 'agentPropose', 'agentProposalCancel', 'strategyCreate', 'strategyList', 'strategyStatus', 'strategyCancel', 'strategyScheduler', 'payRequest', 'privacyNotes', 'privacyRagequitBuild', 'privacyWithdrawBuild']);
 export const HOSTED_SIGNING_REFUSAL = 'Signing is not available on the hosted Omega server: agent keys stay on the user’s machine. Run the local server (npx -y @omegavaultrh/mcp) with OMEGA_AGENT_SIGNER=1 for that.';
 
 /**

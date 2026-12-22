@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { encodeAbiParameters, maxUint256, pad } from 'viem';
 import { createTools } from './tools.ts';
+import { scanSpan } from './actions.ts';
 
 const OWNER = '0x1111111111111111111111111111111111111111';
 const TOKEN = '0x2222222222222222222222222222222222222222';
@@ -85,5 +86,13 @@ describe('omega_approvals_scan (rpc)', () => {
     expect(r.source).toContain(`..${LATEST}`);
     expect(r.count).toBe(1);
     expect(r.approvals[0]).toMatchObject({ spender: '0x3333333333333333333333333333333333333333', allowance: 'unlimited' });
+  });
+});
+
+describe('scan span wording', () => {
+  it('says hour or hours as the block count needs', () => {
+    expect(scanSpan(250_000)).toBe('about 7 hours');
+    expect(scanSpan(20_000)).toBe('about 1 hour');
+    expect(scanSpan(5_000)).toBe('under an hour');
   });
 });

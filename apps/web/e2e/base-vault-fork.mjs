@@ -19,6 +19,7 @@ import { encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, toHex } f
 import { freePort } from './deploy-admin.mjs';
 import { RH_RPC, serve } from './multichain.mjs';
 import { createWordsVault, depositAddress, vaultTab } from './words.mjs';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const WEB = fileURLToPath(new URL('../', import.meta.url));
 const REAL_DEPLOYMENTS_TS = fileURLToPath(new URL('../../../packages/chain/src/deployments.8453.ts', import.meta.url));
@@ -60,7 +61,7 @@ const waitFor = async (fn, ms, what) => {
 async function startFork(procs, log) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const proc = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', BASE_RPC, '--chain-id', '8453', '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
+  const proc = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', BASE_RPC, ...forkBlockArgs(8453, BASE_RPC), '--chain-id', '8453', '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
   procs.push(proc);
   for (let i = 0; i < 150; i++) {
     try {

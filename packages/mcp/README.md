@@ -1,8 +1,9 @@
 # @omegavaultrh/mcp
 
-An [MCP](https://modelcontextprotocol.io) server that lets AI agents use OMEGA on Robinhood Chain: swap any token
-through the Omega swap contract, bridge out with Across, send (publicly or to a stealth address), clean up approvals,
-lock tokens on HoodLock, read Omega vaults, check tokens before buying them, and check any transaction before signing it.
+An [MCP](https://modelcontextprotocol.io) server that lets AI agents use OMEGA on Robinhood Chain and Base: swap any
+token through the Omega swap contract, bridge with Across, send (publicly or to a stealth address), clean up approvals,
+lock tokens on HoodLock, read Omega vaults, check tokens before buying them, check any transaction before signing it,
+and exit privacy-pool notes.
 
 It is **read-only and unsigned** by default. The tools return quotes, checks and unsigned transactions; the agent's own
 wallet signs and sends them. OMEGA never holds keys.
@@ -36,11 +37,11 @@ Set `OMEGA_RPC_URL` to use your own Robinhood Chain RPC instead of the public on
 | `omega_swap_build` | Unsigned transactions for that swap: an exact-amount approval when needed, then the swap, with every check run on the built transaction |
 | `omega_token_risk` | Can it be sold, owner powers (mint, pause, blacklist, fees), upgradeable proxy, liquidity. Levels low, medium, high, blocked |
 | `omega_token_info` | Name, symbol, decimals and a risk summary |
-| `omega_analyze_transaction` | Decodes and simulates any transaction and flags drains, unlimited approvals, lookalike addresses and failures |
+| `omega_analyze_transaction` | Decodes and simulates any transaction and flags drains, unlimited approvals, lookalike addresses and failures. Agent wallet `execute`, `propose`, `approveProposal` and `authorizePayment` are opened and every inner call is analyzed |
 | `omega_balances` | ETH and token balances |
 | `omega_hoodlock_locks` | HoodLock token locks an address owns |
-| `omega_bridge_quote` | Across quote from Robinhood Chain to Ethereum, Base, Arbitrum and 11 more chains (ETH, WETH, USDG): what arrives, every fee including the Omega Across fee and the relayer fee floor, expected arrival |
-| `omega_bridge_build` | Unsigned Across deposit through the Omega Across contract (exact approval first for WETH/USDG), every field checked against the request |
+| `omega_bridge_quote` | Across quote from Robinhood Chain (to Ethereum, Base, Arbitrum and 11 more chains), Ethereum (to Robinhood Chain, Base) or Base (to Robinhood Chain, Ethereum); ETH, WETH and the origin's dollar token (USDG, USDC): what arrives, every fee including the Omega Across fee and the relayer fee floor, expected arrival |
+| `omega_bridge_build` | Unsigned Across deposit through the Omega Across contract of the origin chain, or the Across SpokePool where Omega has none (Base); exact approval first for tokens, open fill (no exclusive relayer), every field checked against the request |
 | `omega_send_build` | Unsigned ETH or token transfer after recipient checks: mistyped checksums, burn addresses, token contracts, contracts, look-alike (poisoned) addresses against the account's own history and `knownRecipients`; balance and gas checked |
 | `omega_approvals_scan` | Who can spend an address's tokens: every approval, flagged when unlimited, to an unknown contract or to a non-contract |
 | `omega_revoke_build` | Unsigned revokes (allowance to 0) for given token/spender pairs, each simulated |
@@ -53,10 +54,46 @@ Set `OMEGA_RPC_URL` to use your own Robinhood Chain RPC instead of the public on
 | `omega_agent_proposal_build` | The OWNER's unsigned approve or reject of one of those requests, checked and simulated first |
 | `omega_agent_proposal_status` | One request's status (pending, executed, rejected, cancelled, expired) and its calls, by request hash or transaction |
 
+### Chains
+
+Every tool that reads or builds on a chain takes `chainId` (default 4663, Robinhood Chain):
+
+| Chain | Tools |
+| --- | --- |
+| Robinhood Chain (4663) | all |
+| Base (8453) | swap quote and build (Omega swap router), send, token info and risk, balances, approvals scan, revoke, stealth send, analyze, bridge, agent wallets, strategies, privacy notes and ragequit |
+| Ethereum (1) | bridge (origin, through the Omega Across contract), analyze |
+
+The next chains open on their own once Omega's contracts for a feature are in that chain's deployments file
+(`remoteFeatureDeployed`); until then a tool answers which chains it works on. Symbols on Base: ETH, WETH and USDC.
+
+Address history (send look-alike checks, the approvals scan) comes from the chain's explorer API, by default the
+keyless Blockscout API. Blockscout currently refuses scripts on both Robinhood Chain and Base (HTTP 403), so the tools
+say the history is unavailable: sends still run every other check, and the approvals scan falls back to recent blocks,
+which needs an RPC that allows `eth_getLogs` (Base's public RPC does not). Set `OMEGA_ETHERSCAN_API_KEY` (Etherscan API v2: Base, Ethereum and the next chains) or
+`OMEGA_EXPLORER_API_<chainId>` (an Etherscan-compatible API URL, any chain) to get it; the key never appears in results.
+
 `omega_swap_build`, `omega_bridge_build` and `omega_send_build` take an optional `agentWallet`: the transaction is built
 for the wallet (it pays and receives) and wrapped in one `execute` that `account`, the agent key, signs. It is checked
 against the wallet's allowlist and remaining caps and simulated first, so an over-cap request is a clear refusal. On a
-version 2 wallet the refusal also carries `proposal`: an unsigned request the owner can approve.
+version 2 wallet the refusal also carries `proposal`: an unsigned request the owner can approve. An agent wallet on Base
+bridges out the same way, within its caps, to an allowlisted recipient.
+
+### Privacy-pool exits (local)
+
+Three tools read a notes file on this machine (the Omega app's notes export, or its encrypted `.omgs` backup opened
+with `OMEGA_PRIVACY_NOTES_PASSPHRASE`). Nullifiers, secrets and keys stay in memory: never returned, logged or sent.
+The hosted server never offers them.
+
+| Tool | What it does |
+| --- | --- |
+| `omega_privacy_notes` | The notes without their secrets: pool, asset, amount, on chain or pending, spent, approved by the pool's approval service (ASP), and how each can leave |
+| `omega_privacy_ragequit_build` | The public exit (ragequit) of one note to the account that deposited it, proved on this machine and simulated, unsigned. An agent wallet's deposit is exited by its owner through `ownerExecute(pool, 0, ragequit)` |
+| `omega_privacy_withdraw_build` | The private withdrawal of a whole note to any address once the ASP approved it: the relayer request (not sent), or the `withdraw` transaction for a fresh account that pays the gas |
+
+Proving keys: `OMEGA_PRIVACY_KEYS_DIR` (a local copy) or `OMEGA_PRIVACY_KEYS_BASE` (https), checked against pinned
+SHA-256 hashes (`OMEGA_PRIVACY_KEYS_SHA256_<chainId>` overrides). Relayer: `OMEGA_PRIVACY_RELAYER_URL[_<chainId>]`.
+Private withdrawals need an ASP root and a relayer on that chain; on Base only ragequit is available today.
 
 ### Optional: the agent's own key
 
@@ -93,7 +130,8 @@ not deployed on <name> (<id>) yet." Their RPCs: `OMEGA_ARBITRUM_RPC_URL`, `OMEGA
 
 ## Rules the tools follow
 
-- Tokens are identified by **address**. Symbols work only for ETH, WETH, USDG and OMEGA; anyone can copy a name.
+- Tokens are identified by **address**. Symbols work only for ETH, WETH, USDG and OMEGA (ETH, WETH and USDC on Base);
+  anyone can copy a name.
   A mistyped checksum is refused.
 - Every token that is not pinned gets the risk check first. Blocked tokens are refused; high-risk tokens need
   `acknowledgeRisk: true`, which an agent should only set after its user read the warnings.
@@ -101,7 +139,7 @@ not deployed on <name> (<id>) yet." Their RPCs: `OMEGA_ARBITRUM_RPC_URL`, `OMEGA
 - A built swap is valid for 10 minutes. Send its transactions in order from the account it was built for, unchanged.
 - A result with `ok: false` is a refusal (a failed check, a short balance, a blocked recipient). Agents should report
   it, not work around it. Look-alike recipients need `acknowledgeWarnings: true` after the user checked the address.
-- `omega_send_build` compares the recipient with the addresses the account sent to before (Blockscout's public API)
+- `omega_send_build` compares the recipient with the addresses the account sent to before (the chain's explorer API)
   and with `knownRecipients`. When the explorer cannot be reached it says so, and only `knownRecipients` and Omega's
   known contracts are compared.
 - Vault withdrawals are signed only on the user's device (ML-DSA-65 device key); `omega_vault_read` explains how but
@@ -125,14 +163,15 @@ const b = await omega.swapBuild({ account: '0xYourAgentWallet', tokenIn: 'ETH', 
 The same tools are served over MCP Streamable HTTP at `https://mcp.omegavault.tech/mcp` (once deployed), for MCP
 clients that connect to remote servers: add it as a remote server with that URL, no authentication. The hosted
 server offers only the read and unsigned-build tools: never the signing tools (agent key, execute, requests,
-strategies, paid requests), and it holds no key. To run your own, embed `createOmegaMcpServer({ hosted: true })` behind an HTTP transport; the OMEGA
+strategies, paid requests) nor the local privacy tools, and it holds no key. To run your own, embed `createOmegaMcpServer({ hosted: true })` behind an HTTP transport; the OMEGA
 deployment is `services/mcp-http` in the repository.
 
 ## Tool definitions
 
 `OMEGA_TOOL_DEFINITIONS` is the table the server registers from: each tool's name, title, description, zod input
-shape, hints, `kind` (`read`, `build` or `sign`) and handler. `omegaToolDefinitions({ signer })` filters it and
-`UNSIGNED_TOOL_NAMES` lists the tools that never sign. For agent frameworks (AI SDK, LangChain.js) use
+shape, hints, `kind` (`read`, `build`, `local` or `sign`) and handler. `omegaToolDefinitions({ signer, hosted, local })`
+filters it, `UNSIGNED_TOOL_NAMES` lists the 21 read and build tools and `LOCAL_TOOL_NAMES` the 3 that read a local
+file (33 tools in all). For agent frameworks (AI SDK, LangChain.js) use
 [@omegavaultrh/agent-tools](https://www.npmjs.com/package/@omegavaultrh/agent-tools), built on this table.
 
 ## License

@@ -391,6 +391,31 @@ const REUSE_MARGIN_S = 20n;
 /** Shortest validity worth registering; closer to the end of a spend bucket, wait for the next one (at most a minute). */
 const MIN_VALIDITY_S = 30n;
 
+/**
+ * Pauses before sending a just-registered signed payment again when the server still answers 402. The wallet confirms
+ * the signature with ERC-1271 against the registration mined a moment ago; a facilitator whose RPC node is a block
+ * behind (load-balanced public RPCs) does not see it yet and refuses the signature. Seen live on Base, 2026-12-22.
+ */
+export const FRESH_PAYMENT_RETRY_MS: readonly number[] = [2_000, 4_000];
+
+/**
+ * Sends a signed payment; on a 402 right after its registration, sends the SAME payment again after each pause. Safe:
+ * the authorization has one nonce, so the token moves it at most once however often it is shown.
+ */
+export async function sendFreshPayment<R extends { status: number }>(sendOnce: () => Promise<R>, sleep: (ms: number) => Promise<void>, fresh: boolean, pauses: readonly number[] = FRESH_PAYMENT_RETRY_MS): Promise<R & { attempts: number }> {
+  let res = await sendOnce();
+  let attempts = 1;
+  if (fresh) {
+    for (const ms of pauses) {
+      if (res.status !== 402) break;
+      await sleep(ms);
+      res = await sendOnce();
+      attempts++;
+    }
+  }
+  return { ...res, attempts };
+}
+
 interface Candidate {
   option: PaymentOption;
   chainId: number;
@@ -640,7 +665,7 @@ export function createPayTool(o: { env: Env; clientFor: (chainId: number) => Pub
       const paid = { amount: money(x.amount, c.chainId), payTo: x.payTo, chainId: c.chainId, network: `eip155:${c.chainId}`, asset: tok.symbol, method: EIP3009_METHOD, registration: rec.hash, digest: rec.digest, authorization: j(authorization), reusedEarlierPayment: reused };
       let res: HttpResponse & { finalUrl: string };
       try {
-        res = await send(url, i, { [header.name]: header.value }, limits);
+        res = await sendFreshPayment(() => send(url, i, { [header.name]: header.value }, limits), sleep, !reused);
       } catch (e) {
         return j({ ok: false, refused: 'authorized, retry failed', reason: `The payment of ${money(x.amount, c.chainId)} is registered and signed (valid until ${iso(authorization.validBefore)}), but the retry failed: ${sanitizeError(e)}. Calling again reuses it.`, paid });
       }

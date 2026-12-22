@@ -55,6 +55,7 @@ const _ERC20 = _pa(['function balanceOf(address) view returns (uint256)']);
 const tokenBalance = (url, token, a) => call(url, token, _ERC20, 'balanceOf', [a]);
 import { DEPLOYMENTS_FORMAT, deploymentsTsSource } from '../../../packages/chain/src/deployPlan.ts';
 import * as chain from '../../../packages/chain/src/index.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CONTRACTS = fileURLToPath(new URL('../../../contracts/', import.meta.url));
@@ -272,7 +273,7 @@ try {
   // The public RPC rate-limits (429): if anvil cannot fork, wait and start it again (up to 5 times).
   let anvil;
   for (let attempt = 1; ; attempt++) {
-    anvil = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', LIVE_RPC, '--port', String(FORK_PORT), '--host', '127.0.0.1', '--auto-impersonate', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
+    anvil = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', LIVE_RPC, ...forkBlockArgs(4663, LIVE_RPC), '--port', String(FORK_PORT), '--host', '127.0.0.1', '--auto-impersonate', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
     procs.push(anvil);
     let up = false;
     for (let i = 0; i < 360 && anvil.exitCode === null && !up; i++) {

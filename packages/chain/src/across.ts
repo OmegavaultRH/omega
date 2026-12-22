@@ -46,6 +46,13 @@ export interface AcrossSpokePool {
 export const ACROSS_SPOKE_POOLS: Readonly<Record<number, AcrossSpokePool>> = {
   4663: { chainId: 4663, address: '0xD29C85F15DF544bA632C9E25829fd29d767d7978', wrappedNative: '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73', fillDeadlineBufferSeconds: 21_600, quoteTimeBufferSeconds: 3_600, source: 'across-protocol/contracts broadcast/deployed-addresses.json (chains/4663); docs/research/providers-4663.md', verifiedOn: '2026-12-14' },
   1: { chainId: 1, address: '0x5c7BCd6E7De5423a257D81B442095A1a6ced35C5', wrappedNative: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', fillDeadlineBufferSeconds: 21_600, quoteTimeBufferSeconds: 3_600, source: 'across-protocol/contracts broadcast/deployed-addresses.json (chains/1)', verifiedOn: '2026-12-14' },
+  // The SpokePools of the remote chains (remoteChains.ts acrossSpokePool, the one each chain's Omega fee forwarder uses),
+  // read on chain 2026-12-22: chainId(), wrappedNativeToken() = the chain's WETH, crossDomainAdmin() = Across HubPool,
+  // pausedDeposits() = false, fillDeadlineBuffer() = 21600, depositQuoteTimeBuffer() = 3600.
+  8453: { chainId: 8453, address: '0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64', wrappedNative: '0x4200000000000000000000000000000000000006', fillDeadlineBufferSeconds: 21_600, quoteTimeBufferSeconds: 3_600, source: 'contracts/deploy/base.config.json fees.acrossSpokePool; read on chain', verifiedOn: '2026-12-22' },
+  42161: { chainId: 42161, address: '0xe35e9842fceaCA96570B734083f4a58e8F7C5f2A', wrappedNative: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1', fillDeadlineBufferSeconds: 21_600, quoteTimeBufferSeconds: 3_600, source: 'contracts/deploy/arbitrum.config.json fees.acrossSpokePool; read on chain', verifiedOn: '2026-12-22' },
+  10: { chainId: 10, address: '0x6f26Bf09B1C792e3228e5467807a900A503c0281', wrappedNative: '0x4200000000000000000000000000000000000006', fillDeadlineBufferSeconds: 21_600, quoteTimeBufferSeconds: 3_600, source: 'contracts/deploy/optimism.config.json fees.acrossSpokePool; read on chain', verifiedOn: '2026-12-22' },
+  130: { chainId: 130, address: '0x09aea4b2242abC8bb4BB78D537A67a245A7bEC64', wrappedNative: '0x4200000000000000000000000000000000000006', fillDeadlineBufferSeconds: 21_600, quoteTimeBufferSeconds: 3_600, source: 'contracts/deploy/unichain.config.json fees.acrossSpokePool; read on chain', verifiedOn: '2026-12-22' },
 };
 
 export type BridgeAssetSymbol = 'ETH' | 'WETH' | 'USDG' | 'USDC';

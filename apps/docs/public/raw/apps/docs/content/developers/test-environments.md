@@ -48,3 +48,22 @@ The HoodLock locker is available as a local mock (`contracts/src/mocks/Robinhood
   the snarkjs README. There is no Omega setup secret and no ceremony: anyone can rebuild the keys and verifiers.
 - Every Omega deployment is first run as a dry run on a local fork of Robinhood Chain.
 :::
+
+## Fork tests and RPC cost
+
+Fork tests (anvil forks in the E2E scripts and `*.fork.test.ts` suites, `vm.createSelectFork` in `forge test`) start
+from one pinned block per chain, listed in `tests/fork-blocks.json`. At a fixed block, anvil and forge keep what they
+read in `~/.foundry/cache/rpc/<chain>/<block>` (anvil keeps one file per upstream URL), so a second run reads almost nothing from
+the upstream. A fork from the latest block downloads the same state again on every run.
+
+- Prefer the public RPCs. Base's public RPC keeps old state, so Base forks use the pinned block from it. Robinhood
+  Chain's public RPC keeps only minutes of state, so forks from it start at the latest block; that is free, only
+  uncached.
+- `OMEGA_FORK_UPSTREAM` (a Robinhood Chain archive RPC) is billed per request. Set it for one run only when the public
+  RPC lacks the state a test needs; that run uses the pinned block and fills the cache, and later runs with the same
+  URL are served from it. Never commit or print that URL.
+- Overrides per run: `OMEGA_FORK_BLOCK_<chainId>=latest|pinned|<number>` for one chain, `OMEGA_FORK_BLOCK=...` for all.
+  `OMEGA_FORK_BLOCK=latest` restores the old behaviour.
+- Move a pinned block forward only when a test needs newer on-chain state, for example after a new deployment.
+- Deployment plans (`contracts/script/deploy/plan.mjs`) and the deployment dry runs fork the latest block on purpose:
+  the real deployer's current nonce decides the addresses.

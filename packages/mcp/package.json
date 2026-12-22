@@ -51,8 +51,11 @@
     "@omega/chain": "workspace:*",
     "@omega/crypto": "workspace:*",
     "@omega/domain": "workspace:*",
+    "@omega/privacy": "workspace:*",
     "@omega/sdk": "workspace:*",
     "@omega/security": "workspace:*",
+    "ffjavascript": "0.2.63",
+    "snarkjs": "0.7.6",
     "viem": "^2.58.13",
     "zod": "^4.6.7"
   },

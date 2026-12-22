@@ -397,12 +397,21 @@ importers:
       '@omega/domain':
         specifier: workspace:*
         version: link:../domain
+      '@omega/privacy':
+        specifier: workspace:*
+        version: link:../privacy
       '@omega/sdk':
         specifier: workspace:*
         version: link:../sdk
       '@omega/security':
         specifier: workspace:*
         version: link:../security
+      ffjavascript:
+        specifier: 0.2.63
+        version: 0.2.63
+      snarkjs:
+        specifier: 0.7.6
+        version: 0.7.6
       viem:
         specifier: ^2.58.13
         version: 2.58.13(typescript@5.9.3)(zod@4.6.7)

@@ -41,7 +41,7 @@ export interface OmegaAgentTool {
   name: string;
   title: string;
   description: string;
-  /** `read`, `build` (unsigned transactions) or `sign` (local agent key, opt-in). */
+  /** `read`, `build` (unsigned transactions), `sign` (local agent key, opt-in) or `local` (reads a file on this machine, opt-in). */
   kind: OmegaToolKind;
   annotations: OmegaToolHints;
   /** zod schema of the input. */
@@ -59,16 +59,22 @@ export interface CreateOmegaAgentToolsOptions extends CreateToolsOptions {
   signer?: boolean;
   /** Only these tools (by name). Unknown names are refused. */
   only?: readonly string[];
+  /**
+   * Also offer the local tools that read a file on this machine (privacy-pool notes: omega_privacy_notes,
+   * omega_privacy_ragequit_build, omega_privacy_withdraw_build). Default false: an app that serves other people must
+   * not read files for them.
+   */
+  local?: boolean;
 }
 
 /** The Omega tools, framework-neutral. */
 export function createOmegaAgentTools(opts: CreateOmegaAgentToolsOptions = {}): OmegaAgentTool[] {
-  const { tools: given, signer, only, ...toolOpts } = opts;
+  const { tools: given, signer, only, local, ...toolOpts } = opts;
   const tools = given ?? createTools(toolOpts);
   const withSigner = signer === true && typeof tools.agentSignerEnabled === 'function' && tools.agentSignerEnabled() === true;
-  let defs = omegaToolDefinitions({ signer: withSigner });
+  let defs = omegaToolDefinitions({ signer: withSigner, local: local === true });
   if (only) {
-    const offered = new Set(omegaToolDefinitions({ signer: true }).map((d) => d.name));
+    const offered = new Set(omegaToolDefinitions({ signer: true, local: true }).map((d) => d.name));
     for (const n of only) if (!offered.has(n)) throw new Error(`Unknown Omega tool: ${n}`);
     defs = defs.filter((d) => only.includes(d.name));
   }

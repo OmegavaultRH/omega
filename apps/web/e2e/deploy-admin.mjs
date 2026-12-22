@@ -11,6 +11,7 @@ import net from 'node:net';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { computePlanHash } from '../../../packages/chain/src/deployPlan.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CONTRACTS = fileURLToPath(new URL('../../../contracts/', import.meta.url));
@@ -41,7 +42,7 @@ export async function rpc(url, method, params = []) {
 export async function prepareDeployFork(tmp, procs) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const proc = spawn(`${os.homedir()}/.foundry/bin/anvil`, ['--fork-url', LIVE_RPC, '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
+  const proc = spawn(`${os.homedir()}/.foundry/bin/anvil`, ['--fork-url', LIVE_RPC, ...forkBlockArgs(4663, LIVE_RPC), '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--silent'], { stdio: 'ignore' });
   procs.push(proc);
   for (let i = 0; i < 120; i++) {
     try {

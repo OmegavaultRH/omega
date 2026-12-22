@@ -7,6 +7,7 @@ import {OmegaVaultFactory} from "../../src/vault/OmegaVaultFactory.sol";
 import {OmegaVaultTypes as T} from "../../src/vault/OmegaVaultTypes.sol";
 import {MLDSA65Verifier} from "../../src/vault/MLDSA65Verifier.sol";
 import {IPQVerifier} from "../../src/vault/IPQVerifier.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 interface IERC20F {
     function balanceOf(address) external view returns (uint256);
@@ -132,7 +133,7 @@ contract ProtectedLiquidityForkTest is Test {
     function setUp() public {
         string memory rpc = vm.envOr("OMEGA_FORK_RPC", string(""));
         if (bytes(rpc).length == 0) return;
-        vm.createSelectFork(rpc);
+        ForkBlocks.select(rpc, 4663);
         require(block.chainid == 4663, "expects a fork of chain 4663");
         active = true;
         // the NPM from packages/chain really is the v3 periphery of the v3 factory used everywhere else

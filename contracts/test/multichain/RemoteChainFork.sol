@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 /// @title RemoteChainFork — selects the remote chain the multichain fork suites run against and reads its addresses from
 ///        the same deploy configs the deployment plans use (docs/multichain/next-chains.md).
@@ -73,7 +74,7 @@ abstract contract RemoteChainFork is Test {
         c.quoterV2 = _quoterV2(c.chainId);
         string memory rpc = vm.envOr("OMEGA_FORK_RPC", string(""));
         if (bytes(rpc).length == 0) rpc = isBase ? vm.envOr("OMEGA_BASE_FORK_RPC", string("base_mainnet")) : vm.parseJsonString(j, ".chain.rpc");
-        vm.createSelectFork(rpc);
+        ForkBlocks.select(rpc, c.chainId);
         require(block.chainid == c.chainId, "fork chain id differs from the config");
         // Forge's EVM has no ArbOS precompiles: on Arbitrum give 0x64 a stand-in answering arbChainID() (the plan does the
         // same on its fork after checking the live precompile).

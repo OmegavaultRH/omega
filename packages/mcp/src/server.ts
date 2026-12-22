@@ -23,7 +23,7 @@ export function createOmegaMcpServer(opts: OmegaMcpServerOptions = {}) {
   const server = new McpServer({ name: 'omega', version: OMEGA_MCP_VERSION }, { instructions });
   if (signer && opts.scheduler === true) tools.strategyScheduler?.start();
 
-  for (const d of omegaToolDefinitions({ signer })) {
+  for (const d of omegaToolDefinitions({ signer, hosted: opts.hosted === true })) {
     server.registerTool(d.name, { title: d.title, description: d.description, inputSchema: d.inputSchema, annotations: d.annotations }, async (input: Record<string, unknown>) => {
       try {
         const out = await d.run(tools, input as never);

@@ -26,6 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encodeAbiParameters, encodeFunctionData, getAddress, keccak256, parseAbi, parseAbiItem, decodeEventLog, pad, toHex } from 'viem';
 import { DEPLOYMENTS_FORMAT, deploymentsTsSource } from '../../../packages/chain/src/deployPlan.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const CONTRACTS = fileURLToPath(new URL('../../../contracts/', import.meta.url));
 const DEPLOY_PLAN_TS = fileURLToPath(new URL('../../../packages/chain/src/deployPlan.ts', import.meta.url));
@@ -174,7 +175,7 @@ export async function startExecFork({ procs, tmp, port = Number(process.env.OMEG
   // several forks share the RPC's rate limit. Default: unthrottled, as before.
   const cups = Number(process.env.OMEGA_FORK_CUPS ?? 0);
   const limit = cups > 0 ? ['--compute-units-per-second', String(cups), '--retries', '40', '--fork-retry-backoff', '2000', '--timeout', '60000'] : ['--no-rate-limit'];
-  const proc = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', LIVE_RPC, '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', ...limit, '--silent'], { stdio: 'ignore' });
+  const proc = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', LIVE_RPC, ...forkBlockArgs(4663, LIVE_RPC), '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', ...limit, '--silent'], { stdio: 'ignore' });
   procs.push(proc);
   for (let i = 0; i < 120; i++) {
     try {

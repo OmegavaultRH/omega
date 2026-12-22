@@ -2,7 +2,9 @@
 
 Foundry project. `export PATH=$HOME/.foundry/bin:$PATH`, then `forge build` / `forge test`.
 solc 0.8.28, EVM `cancun`, optimizer 200 runs, no via-IR. Tested with unit, fuzz, invariant, local
-integration and mainnet-fork tests.
+integration and mainnet-fork tests. Fork tests start from the pinned block of `../tests/fork-blocks.json`
+(`test/utils/ForkBlocks.sol`) so forge serves reruns from its RPC cache; see "Fork tests and RPC cost" in
+`apps/docs/content/developers/test-environments.md` before pointing them at a paid RPC.
 
 Deployed on Robinhood Chain mainnet (4663), addresses in `deployments/4663/`:
 

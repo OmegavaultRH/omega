@@ -60,6 +60,8 @@ describe('framework-neutral tools', () => {
     expect(createOmegaAgentTools({ tools: stub([], { signer: false }), signer: true })).toHaveLength(21);
     const all = createOmegaAgentTools({ tools: stub([], { signer: true }), signer: true });
     expect(all).toHaveLength(30);
+    // The local privacy tools (a notes file on this machine) only on request.
+    expect(createOmegaAgentTools({ tools: stub([]), local: true }).filter((t) => t.kind === 'local').map((t) => t.name)).toEqual(['omega_privacy_notes', 'omega_privacy_ragequit_build', 'omega_privacy_withdraw_build']);
     expect(all.filter((t) => t.kind === 'sign').map((t) => t.name)).toEqual(['omega_agent_key_create', 'omega_agent_execute', 'omega_agent_propose', 'omega_agent_proposal_cancel', 'omega_strategy_create', 'omega_strategy_list', 'omega_strategy_status', 'omega_strategy_cancel', 'omega_pay_request']);
     // The real tools read the environment they are given: no signer without OMEGA_AGENT_SIGNER=1.
     expect(createOmegaAgentTools({ env: {}, signer: true })).toHaveLength(21);

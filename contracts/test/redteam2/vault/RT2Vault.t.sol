@@ -15,6 +15,7 @@ import {
     Erc165Says721_TESTONLY,
     GasBurningVerifier_TESTONLY
 } from "./RT2VaultMocks_TESTONLY.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 /// @notice Red-team round 2 (2026-12-15) against OmegaVault / OmegaVaultFactory / MLDSA65Verifier.
 ///         Test IDs RT2-V-xx. Mock PQ verifier unless stated.
@@ -116,7 +117,7 @@ contract RT2VaultTest is VaultTestBase {
     ///   OMEGA_FORK=1 OMEGA_FORK_RPC=http://127.0.0.1:8820 forge test --match-test test_fork_RT2V01 -vv
     function test_fork_RT2V01_realWeth_withdrawTo_andBridgeTargets() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         address WETH = 0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73;
         address ARBSYS = 0x0000000000000000000000000000000000000064;
         address GATEWAY = 0x1E324B9316138CA9a73F960213621AD1aaf01B89;

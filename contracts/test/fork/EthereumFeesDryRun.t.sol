@@ -28,7 +28,7 @@ contract EthereumFeesDryRunTest is Test {
     function setUp() public {
         string memory rpc = vm.envOr("OMEGA_ETH_DRYRUN_RPC", string(""));
         if (bytes(rpc).length == 0) return;
-        vm.createSelectFork(rpc);
+        vm.createSelectFork(rpc); // latest on purpose: the contracts under test were just deployed on the local dry-run node
         require(block.chainid == 1, "expects a fork of Ethereum");
         cfg = vm.readFile(vm.envString("OMEGA_DEPLOY_CONFIG"));
         dep = vm.readFile(vm.envString("OMEGA_DEPLOYMENT"));

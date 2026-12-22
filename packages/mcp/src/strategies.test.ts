@@ -30,7 +30,7 @@ import { AGENT_WALLET_ABI, AGENT_WALLET_FACTORY_ABI, decodeExecute, defaultRules
 import { createAgentKey } from './agentSigner.ts';
 import { createStrategyEngine, limitFloor, planRebalance } from './strategies.ts';
 import { strategyToken, type Market, type MarketToken } from './strategyMarket.ts';
-import { checkUrl, choosePaymentOption, createPayTool, expectedPaymentDigest, FetchRefused, guardedFetch, guardedLookup, isBlockedIp, networkChainId, optionMethod, parsePaymentRequired, paymentProofHeader, signedPaymentHeader, USDC_BASE, USDG_ROBINHOOD, type HttpFetch } from './x402.ts';
+import { checkUrl, choosePaymentOption, createPayTool, expectedPaymentDigest, FetchRefused, FRESH_PAYMENT_RETRY_MS, guardedFetch, guardedLookup, isBlockedIp, networkChainId, optionMethod, parsePaymentRequired, paymentProofHeader, sendFreshPayment, signedPaymentHeader, USDC_BASE, USDG_ROBINHOOD, type HttpFetch } from './x402.ts';
 
 const FAST = { n: 1024, r: 8, p: 1 };
 const PASS = 'correct horse battery staple';
@@ -580,6 +580,27 @@ describe('x402 SSRF guards', () => {
   it('the connection lookup refuses names that resolve to private addresses (DNS rebinding)', async () => {
     const r = await new Promise<{ err: Error | null }>((resolve) => guardedLookup('localhost', {}, (err) => resolve({ err })));
     expect(r.err?.message).toMatch(/private or special/);
+  });
+});
+
+describe('a just-registered signed payment', () => {
+  it('is shown again after a pause when the server still answers 402 (facilitator RPC a block behind), at most twice', async () => {
+    const waits: number[] = [];
+    const sleep = async (ms: number) => void waits.push(ms);
+    const answers = [402, 200];
+    let calls = 0;
+    const r = await sendFreshPayment(async () => ({ status: answers[calls++] ?? 500 }), sleep, true);
+    expect(r).toMatchObject({ status: 200, attempts: 2 });
+    expect(waits).toEqual([FRESH_PAYMENT_RETRY_MS[0]]);
+
+    let n = 0;
+    const always402 = await sendFreshPayment(async () => ({ status: 402, n: ++n }), sleep, true);
+    expect(always402).toMatchObject({ status: 402, attempts: 1 + FRESH_PAYMENT_RETRY_MS.length });
+
+    // a reused (older) payment, or any other answer, is sent once
+    let m = 0;
+    expect(await sendFreshPayment(async () => ({ status: 402, m: ++m }), sleep, false)).toMatchObject({ status: 402, attempts: 1 });
+    expect(await sendFreshPayment(async () => ({ status: 500 }), sleep, true)).toMatchObject({ status: 500, attempts: 1 });
   });
 });
 

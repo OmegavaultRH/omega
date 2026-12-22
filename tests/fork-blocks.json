@@ -1,0 +1,5 @@
+{
+  "_comment": "Pinned fork blocks (tests/fork/forkBlock.ts, contracts/test/utils/ForkBlocks.sol). Each block is after the newest Omega deployment on that chain (agent wallet v2: 4663 block 144087309, 8453 block 73755371). A fork at a fixed block is served from the local RPC cache (~/.foundry/cache/rpc) after its first run. Move a block forward only when a test needs newer on-chain state.",
+  "4663": { "name": "Robinhood Chain", "block": 144092000, "publicRpc": "https://rpc.mainnet.chain.robinhood.com", "publicRpcHasOldState": false },
+  "8453": { "name": "Base", "block": 73758000, "publicRpc": "https://mainnet.base.org", "publicRpcHasOldState": true }
+}

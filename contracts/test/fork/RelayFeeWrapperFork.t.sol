@@ -6,6 +6,7 @@ import {Vm} from "forge-std/Vm.sol";
 import {OmegaRelayFeeWrapper} from "../../src/fees/OmegaRelayFeeWrapper.sol";
 import {IRelayDepository} from "../../src/fees/interfaces/IRelayDepository.sol";
 import {IOmegaFeeConfig} from "../../src/economics/interfaces/IOmegaFeeConfig.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 interface IWethF {
     function deposit() external payable;
@@ -39,7 +40,7 @@ contract RelayFeeWrapperForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not 4663");
         forked = true;
         w = new OmegaRelayFeeWrapper(IOmegaFeeConfig(FEE_CONFIG), BRIDGE_SINK, IRelayDepository(DEPOSITORY));

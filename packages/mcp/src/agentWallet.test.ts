@@ -302,10 +302,23 @@ describe('agent execute (local signer, fake RPC)', () => {
     expect(err1).toBeInstanceOf(AgentSignerError);
     const failing = createPublicClient({ transport: custom({ request: async (a: { method: string; params?: unknown[] }) => { if (a.method === 'eth_sendRawTransaction') throw new Error(`node says no to ${String(a.params?.[0])}`); return chain.client.request(a as never); } }, { retryCount: 0 }), pollingInterval: 20 });
     const t2 = createAgentTools({ clientFor: () => failing as never, env: e, kdf: FAST });
-    const err2 = await t2.agentExecute({ agentWallet: WALLET, transaction: { to: WALLET, data } }).catch((x: unknown) => x);
-    expect(err2).toBeInstanceOf(AgentSignerError);
-    expect((err2 as Error).message).toMatch(/Sending failed/);
+    const err2 = (await t2.agentExecute({ agentWallet: WALLET, transaction: { to: WALLET, data } })) as { ok: boolean; refused: string; reason: string; hash: Hex };
+    expect(err2).toMatchObject({ ok: false, refused: 'send failed' });
+    expect(err2.reason).toMatch(/Sending failed/);
+    expect(err2.reason).not.toMatch(/node says no to 0x[0-9a-f]{64,}/i);
     assertNoKey(pk, err1, err2, address);
+  });
+
+  it('a failing RPC after the transaction was sent still returns its hash, never a bare error (live test 2026-12-22)', async () => {
+    const { chain, pk, e, address } = setup();
+    const flaky = createPublicClient({ transport: custom({ request: async (a: { method: string; params?: unknown[] }) => { if (a.method === 'eth_getTransactionReceipt') throw new Error('HTTP request failed.'); return chain.client.request(a as never); } }, { retryCount: 0 }), pollingInterval: 20 });
+    const t = createAgentTools({ clientFor: () => flaky as never, env: e, kdf: FAST });
+    const data = encodeFunctionData({ abi: AGENT_WALLET_ABI, functionName: 'execute', args: [[{ target: ROUTER, value: 10n ** 15n, data: quoteCall(WALLET, 10n ** 15n) }]] });
+    const r = (await t.agentExecute({ agentWallet: WALLET, transaction: { to: WALLET, data } })) as { ok: boolean; refused: string; hash: Hex; reason: string };
+    expect(chain.st.sent).toHaveLength(1);
+    expect(r).toMatchObject({ ok: false, refused: 'not confirmed', hash: keccak256(chain.st.sent[0]!) });
+    expect(r.reason).toMatch(/Do NOT send it again/);
+    assertNoKey(pk, r, address);
   });
 });
 

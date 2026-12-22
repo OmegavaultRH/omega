@@ -22,6 +22,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createPublicClient, encodeFunctionData, http, parseAbi } from 'viem';
 import { startServer } from './server.mjs';
+import { forkBlockArgs, stopAnvil } from '../../../tests/fork/forkBlock.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const PORT = Number(process.env.OMEGA_EXT_E2E_PORT ?? 4518);
@@ -58,7 +59,7 @@ if (!process.env.OMEGA_FORK_RPC) {
   const SOURCE = process.env.OMEGA_FORK_UPSTREAM || UPSTREAM;
   const cups = Number(process.env.OMEGA_FORK_CUPS ?? (process.env.OMEGA_FORK_UPSTREAM ? 0 : 60));
   const limit = cups > 0 ? ['--compute-units-per-second', String(cups), '--retries', '40', '--fork-retry-backoff', '2000', '--timeout', '60000'] : ['--no-rate-limit'];
-  anvil = spawn(bin, ['--fork-url', SOURCE, '--port', String(ANVIL_PORT), '--host', '127.0.0.1', ...limit, '--silent'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  anvil = spawn(bin, ['--fork-url', SOURCE, ...forkBlockArgs(4663, SOURCE), '--port', String(ANVIL_PORT), '--host', '127.0.0.1', ...limit, '--silent'], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 // Never leave the fork running (also on a crash or Ctrl-C).
 process.on('exit', () => anvil?.kill('SIGKILL'));
@@ -349,5 +350,5 @@ const failed = results.steps.filter((s) => !s.ok).length;
 console.log(`\n${results.steps.length - failed}/${results.steps.length} steps passed · ${forwarded} RPC calls answered by the fork · results ${join(shots, 'vault-fork-results.json')}`);
 await ctx.close();
 server.close();
-anvil?.kill('SIGTERM');
+await stopAnvil(anvil); // waits for anvil to write its RPC cache
 process.exit(failed ? 1 : 0);

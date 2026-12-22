@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {OmegaFeeSink} from "../../src/economics/OmegaFeeSink.sol";
 import {FeeCollector} from "../../src/economics/FeeCollector.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 /// AUDIT (Robinhood Chain 4663 fork, read-only): what the Ethereum OmegaL1FeeForwarder's flushes turn into on 4663.
 ///   OMEGA_FORK=1 forge test --match-contract AuditL2SinkFork -vv
@@ -22,7 +23,7 @@ contract AuditL2SinkForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         forked = true;
     }
 

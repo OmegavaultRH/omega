@@ -48,7 +48,7 @@ describe('MCP server', () => {
     return c;
   }
 
-  it('lists twenty-one read-only tools with instructions (no signer by default)', async () => {
+  it('lists twenty-four read-only tools with instructions (no signer by default): twenty-one, plus three local privacy tools', async () => {
     const c = await client();
     const { tools: list } = await c.listTools();
     expect(list.map((t) => t.name).sort()).toEqual([
@@ -65,6 +65,9 @@ describe('MCP server', () => {
       'omega_hoodlock_build',
       'omega_hoodlock_locks',
       'omega_overview',
+      'omega_privacy_notes',
+      'omega_privacy_ragequit_build',
+      'omega_privacy_withdraw_build',
       'omega_revoke_build',
       'omega_send_build',
       'omega_stealth_send_build',
@@ -82,7 +85,7 @@ describe('MCP server', () => {
   it('adds the signing, strategy and paid-request tools only when the operator enabled the signer', async () => {
     const c = await client(true);
     const { tools: list } = await c.listTools();
-    expect(list).toHaveLength(30);
+    expect(list).toHaveLength(33);
     const signing = list.filter((t) => t.annotations?.readOnlyHint !== true).map((t) => t.name).sort();
     expect(signing).toEqual(['omega_agent_execute', 'omega_agent_key_create', 'omega_agent_proposal_cancel', 'omega_agent_propose', 'omega_pay_request', 'omega_strategy_cancel', 'omega_strategy_create']);
     expect(list.map((t) => t.name)).toEqual(expect.arrayContaining(['omega_strategy_list', 'omega_strategy_status']));

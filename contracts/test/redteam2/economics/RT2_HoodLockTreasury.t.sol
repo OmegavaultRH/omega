@@ -8,6 +8,7 @@ import {IRobinhoodLockerView} from "../../../src/economics/interfaces/IRobinhood
 import {TeamTreasuryLedger} from "../../../src/economics/TeamTreasuryLedger.sol";
 import {TestOMEGA} from "../../../src/mocks/TestOMEGA.sol";
 import {MockERC20} from "../../../src/mocks/MockERC20.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 /// Red-team round 2 (2026-12-15): HoodLock eligibility gaming and the team-destination timelock.
 contract RT2HoodLockTreasuryTest is Test {
@@ -41,7 +42,7 @@ contract RT2HoodLockTreasuryTest is Test {
     function test_RT2E_realHoodLockBytecodeEqualsLocalCopy() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
         bytes memory local = type(RobinhoodLocker).runtimeCode;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         bytes memory real = HOODLOCK_4663.code;
         assertEq(real.length, local.length, "length");
         uint256 meta = (uint256(uint8(local[local.length - 2])) << 8 | uint8(local[local.length - 1])) + 2;

@@ -68,6 +68,12 @@ export const STEALTH_DEPLOYMENTS: Readonly<Record<number, StealthDeployment>> = 
     verifiedOn: '2026-12-14',
     evidence: 'eth_getCode at latest (block 138,103,490) equals Ethereum mainnet runtime code (Registry: except chain-id/domain-separator immutables); DOMAIN_SEPARATOR() = 0xb4b19831…4cc7; 171 Announcement and 65 Registry logs in full history',
   },
+  8453: {
+    announcer: ERC5564_ANNOUNCER_ADDRESS,
+    registry: ERC6538_REGISTRY_ADDRESS,
+    verifiedOn: '2026-12-22',
+    evidence: 'eth_getCode at block 73,776,625: the Announcer equals Ethereum mainnet runtime code byte for byte; the Registry differs only in its chain-dependent immutables; DOMAIN_SEPARATOR() = 0x91aeb405…5adf',
+  },
   46630: {
     announcer: ERC5564_ANNOUNCER_ADDRESS,
     registry: ERC6538_REGISTRY_ADDRESS,

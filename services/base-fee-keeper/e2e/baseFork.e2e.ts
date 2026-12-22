@@ -41,7 +41,8 @@ const SWAP_ROUTER = '0x8d8C7234DCbD26C1F80730FE79EDEF5A3ee946C3' as Address;
 const UNI_V3_ROUTER02 = '0x2626664c2603336E57B271c5C0b26F421741e481' as Address;
 const WETH = FEE_ASSETS[1]!.address;
 const USDC = FEE_ASSETS[2]!.address;
-/** How far back the fork starts (the refund window is 1 h; the Across quote must be at most ~25 min older than the chain). */
+/** How far back the fork starts (the refund window is 1 h; the Across quote must be at most ~25 min older than the chain).
+ * Relative to the current head on purpose, so not the pinned block of tests/fork-blocks.json. */
 const FORK_BACK_SECONDS = 70 * 60;
 /** Last block of the Omega core deployment on Base (contracts/deployments/8453/omega.json). */
 const DEPLOYED_BY_BLOCK = 73_154_278n;

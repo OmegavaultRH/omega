@@ -85,6 +85,14 @@ export interface FacilitatorOptions {
    * (red team X402-05): set this, or a bearer token on the server, before taking public traffic.
    */
   allowedPayTo?: readonly string[];
+  /**
+   * A contract wallet's signature that fails ERC-1271 is checked once more after this pause (default 1500 ms; 0: never).
+   * Omega agent wallets register a payment on chain just before they pay; an RPC node a block behind (load-balanced
+   * public RPCs) does not see the registration yet. Seen live on Base, 2026-12-22.
+   */
+  contractSignatureRecheckMs?: number;
+  /** Pause used by the recheck (tests). */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface Facilitator {
@@ -123,6 +131,8 @@ export function createFacilitator(opts: FacilitatorOptions = {}): Facilitator {
   const maxAge = BigInt(Math.max(60, Math.floor(opts.maxTransferAgeSeconds ?? 3600)));
   const margin = BigInt(Math.max(0, Math.floor(opts.validBeforeMarginSeconds ?? 6)));
   const settleTimeoutMs = opts.settleTimeoutMs ?? 30_000;
+  const recheckMs = Math.max(0, Math.floor(opts.contractSignatureRecheckMs ?? 1_500));
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const verifyOnly = opts.verifyOnly === true;
   if (opts.settlementKey !== undefined && !/^0x[0-9a-fA-F]{64}$/.test(opts.settlementKey)) throw new FacilitatorConfigError('The settlement key must be 32 bytes of hex (0x…).');
   const account = !verifyOnly && opts.settlementKey ? privateKeyToAccount(opts.settlementKey) : undefined;
@@ -188,14 +198,20 @@ export function createFacilitator(opts: FacilitatorOptions = {}): Facilitator {
     }
     const code = await io.getCode(from);
     if (!code || code === '0x') return false;
-    try {
-      const r = await io.call({ to: from, data: encodeFunctionData({ abi: ERC1271_ABI, functionName: 'isValidSignature', args: [digest, p.signature] }) });
-      // An ABI-encoded bytes4: the magic value left-aligned in one 32-byte word, nothing else.
-      return r.length === 66 && lower(r) === ERC1271_MAGIC + '0'.repeat(56);
-    } catch (e) {
-      if (e instanceof CallReverted) return false;
-      throw e;
-    }
+    const erc1271 = async () => {
+      try {
+        const r = await io.call({ to: from, data: encodeFunctionData({ abi: ERC1271_ABI, functionName: 'isValidSignature', args: [digest, p.signature] }) });
+        // An ABI-encoded bytes4: the magic value left-aligned in one 32-byte word, nothing else.
+        return r.length === 66 && lower(r) === ERC1271_MAGIC + '0'.repeat(56);
+      } catch (e) {
+        if (e instanceof CallReverted) return false;
+        throw e;
+      }
+    };
+    if (await erc1271()) return true;
+    if (recheckMs <= 0) return false;
+    await sleep(recheckMs);
+    return erc1271();
   }
 
   async function verifyEip3009(io: ChainIO, req: PaymentRequest & { method: 'eip3009' }): Promise<Check> {

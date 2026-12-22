@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 // Multichain Milestone A walkthrough (docs/multichain/milestone-a.md), in real Chromium against the devnet build.
 // Every network is a SYNTHETIC fixture served by page routes: Robinhood Chain (4663), Base (8453) and, in this local build, the next networks (42161, 10, 1). Nothing reaches a
 // public RPC, nothing is signed, and any send method is aborted and fails the test.
@@ -205,7 +206,7 @@ async function rpcCall(url, method, params = []) {
 
 export async function startBaseFork(port = 8653) {
   const url = `http://127.0.0.1:${port}`;
-  const p = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', BASE_RPC, '--port', String(port), '--chain-id', '8453', '--silent'], { stdio: 'ignore' });
+  const p = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', BASE_RPC, ...forkBlockArgs(8453, BASE_RPC), '--port', String(port), '--chain-id', '8453', '--silent'], { stdio: 'ignore' });
   for (let i = 0; i < 150; i++) {
     try {
       if ((await rpcCall(url, 'eth_chainId')) === '0x2105') break;

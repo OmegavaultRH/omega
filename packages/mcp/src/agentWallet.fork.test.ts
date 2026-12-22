@@ -19,6 +19,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPublicClient, createWalletClient, erc20Abi, http, type Address, type Hex } from 'viem';
 import { createTools } from './tools.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const FORK = process.env.OMEGA_FORK === '1';
 const PORT = Number(process.env.OMEGA_FORK_PORT ?? 8746);
@@ -50,7 +51,7 @@ describe.skipIf(!FORK)('MCP agent signer: capped ETH -> $OMEGA swap through an a
   };
 
   beforeAll(async () => {
-    if (process.env.OMEGA_FORK_EXISTING !== '1') anvil = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', UPSTREAM, '--port', String(PORT), '--host', '127.0.0.1', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
+    if (process.env.OMEGA_FORK_EXISTING !== '1') anvil = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', UPSTREAM, ...forkBlockArgs(4663, UPSTREAM), '--port', String(PORT), '--host', '127.0.0.1', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
     for (let i = 0; i < 120; i++) {
       try {
         if ((await rpc('eth_chainId')) === '0x1237') break;
@@ -79,7 +80,7 @@ describe.skipIf(!FORK)('MCP agent signer: capped ETH -> $OMEGA swap through an a
     const key = tools.agentKeyCreate() as { address: Address };
     log('agent key', key.address);
 
-    const built = (await tools.agentWalletBuild({ action: 'create', owner: DEV, caps: [{ asset: 'ETH', perTx: '0.002', perPeriod: '0.005', periodHours: 24 }], fundEth: '0.02', salt: 'fork' })) as { ok: boolean; wallet: Address; agent: Address; transactions: { to: string; data: string; value: string }[] };
+    const built = (await tools.agentWalletBuild({ action: 'create', owner: DEV, caps: [{ asset: 'ETH', perTx: '0.002', perPeriod: '0.005', periodHours: 24 }, { asset: 'OMEGA', perTx: '1000000000', perPeriod: '1000000000', periodHours: 24 }], fundEth: '0.02', salt: 'fork' })) as { ok: boolean; wallet: Address; agent: Address; transactions: { to: string; data: string; value: string }[] };
     expect(built.ok).toBe(true);
     expect(built.agent).toBe(key.address);
     for (const t of built.transactions) await ownerSend(t);

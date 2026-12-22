@@ -12,6 +12,7 @@ import {BurnVerifier} from "../../../src/economics/BurnVerifier.sol";
 import {IV3SwapRouterMinimal} from "../../../src/dex/interfaces/IV3SwapRouterMinimal.sol";
 import {MockLOCK} from "../../../src/mocks/MockLOCK.sol";
 import {MockVaultRegistry} from "../mocks/DexMocks.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 interface IERC20F {
     function balanceOf(address) external view returns (uint256);
@@ -70,7 +71,7 @@ contract RedteamFork4663Test is EconomicsFixture {
 
     function setUp() public override {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork("rh_mainnet");
+        ForkBlocks.select("rh_mainnet", 4663);
         require(block.chainid == 4663, "not 4663");
         forked = true;
         lock = new MockLOCK();

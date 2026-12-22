@@ -177,6 +177,24 @@ function fakeRpc(opts: { logs: ReturnType<typeof approvalLog>[]; allowances: Rec
   } as unknown as PublicClient;
 }
 
+describe('funds that can never be moved again', () => {
+  const titles = (r: ReturnType<typeof analyzeTransaction>) => r.findings.map((f) => f.title);
+  it('flags ETH and tokens sent to a burn address, and tokens sent to their own contract, as high risk', () => {
+    const toDead = analyzeTransaction({ from: USER, to: '0x000000000000000000000000000000000000dEaD', value: 10n ** 15n, data: '0x' }, ctx());
+    expect(titles(toDead)).toContain('Sends to a burn address');
+    expect(toDead.verdict).toBe('high_risk');
+    const tokenToZero = analyzeTransaction({ from: USER, to: TOKEN, data: encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: ['0x0000000000000000000000000000000000000000', 1n] }) }, ctx());
+    expect(titles(tokenToZero)).toContain('Sends to a burn address');
+    const toItself = analyzeTransaction({ from: USER, to: TOKEN, data: encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [TOKEN, 10_000n] }) }, ctx());
+    expect(titles(toItself)).toContain('Sends tokens to the token contract itself');
+    expect(toItself.verdict).toBe('high_risk');
+    // an ordinary transfer to a known friend stays clean
+    const ok = analyzeTransaction({ from: USER, to: TOKEN, data: encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [FRIEND, 10_000n] }) }, ctx());
+    expect(titles(ok)).not.toContain('Sends to a burn address');
+    expect(titles(ok)).not.toContain('Sends tokens to the token contract itself');
+  });
+});
+
 describe('native value wording', () => {
   it('prints the formatted amount with its symbol; exact wei is secondary evidence', () => {
     const r = analyzeTransaction({ from: USER, to: ROUTER, value: 1_000_000_000_000_000n, data: '0x12345678' }, ctx());

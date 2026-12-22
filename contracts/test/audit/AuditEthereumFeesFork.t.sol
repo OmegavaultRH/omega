@@ -11,6 +11,7 @@ import {OmegaL1FeeForwarder} from "../../src/fees/OmegaL1FeeForwarder.sol";
 import {
     IArbInboxRetryable, IL1GatewayRouterOut, IAcrossSpokePoolV3
 } from "../../src/fees/interfaces/IFeeWrapperExternals.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 interface IERC20A {
     function balanceOf(address) external view returns (uint256);
@@ -55,7 +56,7 @@ contract AuditEthereumFeesForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_L1_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_L1_FORK_RPC", string("https://ethereum-rpc.publicnode.com")));
+        ForkBlocks.select(vm.envOr("OMEGA_L1_FORK_RPC", string("https://ethereum-rpc.publicnode.com")), 1);
         require(block.chainid == 1, "not Ethereum");
         forked = true;
         fwd = new OmegaL1FeeForwarder(IArbInboxRetryable(INBOX), IL1GatewayRouterOut(L1_ROUTER), STD_GATEWAY, WETH, L2_SINK);

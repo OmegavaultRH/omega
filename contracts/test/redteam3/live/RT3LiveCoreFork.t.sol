@@ -19,6 +19,7 @@ import {OmegaVaultTypes as T} from "../../../src/vault/OmegaVaultTypes.sol";
 import {IPQVerifier} from "../../../src/vault/IPQVerifier.sol";
 import {MockERC20} from "../../../src/mocks/MockERC20.sol";
 import {FeeOnTransferERC20} from "../../../src/mocks/FeeOnTransferERC20.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 interface IERC20RT3 {
     function balanceOf(address) external view returns (uint256);
@@ -80,7 +81,7 @@ contract RT3LiveCoreForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not a fork of 4663");
         require(address(COLLECTOR).code.length != 0, "live core not found");
         forked = true;

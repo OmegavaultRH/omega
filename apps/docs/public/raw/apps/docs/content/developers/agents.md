@@ -80,7 +80,7 @@ What is different from the local server:
 
 - **No signing tools, ever.** The hosted server offers the read and unsigned-build tools only (21 tools). It never
   offers `omega_agent_key_create`, `omega_agent_execute`, `omega_agent_propose` or `omega_agent_proposal_cancel`,
-  holds no key and never signs: keys stay on the user's
+  nor the privacy tools that read a notes file, holds no key and never signs: keys and notes stay on the user's
   machine. For an agent key, run the local server with `OMEGA_AGENT_SIGNER=1`.
 - **Stateless.** One JSON-RPC message per HTTP request, answered as JSON. No sessions, no server-sent event stream,
   no JSON-RPC batches.
@@ -102,11 +102,11 @@ What is different from the local server:
 | `omega_swap_build` | The unsigned transactions for that swap: an exact-amount approval when the allowance is too low, then the swap. Every check runs on the built transaction. |
 | `omega_token_risk` | Whether a token can be sold, the owner's powers (mint, pause, blacklist, fees), upgradeable proxies and liquidity. Levels: low, medium, high, blocked. |
 | `omega_token_info` | Name, symbol, decimals and a risk summary |
-| `omega_analyze_transaction` | Decodes and simulates any transaction and flags drains, unlimited approvals, lookalike addresses and failed simulations |
+| `omega_analyze_transaction` | Decodes and simulates any transaction and flags drains, unlimited approvals, lookalike addresses and failed simulations. An agent wallet's `execute`, `propose`, `approveProposal` or `authorizePayment` is opened and every call inside is analyzed |
 | `omega_balances` | ETH and token balances |
 | `omega_hoodlock_locks` | HoodLock locks an address owns |
-| `omega_bridge_quote` | Across quote from Robinhood Chain to Ethereum, Base, Arbitrum and 11 more chains (ETH, WETH, USDG): what arrives, every fee including the Omega Across fee and the relayer fee floor, expected arrival |
-| `omega_bridge_build` | Unsigned Across deposit through the Omega Across contract (exact approval first for WETH/USDG), every field checked against the request |
+| `omega_bridge_quote` | Across quote from Robinhood Chain (to Ethereum, Base, Arbitrum and 11 more chains), from Ethereum (to Robinhood Chain and Base) or from Base (to Robinhood Chain and Ethereum), in ETH, WETH or the origin's dollar token (USDG, USDC): what arrives, every fee including the Omega Across fee and the relayer fee floor, expected arrival |
+| `omega_bridge_build` | Unsigned Across deposit through the origin chain's Omega Across contract, or straight into the Across SpokePool where Omega has none (Base, no Omega fee): exact approval first for tokens, open fill, every field checked against the request |
 | `omega_send_build` | Unsigned ETH or token transfer after recipient checks: mistyped checksums, burn addresses, token contracts, contracts, look-alike (poisoned) addresses against the account's own history and `knownRecipients`; balance and gas checked |
 | `omega_approvals_scan` | Who can spend an address's tokens: every approval, flagged when unlimited, to an unknown contract or to a non-contract |
 | `omega_revoke_build` | Unsigned revokes (allowance to 0) for given token/spender pairs, each simulated |
@@ -119,11 +119,49 @@ What is different from the local server:
 | `omega_agent_proposal_build` | The owner's unsigned approve or reject of one of those requests, simulated first |
 | `omega_agent_proposal_status` | One request's status (pending, executed, rejected, cancelled, expired) and its calls, by request hash or by the transaction that made it |
 
+### Chains
+
+Every tool that reads or builds on a chain takes `chainId`; without it the tool works on Robinhood Chain (4663).
+
+| Chain | Tools |
+| --- | --- |
+| Robinhood Chain (4663) | all of them |
+| Base (8453) | swap quote and build through the Omega swap router, send, token info and risk, balances, approvals scan, revoke, stealth send, analyze, bridge, agent wallets, strategies and paid requests, privacy notes and ragequit |
+| Ethereum (1) | bridge (as the origin, through the Omega Across contract) and analyze |
+
+Arbitrum One, OP Mainnet and Unichain open on their own once Omega's contracts for a feature are deployed there; until
+then a tool answers which chains it works on. On Base the symbols are ETH, WETH and USDC.
+
+Address history (the look-alike check of a send, the approvals scan) comes from the chain's explorer API, by default
+Blockscout's keyless API. Blockscout currently refuses scripts on both Robinhood Chain and Base, so a send says the
+history is unavailable (every other check still runs) and the approvals scan falls back to recent blocks, which needs
+an RPC that allows event searches (Base's public RPC does not; set `OMEGA_BASE_RPC_URL`). With `OMEGA_ETHERSCAN_API_KEY` (Etherscan API v2: Base, Ethereum and the next chains) or
+`OMEGA_EXPLORER_API_<chainId>` (any Etherscan-compatible API URL, on any chain) the history works; the key never
+appears in a result.
+
+### Privacy pool exits (local server only)
+
+Three tools read the user's privacy notes from a file on the same machine: the notes export of the Omega app, or its
+encrypted `.omgs` backup, opened with the passphrase in `OMEGA_PRIVACY_NOTES_PASSPHRASE` (never a tool argument). The
+secrets in a note are used in memory to build the proof and are never returned, logged or sent anywhere. The hosted
+server does not offer these tools.
+
+| Tool | What it does |
+| --- | --- |
+| `omega_privacy_notes` | The notes without their secrets: pool, asset, amount, whether the deposit is on chain, spent, approved by the pool's approval service (ASP), and how it can leave the pool |
+| `omega_privacy_ragequit_build` | The public exit (ragequit) of one note back to the account that deposited it, proved on this machine and simulated, unsigned. A deposit by an agent wallet is exited by its owner through `ownerExecute(pool, 0, ragequit)`, and the money goes back to the wallet |
+| `omega_privacy_withdraw_build` | The private withdrawal of a whole note to any address once the ASP approved it: the relayer request (built, not sent) or the pool's `withdraw` transaction for a fresh account that pays the gas |
+
+The proving keys come from `OMEGA_PRIVACY_KEYS_DIR` (a local copy) or `OMEGA_PRIVACY_KEYS_BASE` (https) and are checked
+against pinned SHA-256 hashes before use. `OMEGA_PRIVACY_RELAYER_URL` (or `OMEGA_PRIVACY_RELAYER_URL_<chainId>`)
+picks the relayer. A private withdrawal needs an approval root and a relayer on that chain: on Base only the ragequit
+works today, and a withdrawal always takes the whole note.
+
 ## Safety rules
 
 Agents are easy to trick, so the tools hold the same line as the Omega app:
 
-- **Tokens by address.** Symbols name only ETH, WETH, USDG and OMEGA. Any other token must be given by its address,
+- **Tokens by address.** Symbols name only ETH, WETH, USDG and OMEGA (ETH, WETH and USDC on Base). Any other token must be given by its address,
   because anyone can deploy a token with a copied name. A mistyped checksum is refused.
 - **Risk check before buying.** Every token that is not pinned is checked first. Blocked tokens are refused. High-risk
   tokens need `acknowledgeRisk: true`, which an agent should set only after its user has read the warnings.
@@ -280,8 +318,8 @@ their refusals are the same everywhere.
 npm install @omegavaultrh/agent-tools
 ```
 
-**Any framework.** `createOmegaAgentTools()` returns each tool with `name`, `description`, `kind` (`read`, `build`
-or `sign`), `inputSchema` (zod), `jsonSchema` and `execute(input)`. `execute` validates the input first and throws
+**Any framework.** `createOmegaAgentTools()` returns each tool with `name`, `description`, `kind` (`read`, `build`,
+`local` or `sign`; the local privacy tools only with `local: true`, the signing tools only with `signer: true`), `inputSchema` (zod), `jsonSchema` and `execute(input)`. `execute` validates the input first and throws
 `OmegaAgentToolError` with a message that is safe to show; `runOmegaTool(tool, input)` returns the result or
 `{ error }` instead of throwing. Put `OMEGA_AGENT_INSTRUCTIONS` in the system prompt.
 
@@ -424,14 +462,14 @@ standard `POST /verify`, `POST /settle` and `GET /supported` endpoints for Base 
   starts without that key only in verify-only mode, where direct transfers still settle.
 
 ## Fees
-## Fees
 
 Every swap through the Omega swap contract pays the Omega fee shown in the quote: 0.30%, or 0.10% between
 stablecoins, with a 1% ceiling fixed in the contract. Fees go to Omega's fee collector and are split by contract:
 40% $LOCK buybacks, 50% to lockers, 10% to the team.
 
 Bridges, stealth sends and HoodLock locks pay the same Omega fee as in the app, read live from Omega's fee table:
-Across deposits go through the Omega Across contract, stealth sends through the Omega send contract, and a lock pays
+Across deposits go through the Omega Across contract (on Robinhood Chain and Ethereum; Base has none yet, so a deposit
+from Base pays Across's fees only), stealth sends through the Omega send contract, and a lock pays
 its fee as a separate exact transfer before the lock. Each build shows the fee before anything is signed.
 
 ## Tested

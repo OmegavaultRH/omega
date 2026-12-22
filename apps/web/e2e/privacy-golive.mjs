@@ -350,6 +350,8 @@ try {
   const forkPort = await port();
   FORK = `http://127.0.0.1:${forkPort}`;
   for (let attempt = 1; ; attempt++) {
+    // Latest block on purpose (not tests/fork-blocks.json): the plan is made for the founder's real deployer, whose
+    // current nonce decides the addresses.
     const anvil = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', LIVE_RPC, '--port', String(forkPort), '--host', '127.0.0.1', '--auto-impersonate', '--no-rate-limit', '--base-fee', '20000000', '--gas-price', '20400000', '--silent'], { stdio: 'ignore' });
     procs.push(anvil);
     let up = false;

@@ -31,6 +31,7 @@ import { createStrategyTools } from './strategyTools.ts';
 import type { HttpFetch } from './x402.ts';
 import { createFacilitator, startFacilitatorServer } from '../../../services/x402-facilitator/src/index.ts';
 import { directTransfer, paywallNode, usdcOnBase, usdgOnRobinhood } from '../../x402-seller/src/index.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const FORK = process.env.OMEGA_FORK === '1';
 const ROOT = path.resolve(import.meta.dirname, '../../..');
@@ -127,7 +128,7 @@ for (const net of NETS) {
     beforeAll(async () => {
       expect(existsSync(ARTIFACT), 'run `cd contracts && forge build` first').toBe(true);
       // the upstream URL goes to anvil only (it may carry a key): never printed
-      anvil = spawn(ANVIL, ['--fork-url', net.upstream!, '--port', String(net.port), '--host', '127.0.0.1', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
+      anvil = spawn(ANVIL, ['--fork-url', net.upstream!, ...forkBlockArgs(net.chainId, net.upstream!), '--port', String(net.port), '--host', '127.0.0.1', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
       for (let i = 0; i < 120; i++) {
         try {
           if (Number(await rpc('eth_chainId')) === net.chainId) break;

@@ -33,6 +33,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { spawn, type ChildProcess } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
+import { forkBlock } from '../../../tests/fork/forkBlock.ts';
 import { concat, keccak256, pad, toHex, type Hex } from 'viem';
 import type { L2ToL1Message, ReadClient } from '@omega/chain';
 
@@ -126,7 +127,7 @@ describe.skipIf(!RUN)('official bridge on a fork of 4663: the phone wallet withd
   beforeAll(async () => {
     const bin = process.env.ANVIL_BIN ?? path.join(os.homedir(), '.foundry/bin/anvil');
     const head = BigInt(await rpc<string>('eth_blockNumber', [], UPSTREAM));
-    const block = process.env.OMEGA_FORK_BLOCK ? BigInt(process.env.OMEGA_FORK_BLOCK) : head - 5n;
+    const block = forkBlock(4663, UPSTREAM) ?? head - 5n; // tests/fork-blocks.json (pinned from OMEGA_FORK_UPSTREAM)
     const cups = Number(process.env.OMEGA_FORK_CUPS ?? (PRIVATE ? 0 : 60));
     const limit = cups > 0 ? ['--compute-units-per-second', String(cups)] : ['--no-rate-limit'];
     anvil = spawn(bin, ['--fork-url', UPSTREAM, '--fork-block-number', block.toString(), '--port', String(PORT), '--host', '127.0.0.1', '--retries', '40', '--fork-retry-backoff', '2000', '--timeout', '60000', ...limit, '--silent'], { stdio: ['ignore', 'ignore', 'pipe'] });

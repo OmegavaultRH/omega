@@ -58,6 +58,7 @@ const _ERC20 = _pa(['function balanceOf(address) view returns (uint256)']);
 const tokenBalance = (url, token, a) => call(url, token, _ERC20, 'balanceOf', [a]);
 import * as chain from '../../../packages/chain/src/index.ts';
 import { buildOmegaSwapTx, OMEGA_SWAP_ADAPTER_ABI } from '../../../packages/sdk/src/omegaSwap.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TMP = path.join(ROOT, 'e2e/.tmp');
@@ -385,7 +386,7 @@ async function startFork(port) {
   FORK = `http://127.0.0.1:${port}`;
   let anvil;
   for (let attempt = 1; ; attempt++) {
-    anvil = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', LIVE_RPC, '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
+    anvil = spawn(path.join(FOUNDRY, 'anvil'), ['--fork-url', LIVE_RPC, ...forkBlockArgs(4663, LIVE_RPC), '--port', String(port), '--host', '127.0.0.1', '--auto-impersonate', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
     procs.push(anvil);
     let up = false;
     for (let i = 0; i < 360 && anvil.exitCode === null && !up; i++) {

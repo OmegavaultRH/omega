@@ -237,7 +237,7 @@ export function setup(o: Partial<FacilitatorOptions> & { verifyOnly?: boolean } 
   const hood = new FakeChain(4663, sender ? { sender } : {});
   base.fund(PAYER.address, 1_000_000n);
   hood.fund(PAYER.address, 1_000_000n);
-  const f = createFacilitator({ chains: { 8453: { io: base }, 4663: { io: hood } }, now: () => NOW_MS, ...o });
+  const f = createFacilitator({ chains: { 8453: { io: base }, 4663: { io: hood } }, now: () => NOW_MS, sleep: async () => {}, ...o });
   return { f, base, hood, chain: (id: ChainId) => (id === 8453 ? base : hood) };
 }
 

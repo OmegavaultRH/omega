@@ -16,6 +16,7 @@ import {OmegaXChainEndpointL2} from "../../src/xchain/OmegaXChainEndpointL2.sol"
 import {IArbInboxMessenger, IArbBridgeMessenger} from "../../src/xchain/interfaces/IArbitrumMessaging.sol";
 import {XChain} from "../../src/xchain/XChain.sol";
 import {MockArbSysMessenger} from "../xchain/XChainFixture.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 interface IWethF {
     function balanceOf(address) external view returns (uint256);
@@ -71,7 +72,7 @@ contract XChainForkL2Test is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not 4663");
         forked = true;
         AssetRegistry reg = new AssetRegistry(address(this));
@@ -217,7 +218,7 @@ contract XChainForkL1Test is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_L1_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_L1_FORK_RPC", string("https://ethereum-rpc.publicnode.com")));
+        ForkBlocks.select(vm.envOr("OMEGA_L1_FORK_RPC", string("https://ethereum-rpc.publicnode.com")), 1);
         require(block.chainid == 1, "not Ethereum");
         forked = true;
         fwd = new OmegaL1FeeForwarder(IArbInboxRetryable(INBOX), IL1GatewayRouterOut(L1_ROUTER), STD_GATEWAY, L1_WETH, makeAddr("l2-fee-sink"));

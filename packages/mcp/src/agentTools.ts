@@ -3,7 +3,7 @@
  * bridge / send for an agent wallet, and (only when the operator enabled the signer) create a local agent key and sign
  * and send agent batches. See agentWallet.ts for the checks and docs/agents/agent-wallets.md for the design.
  */
-import { decodeFunctionData, encodeFunctionData, erc20Abi, getAddress, isAddress, parseAbi, zeroAddress, type Address, type Hex, type PublicClient } from 'viem';
+import { decodeFunctionData, encodeFunctionData, erc20Abi, getAddress, isAddress, keccak256, parseAbi, zeroAddress, type Address, type Hex, type PublicClient } from 'viem';
 import type { PrivateKeyAccount } from 'viem/accounts';
 import { formatUnits } from '@omega/domain';
 import {
@@ -52,7 +52,7 @@ import {
 } from './agentWallet.ts';
 import { AgentSignerError, createAgentKey, DEFAULT_KDF, listAgentKeys, loadAgentAccount, signerEnabled, type KdfParams } from './agentSigner.ts';
 import { recordProposal, recordedProposalTxs } from './agentProposalLog.ts';
-import { unminedCount, waitMined, withAgentSigningLock } from './agentSend.ts';
+import { broadcastSigned, sanitizeError, unminedCount, waitMined, withAgentSigningLock } from './agentSend.ts';
 
 type Env = Record<string, string | undefined>;
 
@@ -673,8 +673,17 @@ export function createAgentTools(o: AgentToolOptions) {
       const maxFee = (block.baseFeePerGas ?? 0n) * 2n + tip;
       if (bal < gas * maxFee) return { ok: false as const, refused: 'agent key needs gas', reason: `The agent key ${account.address} holds ${formatUnits(bal, 18)} ETH; this needs up to ${formatUnits(gas * maxFee, 18)} ETH for gas on chain ${chainId}.` };
       const raw = await account.signTransaction({ type: 'eip1559', chainId, nonce, to: wallet, data, value: 0n, gas, maxFeePerGas: maxFee, maxPriorityFeePerGas: tip });
-      const hash = await client.sendRawTransaction({ serializedTransaction: raw });
-      const r = await waitMined(client, hash, o.receiptTimeoutMs ?? 90_000);
+      // From here on the transaction may exist: every answer carries its hash, so a failing RPC never hides a
+      // transaction that can still be mined (a blind retry could then run the batch twice). Live test 2026-12-22.
+      const hash = keccak256(raw);
+      const sent = await broadcastSigned(client, raw);
+      if (!sent.ok) return { ok: false as const, refused: 'send failed', hash, nonce, reason: `Sending failed: ${sent.reason}. The node may still have taken it: check ${hash} (nonce ${nonce}) before trying again; a new transaction from this key is refused while this one is pending.` };
+      let r: Awaited<ReturnType<typeof waitMined>>;
+      try {
+        r = await waitMined(client, hash, o.receiptTimeoutMs ?? 90_000);
+      } catch (e) {
+        return { ok: false as const, refused: 'not confirmed', hash, nonce, reason: `Sent as ${hash} (nonce ${nonce}), but its receipt could not be read: ${sanitizeError(e)}. Do NOT send it again: check the hash.` };
+      }
       // Sent but not mined in time: the hash is the only way to follow it, so it is returned, never lost in an error.
       if (!r) return { ok: false as const, refused: 'not mined yet', hash, nonce, reason: `Sent as ${hash} (nonce ${nonce}) but not mined within ${Math.round((o.receiptTimeoutMs ?? 90_000) / 1000)} s. Do NOT send it again: check the hash; a new transaction from this key is refused until this one is mined or dropped.` };
       return { ok: true as const, receipt: r, hash };

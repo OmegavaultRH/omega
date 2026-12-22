@@ -9,6 +9,7 @@ import {OmegaSwapRouter as R} from "../../../src/dex/OmegaSwapRouter.sol";
 import {OmegaPonsV2Venue} from "../../../src/dex/venues/OmegaPonsV2Venue.sol";
 import {ReentrancyGuard} from "../../../src/economics/lib/ReentrancyGuard.sol";
 import {IV4PoolManagerSwap, IV3SwapRouterPath} from "../../../src/dex/interfaces/IUniversalVenues.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 interface IERC20R {
     function balanceOf(address) external view returns (uint256);
@@ -157,7 +158,7 @@ contract RT5SwapRouterLive is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not 4663");
         require(address(SR).code.length > 0, "router not live");
         forked = true;

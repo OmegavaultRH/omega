@@ -7,6 +7,7 @@ import {BuybackReserve} from "../../../../src/economics/BuybackReserve.sol";
 import {V3TwapOracle} from "../../../../src/economics/lib/V3TwapOracle.sol";
 import {IUniswapV3PoolLike} from "../../../../src/economics/interfaces/IUniswapV3PoolLike.sol";
 import {BuybackScriptHarness} from "../../../fork/EconomicsGoLiveFork.t.sol";
+import {ForkBlocks} from "../../../utils/ForkBlocks.sol";
 
 interface IERC20R6 {
     function balanceOf(address) external view returns (uint256);
@@ -59,7 +60,7 @@ contract RT6EconomicsForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not 4663");
         forked = true;
         probe = new TwapProbe();

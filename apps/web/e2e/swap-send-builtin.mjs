@@ -20,6 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { encodeAbiParameters, encodeFunctionData, keccak256, pad, parseAbi, toHex } from 'viem';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -72,7 +73,7 @@ if (OMEGA) {
   forkUrl = `http://127.0.0.1:${FORK_PORT}`;
   // The public RPC sometimes refuses the fork's first reads (rate limit): start again, up to 3 times.
   for (let attempt = 0; attempt < 3; attempt++) {
-    const anvil = spawn(path.join(os.homedir(), '.foundry/bin/anvil'), ['--fork-url', MAINNET_RPC, '--port', String(FORK_PORT), '--host', '127.0.0.1', '--silent', '--no-rate-limit'], { stdio: 'ignore' });
+    const anvil = spawn(path.join(os.homedir(), '.foundry/bin/anvil'), ['--fork-url', MAINNET_RPC, ...forkBlockArgs(4663, MAINNET_RPC), '--port', String(FORK_PORT), '--host', '127.0.0.1', '--silent', '--no-rate-limit'], { stdio: 'ignore' });
     procs.push(anvil);
     let up = false;
     for (let i = 0; i < 160 && !up; i++) { try { await rpc(forkUrl, 'eth_chainId'); up = true; } catch { await new Promise((r) => setTimeout(r, 250)); } }

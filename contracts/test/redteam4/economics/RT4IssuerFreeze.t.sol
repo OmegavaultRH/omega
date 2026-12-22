@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {FeeCollector} from "../../../src/economics/FeeCollector.sol";
 import {AssetRegistry} from "../../../src/economics/AssetRegistry.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 /// Paxos-style stablecoin with the issuer powers USDG has on Robinhood Chain (freeze, wipeFrozenAddress, pause).
 contract IssuerToken {
@@ -156,7 +157,7 @@ contract RT4IssuerFreezeTest is Test {
             vm.skip(true);
             return;
         }
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         address usdg = 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168;
         IFacetLookup d = IFacetLookup(usdg);
         assertTrue(d.getFacet(bytes4(keccak256("pause()"))) != address(0), "pause");

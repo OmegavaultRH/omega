@@ -15,6 +15,7 @@ import {OmegaV3BuybackAdapter} from "../../src/economics/OmegaV3BuybackAdapter.s
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
 import {DeployOmegaBuyback} from "../../script/deploy/DeployOmegaBuyback.s.sol";
 import {DeployOmegaRewards} from "../../script/deploy/DeployOmegaRewards.s.sol";
+import {ForkBlocks} from "../utils/ForkBlocks.sol";
 
 interface IERC20G {
     function balanceOf(address) external view returns (uint256);
@@ -128,7 +129,7 @@ contract EconomicsGoLiveForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663, "not 4663");
         forked = true;
         if (RESERVE.executor() != address(0)) {

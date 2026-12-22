@@ -18,6 +18,7 @@ import {
 } from "../../../src/privacy/interfaces/IPoseidon.sol";
 import {ShieldedBatchSwap} from "../../../src/privacy/actions/ShieldedBatchSwap.sol";
 import {IShieldedPoolRegistry} from "../../../src/privacy/interfaces/IShieldedAction.sol";
+import {ForkBlocks} from "../../utils/ForkBlocks.sol";
 
 interface IERC20P3 {
     function balanceOf(address) external view returns (uint256);
@@ -53,7 +54,7 @@ contract RT3PrivacyWiringForkTest is Test {
 
     function setUp() public {
         if (!vm.envOr("OMEGA_FORK", false)) return;
-        vm.createSelectFork(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")));
+        ForkBlocks.select(vm.envOr("OMEGA_FORK_RPC", string("rh_mainnet")), 4663);
         require(block.chainid == 4663 && address(COLLECTOR).code.length != 0, "not a fork of live 4663");
         forked = true;
         vm.deal(attacker, 10 ether);

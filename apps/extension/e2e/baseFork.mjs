@@ -23,6 +23,7 @@ import { join, resolve } from 'node:path';
 import { createPublicClient, encodeAbiParameters, getAddress, http, keccak256, parseAbi, toHex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { startServer } from './server.mjs';
+import { forkBlockArgs, stopAnvil } from '../../../tests/fork/forkBlock.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const PORT = Number(process.env.OMEGA_EXT_E2E_PORT ?? 4519);
@@ -61,7 +62,7 @@ if (!process.env.OMEGA_FORK_RPC) {
   const bin = process.env.ANVIL_BIN ?? join(homedir(), '.foundry/bin/anvil');
   const cups = Number(process.env.OMEGA_FORK_CUPS ?? 100);
   const limit = cups > 0 ? ['--compute-units-per-second', String(cups), '--retries', '40', '--fork-retry-backoff', '2000', '--timeout', '60000'] : ['--no-rate-limit'];
-  anvil = spawn(bin, ['--fork-url', UPSTREAM, '--chain-id', '8453', '--port', String(ANVIL_PORT), '--host', '127.0.0.1', ...limit, '--silent'], { stdio: ['ignore', 'ignore', 'inherit'] });
+  anvil = spawn(bin, ['--fork-url', UPSTREAM, ...forkBlockArgs(8453, UPSTREAM), '--chain-id', '8453', '--port', String(ANVIL_PORT), '--host', '127.0.0.1', ...limit, '--silent'], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 process.on('exit', () => anvil?.kill('SIGKILL'));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(130));
@@ -415,5 +416,5 @@ const failed = results.steps.filter((s) => !s.ok).length;
 console.log(`\n${results.steps.length - failed}/${results.steps.length} steps passed · ${forwarded} RPC calls answered by the fork · results ${join(shots, 'base-fork-results.json')}`);
 await ctx.close();
 server.close();
-anvil?.kill('SIGTERM');
+await stopAnvil(anvil); // waits for anvil to write its RPC cache
 process.exit(failed ? 1 : 0);

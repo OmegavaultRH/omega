@@ -24,6 +24,7 @@ import { createReadClient } from '@omega/chain';
 import { createAgentTools } from './agentTools.ts';
 import { createStrategyTools } from './strategyTools.ts';
 import type { HttpFetch } from './x402.ts';
+import { forkBlockArgs } from '../../../tests/fork/forkBlock.ts';
 
 const FORK = process.env.OMEGA_FORK === '1';
 const PORT = Number(process.env.OMEGA_FORK_BASE_PORT ?? 8747);
@@ -52,7 +53,7 @@ describe.skipIf(!FORK)('strategies + paid request through an agent wallet on an 
   const env: Record<string, string> = { OMEGA_AGENT_SIGNER: '1', OMEGA_AGENT_PASSPHRASE: 'fork test passphrase', OMEGA_AGENT_KEYSTORE_DIR: path.join(dir, 'keystore') };
 
   beforeAll(async () => {
-    if (process.env.OMEGA_FORK_EXISTING !== '1') anvil = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', UPSTREAM, '--port', String(PORT), '--host', '127.0.0.1', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
+    if (process.env.OMEGA_FORK_EXISTING !== '1') anvil = spawn(`${process.env.HOME}/.foundry/bin/anvil`, ['--fork-url', UPSTREAM, ...forkBlockArgs(8453, UPSTREAM), '--port', String(PORT), '--host', '127.0.0.1', '--no-rate-limit', '--silent'], { stdio: 'ignore' });
     for (let i = 0; i < 120; i++) {
       try {
         if ((await rpc('eth_chainId')) === '0x2105') break;
